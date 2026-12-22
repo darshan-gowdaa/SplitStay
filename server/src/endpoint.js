@@ -1,3 +1,4 @@
+import { connectDb } from "./db.js";
 import { current } from "./modules/auth/service.js";
 import { member } from "./modules/households/service.js";
 import { check, errors } from "./middleware/errors.js";
@@ -34,6 +35,7 @@ export function endpoint(action, { guest = false } = {}) {
           403,
         );
       }
+      await connectDb();
       const user = await current(
         request.cookies.get("session")?.value,
         process.env.JWT_SECRET,
@@ -44,7 +46,13 @@ export function endpoint(action, { guest = false } = {}) {
         : null;
       const body = await payload(request);
       const result = await action({ request, user, flat, body, params });
-      return result instanceof Response ? result : Response.json(result);
+      if (result instanceof Response) {
+        result.headers.set("Cache-Control", "private, no-store");
+        return result;
+      }
+      return Response.json(result, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
     } catch (error) {
       return errors(error);
     }
