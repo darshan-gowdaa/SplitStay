@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Link from "next/link";
 import { Trends } from "../features/dashboard/Trends.jsx";
 import { Statement } from "../features/dashboard/Statement.jsx";
 import { motion } from "motion/react";
@@ -10,11 +11,17 @@ import {
   Icon,
   Avatar,
   Empty,
+  ConfirmDialog,
+  StatusBadge,
 } from "../design-system/components/Button.jsx";
 import { Chores } from "../features/chores/Chores.jsx";
 import { Expenses } from "../features/expenses/Expenses.jsx";
 import { Payments } from "../features/settlements/Payments.jsx";
-import { rupees } from "../lib/format.js";
+import {
+  rupees,
+  friendlyDate,
+  categoryIcon,
+} from "../lib/format.js";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const sections = {
   Home: "",
@@ -23,53 +30,65 @@ const sections = {
   Chores: "/chores",
   Flat: "/members",
 };
-export function Flat({ flat, user, path, run, busy, code }) {
+export function Flat({ flat, user, path, run, busy, invite, theme }) {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [copied, setCopied] = useState(false);
   const tab =
     Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
     "Home";
-  function go({ tab, ...filters }, options) {
+  function go({ tab: nextTab, ...filters }, options) {
     const query = new URLSearchParams(filters).toString();
     router[options?.replace ? "replace" : "push"](
-      "/" + path + sections[tab] + (query ? "?" + query : ""),
+      "/" + path + sections[nextTab] + (query ? "?" + query : ""),
     );
   }
   const page = Number(params.get("page") || 0);
-  const admin = flat.members[0].uid === user.id;
-  const name = (id) =>
-    flat.members.find((m) => m.uid === id)?.name || "Former member";
-  function resource(kind, id) {
+  const members = flat.members || [];
+  const currentMember = members.find((m) => m.uid === user.id);
+  const admin = currentMember?.role === "admin";
+  const name = (uid) =>
+    members.find((m) => m.uid === uid)?.name || "Former member";
+  function resource(kind, rid, method) {
     switch (kind) {
       case "discussion":
-        return "expenses/" + id + "/discussion";
+        return "expenses/" + rid + "/discussion";
       case "monthly":
-        return "expenses/" + id + "/recurrence";
+        return "expenses/" + rid + "/recurrence";
       case "payments":
-        return id ? "settlements/" + id : "settlements";
+        return rid ? "settlements/" + rid : "settlements";
       case "shopping":
-        return id ? "shopping-items/" + id + "/purchase" : "shopping-items";
+        return rid
+          ? method === "DELETE"
+            ? "shopping-items/" + rid
+            : "shopping-items/" + rid + "/purchase"
+          : "shopping-items";
       case "chores":
-        return id ? "chores/" + id + "/completion" : "chores";
+        return rid
+          ? method === "DELETE"
+            ? "chores/" + rid
+            : "chores/" + rid + "/completion"
+          : "chores";
       default:
-        return kind + (id ? "/" + id : "");
+        return kind + (rid ? "/" + rid : "");
     }
   }
-  const save = (kind, data, id, done) =>
+  const save = (kind, data, rid, done, explicitMethod) => {
+    const method = explicitMethod || (rid ? (data ? "PATCH" : "DELETE") : "POST");
     run({
-      path: path + "/" + resource(kind, id),
+      path: path + "/" + resource(kind, rid, method),
       data,
-      method: id ? (data ? "PATCH" : "DELETE") : "POST",
+      method,
       done,
     });
-  const props = { flat, user, name, save, busy, admin };
-  const [hidden, hide] = useState(
-    () => localStorage.getItem("hide-dashboard") === "yes",
-  );
+  };
+  const hidden = Boolean(theme?.prefs?.hideAmounts);
   const amount = (value) => (hidden ? "••••" : rupees(value));
-  const balance = flat.balances[user.id];
-  const tasks = flat.chores.filter((c) => c.uid === user.id);
+  const props = { flat, user, name, save, busy, admin, hidden, amount };
+  const balance = flat.balances?.[user.id] ?? 0;
+  const tasks = (flat.chores || []).filter((c) => c.uid === user.id);
   const active = tasks.filter((c) => !c.done);
   const tabs = {
     Home: "home",
@@ -79,28 +98,64 @@ export function Flat({ flat, user, path, run, busy, code }) {
     Flat: "group",
   };
   function items() {
-    return Object.entries(tabs).map(([title, icon]) => (
-      <m3e-nav-item
-        key={title}
-        aria-label={title}
-        selected={title === tab}
-        onClick={() => go({ tab: title })}
-      >
-        <Icon slot="icon" name={icon} />
-        {title}
-      </m3e-nav-item>
-    ));
+    return Object.entries(tabs).map(([title, icon]) => {
+      const href = "/" + path + sections[title];
+      return (
+        <m3e-nav-item
+          key={title}
+          aria-label={title}
+          href={href}
+          selected={title === tab}
+          onClick={(e) => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+              e.preventDefault();
+              go({ tab: title });
+            }
+          }}
+        >
+          <Icon slot="icon" name={icon} />
+          {title}
+        </m3e-nav-item>
+      );
+    });
   }
+  function shareDelta(e) {
+    const myPart = e.parts?.find((p) => p.id === user.id)?.amount ?? 0;
+    if (e.payer === user.id) {
+      const lent = e.total - myPart;
+      if (lent <= 0) return { label: "Only you", tone: "neutral" };
+      return { label: "You lent " + amount(lent), tone: "pos" };
+    }
+    if (myPart > 0) return { label: "You owe " + amount(myPart), tone: "neg" };
+    return { label: "Not involved", tone: "neutral" };
+  }
+  async function copyCode(code) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  const hasInvite = Boolean(invite?.code || flat.hasInvite);
+  const showSpending = theme?.prefs?.showSpending !== false;
+  const showChores = theme?.prefs?.showChores !== false;
+  const showActivity = theme?.prefs?.showActivity !== false;
   return (
     <>
       <nav aria-label="Household">
         <m3e-nav-rail>{items()}</m3e-nav-rail>
         <m3e-nav-bar mode="compact">{items()}</m3e-nav-bar>
       </nav>
-      <motion.div key={tab + page} initial={{ y: 14 }} animate={{ y: 0 }}>
+      <motion.div key={tab + page} initial={{ y: 12 }} animate={{ y: 0 }}>
         <div className="line intro">
           <div>
-            <h2>{flat.name}</h2>
+            <Link className="mobile-switcher" href="/households">
+              <Icon name="apartment" />
+              {flat.name}
+              <Icon name="expand_more" />
+            </Link>
             <h1>
               {tab === "Home"
                 ? "Hi, " + user.name
@@ -114,7 +169,7 @@ export function Flat({ flat, user, path, run, busy, code }) {
           </div>
           {tab === "Home" && (
             <div className="stack">
-              {flat.members.slice(0, 5).map((m) => (
+              {members.slice(0, 5).map((m) => (
                 <Avatar key={m.uid} name={m.name} />
               ))}
             </div>
@@ -126,30 +181,23 @@ export function Flat({ flat, user, path, run, busy, code }) {
               <HouseArt />
               <div className="money">
                 <div className="actions">
-                  {balance < 0
-                    ? "You owe"
-                    : balance
-                      ? "You get back"
-                      : "All settled"}
+                  <span>
+                    {balance < 0
+                      ? "You owe"
+                      : balance > 0
+                        ? "You get back"
+                        : "All settled"}
+                  </span>
                   <Action
                     icon={hidden ? "visibility_off" : "visibility"}
-                    label={
-                      hidden
-                        ? "Show dashboard amounts"
-                        : "Hide dashboard amounts"
-                    }
-                    onClick={() => {
-                      localStorage.setItem(
-                        "hide-dashboard",
-                        hidden ? "no" : "yes",
-                      );
-                      hide(!hidden);
-                    }}
+                    label={hidden ? "Show amounts" : "Hide amounts"}
+                    onClick={() => theme?.update({ hideAmounts: !hidden })}
                   />
                 </div>
                 <motion.strong
+                  className="num"
                   key={String(hidden) + balance}
-                  initial={{ y: 8 }}
+                  initial={{ y: 6 }}
                   animate={{ y: 0 }}
                 >
                   {amount(Math.abs(balance))}
@@ -182,99 +230,104 @@ export function Flat({ flat, user, path, run, busy, code }) {
                     Your first shared bill will appear here.
                   </Empty>
                 )}
-                {flat.expenses.slice(0, 4).map((e) => (
-                  <div className="row" key={e._id}>
-                    <span className="tile">
-                      <Icon
-                        name={
-                          {
-                            Groceries: "shopping_basket",
-                            Dining: "restaurant",
-                            Home: "chair",
-                            Internet: "wifi",
-                            Rent: "apartment",
-                            Utilities: "bolt",
-                          }[e.category] || "receipt"
+                {flat.expenses.slice(0, 4).map((e) => {
+                  const delta = shareDelta(e);
+                  return (
+                    <div className="row" key={e._id}>
+                      <span className="tile">
+                        <Icon name={categoryIcon(e.category)} />
+                      </span>
+                      <div className="row-main">
+                        <b>{e.title}</b>
+                        <small>
+                          {name(e.payer)} paid · {friendlyDate(e.date)}
+                        </small>
+                      </div>
+                      <div className="row-amount">
+                        <b className="num">{amount(e.total)}</b>
+                        <small className={"delta-" + delta.tone}>
+                          {delta.label}
+                        </small>
+                      </div>
+                    </div>
+                  );
+                })}
+              </Card>
+              {showChores && (
+                <Card>
+                  <div className="line">
+                    <h2>My chores</h2>
+                    <Action
+                      label="Open chores"
+                      icon="arrow_forward"
+                      onClick={() => go({ tab: "Chores" })}
+                    />
+                  </div>
+                  {!active.length ? (
+                    <Empty>Nothing due on this page</Empty>
+                  ) : (
+                    <>
+                      <small>{active.length} remaining</small>
+                      <m3e-linear-progress-indicator
+                        aria-label="Chores completed"
+                        variant="wavy"
+                        value={
+                          tasks.length
+                            ? (100 * (tasks.length - active.length)) /
+                              tasks.length
+                            : 0
                         }
                       />
-                    </span>
-                    <div>
-                      <b>{e.title}</b>
-                      <small>
-                        {name(e.payer)} paid ·{" "}
-                        {new Date(e.date).toLocaleDateString("en-IN", {
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </small>
+                    </>
+                  )}
+                  {active.slice(0, 3).map((c) => (
+                    <div className="row" key={c._id}>
+                      <span className="tile">
+                        <Icon name="task_alt" />
+                      </span>
+                      <div className="row-main">
+                        <b>{c.title}</b>
+                        <small>{friendlyDate(c.due)}</small>
+                      </div>
+                      <Action
+                        label={"Complete " + c.title}
+                        disabled={busy}
+                        icon="check"
+                        onClick={() => save("chores", {}, c._id)}
+                      />
                     </div>
-                    <b>{amount(e.total)}</b>
-                  </div>
-                ))}
-              </Card>
-              <Card>
-                <div className="line">
-                  <h2>My chores</h2>
-                  <Action
-                    label="Open chores"
-                    icon="arrow_forward"
-                    onClick={() => go({ tab: "Chores" })}
-                  />
-                </div>
-                {!active.length ? (
-                  <Empty>Nothing due on this page</Empty>
-                ) : (
-                  <>
-                    <small>{active.length} remaining</small>
-                    <m3e-linear-progress-indicator
-                      aria-label="Chores completed"
-                      variant="wavy"
-                      value={
-                        (100 * (tasks.length - active.length)) / tasks.length
-                      }
-                    />
-                  </>
-                )}
-                {active.slice(0, 3).map((c) => (
-                  <div className="row" key={c._id}>
-                    <span className="tile">
-                      <Icon name="task_alt" />
-                    </span>
-                    <div>
-                      <b>{c.title}</b>
-                      <small>{c.due}</small>
-                    </div>
-                    <Action
-                      label={"Complete " + c.title}
-                      disabled={busy}
-                      icon="check"
-                      onClick={() => save("chores", {}, c._id)}
-                    />
-                  </div>
-                ))}
-                {flat.report.pending > 0 && (
-                  <Button
-                    icon="payments"
-                    variant="tonal"
-                    onClick={() => go({ tab: "Settle" })}
-                  >
-                    Pending payments · {flat.report.pending}
-                  </Button>
-                )}
-              </Card>
+                  ))}
+                  {flat.report.pending > 0 && (
+                    <Button
+                      icon="payments"
+                      variant="tonal"
+                      onClick={() => go({ tab: "Settle" })}
+                    >
+                      Pending payments · {flat.report.pending}
+                    </Button>
+                  )}
+                </Card>
+              )}
             </div>
-            <div className="grid">
-              <Trends report={flat.report} hidden={hidden} />
-              <Card>
-                <h2>Recent activity</h2>
-                {flat.activity.map((a, i) => (
-                  <div className="event" key={i}>
-                    <Icon name="history" />
-                    {a}
-                  </div>
-                ))}
-              </Card>
-            </div>
+            {(showSpending || showActivity) && (
+              <div className="grid">
+                {showSpending && <Trends report={flat.report} hidden={hidden} />}
+                {showActivity && (
+                  <Card>
+                    <h2>Recent activity</h2>
+                    {!flat.activity.length && (
+                      <Empty icon="history">No activity yet.</Empty>
+                    )}
+                    {flat.activity.slice(0, 8).map((a, i) => (
+                      <div className="event" key={i}>
+                        <Icon name="history" />
+                        <span>{a}</span>
+                      </div>
+                    ))}
+                  </Card>
+                )}
+              </div>
+            )}
           </>
         )}
         {tab === "Chores" && <Chores {...props} />}
@@ -288,54 +341,138 @@ export function Flat({ flat, user, path, run, busy, code }) {
         {tab === "Settle" && <Payments {...props} />}
         {tab === "Flat" && (
           <>
-            <Statement flat={flat} name={name} path={path} />
-            {flat.members.map((m) => (
-              <section className="row member" key={m.uid}>
-                <Avatar name={m.name} />
-                <div>
-                  <b>{m.name}</b>
-                  <small>
-                    {m.role} · {rupees(flat.balances[m.uid])}
-                  </small>
-                </div>
-                {admin && m.uid !== user.id && (
-                  <Button
-                    variant="outlined"
-                    onClick={() =>
-                      confirm("Remove member?") &&
-                      save("members", undefined, m.uid)
-                    }
-                  >
-                    Remove
-                  </Button>
+            <Statement
+              flat={flat}
+              name={name}
+              path={path}
+              hidden={hidden}
+              amount={amount}
+            />
+            <Card>
+              <div className="line">
+                <h2>Members ({members.length})</h2>
+                {hasInvite && (
+                  <StatusBadge tone="pos" icon="link">
+                    Invite active
+                  </StatusBadge>
                 )}
-              </section>
-            ))}
-            {admin && (
-              <Button icon="person_add" onClick={() => save("invites", {})}>
-                New invite
-              </Button>
-            )}
-            {code && (
-              <p>
-                Valid for 24 hours <code>{code}</code>
-              </p>
-            )}
+              </div>
+              {members.map((m) => {
+                const mBal = flat.balances?.[m.uid] ?? 0;
+                const hasPending = flat.payments.some(
+                  (p) =>
+                    p.status === "pending" &&
+                    (p.payer === m.uid || p.receiver === m.uid),
+                );
+                const hasChores = flat.chores.some(
+                  (c) => !c.done && c.uid === m.uid,
+                );
+                const blocked = mBal !== 0 || hasPending || hasChores;
+                return (
+                  <div className="row member" key={m.uid}>
+                    <Avatar name={m.name} />
+                    <div className="row-main">
+                      <div className="actions">
+                        <b>{m.name}</b>
+                        <StatusBadge
+                          tone={m.role === "admin" ? "pos" : "neutral"}
+                        >
+                          {m.role === "admin" ? "Admin" : "Member"}
+                        </StatusBadge>
+                      </div>
+                      <small className="num">
+                        {mBal === 0
+                          ? "All settled"
+                          : mBal > 0
+                            ? "Gets back " + amount(mBal)
+                            : "Owes " + amount(Math.abs(mBal))}
+                      </small>
+                    </div>
+                    {admin && m.uid !== user.id && (
+                      <Button
+                        variant="outlined"
+                        disabled={busy || blocked}
+                        title={
+                          blocked
+                            ? "Settle balance, payments and chores before removing"
+                            : "Remove " + m.name
+                        }
+                        onClick={() => setRemoveTarget(m)}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+              {admin && (
+                <div className="invite-box">
+                  <div className="choices">
+                    <Button
+                      icon="person_add"
+                      disabled={busy}
+                      onClick={() => save("invites", {})}
+                    >
+                      {hasInvite ? "Replace invite" : "New invite"}
+                    </Button>
+                    {hasInvite && (
+                      <Button
+                        variant="outlined"
+                        icon="link_off"
+                        disabled={busy}
+                        onClick={() => save("invites", undefined, undefined, undefined, "DELETE")}
+                      >
+                        Revoke invite
+                      </Button>
+                    )}
+                  </div>
+                  {invite?.code && (
+                    <div className="invite-code">
+                      <div>
+                        <small>Share with flatmates (valid 24 hours)</small>
+                        <code>{invite.code}</code>
+                      </div>
+                      <Button
+                        variant="tonal"
+                        icon={copied ? "check" : "content_copy"}
+                        onClick={() => copyCode(invite.code)}
+                      >
+                        {copied ? "Copied" : "Copy"}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </Card>
           </>
         )}
-        {tab !== "Flat" && (
-          <article>
+        {tab !== "Flat" && (page > 0 || flat.more) && (
+          <div className="pager">
             {page > 0 && (
-              <Button onClick={() => go({ tab, page: page - 1 })}>
+              <Button variant="outlined" onClick={() => go({ tab, page: page - 1 })}>
                 Previous
               </Button>
             )}
             {flat.more && (
-              <Button onClick={() => go({ tab, page: page + 1 })}>Next</Button>
+              <Button variant="tonal" onClick={() => go({ tab, page: page + 1 })}>
+                Next page
+              </Button>
             )}
-          </article>
+          </div>
         )}
       </motion.div>
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title={"Remove " + (removeTarget?.name || "member") + "?"}
+        body="Historical expenses stay intact, and the current invite code will be revoked."
+        confirmLabel="Remove member"
+        destructive
+        busy={busy}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (removeTarget) save("members", undefined, removeTarget.uid);
+        }}
+      />
     </>
   );
 }

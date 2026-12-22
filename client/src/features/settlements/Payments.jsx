@@ -4,30 +4,58 @@ import {
   Card,
   Avatar,
   Empty,
+  Field,
   Icon,
+  StatusBadge,
+  ConfirmDialog,
 } from "../../design-system/components/Button.jsx";
-import { rupees } from "../../lib/format.js";
+import { paise } from "../../lib/format.js";
 
-export function Payments({ flat, user, name, save, busy }) {
-  const [review, set] = useState(null);
+export function Payments({ flat, user, name, save, busy, amount }) {
+  const [review, setReview] = useState(null);
+  const [customAmount, setCustomAmount] = useState("");
+  const [amountError, setAmountError] = useState("");
+  const [cancelTarget, setCancelTarget] = useState(null);
+
   const notes = {
     confirmed: "Receiver confirmed. Included in balances.",
     rejected:
       "Receiver declined. Check the amount together before recording again.",
   };
+
+  function openRecord(t) {
+    setCustomAmount(String(t.total / 100));
+    setAmountError("");
+    setReview({ payment: t, status: null });
+  }
+
   function submit() {
     const { payment: p, status } = review;
-    if (status) save("payments", { status }, p._id);
-    else save("payments", { receiver: p.receiver, total: p.total });
-    set(null);
+    if (status) {
+      save("payments", { status }, p._id);
+      setReview(null);
+      return;
+    }
+    let val;
+    try {
+      val = paise(customAmount);
+      if (val <= 0 || val > p.total)
+        throw new Error("Enter an amount up to the suggested transfer");
+    } catch (err) {
+      setAmountError(err.message);
+      return;
+    }
+    save("payments", { receiver: p.receiver, total: val });
+    setReview(null);
   }
+
   return (
     <div className="grid">
       <Card>
         <h2>Suggested transfers</h2>
         <small>
-          Pay outside SplitStay. Record it here once, then wait for the receiver
-          to confirm.
+          SplitStay records payments made outside the app. Record it once, then
+          wait for the receiver to confirm.
         </small>
         {!flat.transfers.length && <Empty>All settled</Empty>}
         {flat.transfers.map((t) => {
@@ -38,11 +66,11 @@ export function Payments({ flat, user, name, save, busy }) {
             <div className="task" key={t.payer + t.receiver}>
               <div className="row">
                 <Avatar name={name(t.payer)} />
-                <div>
+                <div className="row-main">
                   <b>{name(t.payer)}</b>
                   <small>owes {name(t.receiver)}</small>
                 </div>
-                <b>{rupees(t.total)}</b>
+                <b className="num">{amount(t.total)}</b>
               </div>
               {waiting ? (
                 <small className="actions">
@@ -51,7 +79,11 @@ export function Payments({ flat, user, name, save, busy }) {
                 </small>
               ) : (
                 t.payer === user.id && (
-                  <Button disabled={busy} onClick={() => set({ payment: t })}>
+                  <Button
+                    disabled={busy}
+                    icon="payments"
+                    onClick={() => openRecord(t)}
+                  >
                     Record payment
                   </Button>
                 )
@@ -65,55 +97,83 @@ export function Payments({ flat, user, name, save, busy }) {
         {!flat.payments.length && (
           <Empty icon="payments">No payments recorded yet.</Empty>
         )}
-        {flat.payments.map((p) => (
-          <div className="task" key={p._id}>
-            <div className="row">
-              <Avatar name={name(p.payer)} />
-              <div>
-                <b>
-                  {name(p.payer)} to {name(p.receiver)}
-                </b>
-                <small className={p.status}>{p.status}</small>
+        {flat.payments.map((p) => {
+          const tone =
+            p.status === "confirmed"
+              ? "pos"
+              : p.status === "rejected"
+                ? "neg"
+                : "warn";
+          const icon =
+            p.status === "confirmed"
+              ? "check_circle"
+              : p.status === "rejected"
+                ? "cancel"
+                : "schedule";
+          const label =
+            p.status === "confirmed"
+              ? "Confirmed"
+              : p.status === "rejected"
+                ? "Rejected"
+                : "Pending";
+          return (
+            <div className="task" key={p._id}>
+              <div className="row">
+                <Avatar name={name(p.payer)} />
+                <div className="row-main">
+                  <b>
+                    {name(p.payer)} to {name(p.receiver)}
+                  </b>
+                  <StatusBadge tone={tone} icon={icon}>
+                    {label}
+                  </StatusBadge>
+                </div>
+                <b className="num">{amount(p.total)}</b>
               </div>
-              <b>{rupees(p.total)}</b>
-            </div>
-            <small className="status">
-              <Icon
-                name={
-                  p.status === "pending"
-                    ? "schedule"
-                    : p.status === "confirmed"
-                      ? "check_circle"
-                      : "cancel"
-                }
-              />
-              {notes[p.status] ||
-                "Waiting for " +
-                  name(p.receiver) +
-                  ". Balances have not changed."}
-            </small>
-            {p.receiver === user.id && p.status === "pending" && (
-              <article>
-                {["confirmed", "rejected"].map((status) => (
+              <small className="status">
+                {notes[p.status] ||
+                  "Waiting for " +
+                    name(p.receiver) +
+                    ". Balances have not changed."}
+              </small>
+              {p.receiver === user.id && p.status === "pending" && (
+                <div className="choices">
                   <Button
-                    key={status}
-                    variant={status === "confirmed" ? "filled" : "outlined"}
                     disabled={busy}
-                    onClick={() => set({ payment: p, status })}
+                    icon="check"
+                    onClick={() => setReview({ payment: p, status: "confirmed" })}
                   >
-                    {status === "confirmed" ? "Confirm" : "Reject"}
+                    Confirm
                   </Button>
-                ))}
-              </article>
-            )}
-          </div>
-        ))}
+                  <Button
+                    variant="outlined"
+                    disabled={busy}
+                    icon="close"
+                    onClick={() => setReview({ payment: p, status: "rejected" })}
+                  >
+                    Reject
+                  </Button>
+                </div>
+              )}
+              {p.payer === user.id && p.status === "pending" && (
+                <Button
+                  variant="text"
+                  disabled={busy}
+                  onClick={() => setCancelTarget(p)}
+                >
+                  Cancel pending record
+                </Button>
+              )}
+            </div>
+          );
+        })}
       </Card>
       {review && (
         <m3e-dialog
           open
           dismissible
-          onclosed={() => set(null)}
+          close-label="Close dialog"
+          onclosed={() => setReview(null)}
           aria-label="Review payment"
         >
           <h2 slot="header">
@@ -121,9 +181,30 @@ export function Payments({ flat, user, name, save, busy }) {
               ? "Received this amount?"
               : review.status
                 ? "Reject this record?"
-                : "Already paid?"}
+                : "Record external payment"}
           </h2>
-          <p className="total">{rupees(review.payment.total)}</p>
+          {review.status ? (
+            <p className="total num">{amount(review.payment.total)}</p>
+          ) : (
+            <>
+              <Field>
+                Amount paid (₹)
+                <input
+                  inputMode="decimal"
+                  value={customAmount}
+                  onChange={(e) => {
+                    setCustomAmount(e.target.value);
+                    setAmountError("");
+                  }}
+                />
+              </Field>
+              {amountError && (
+                <div role="alert" className="inline-error">
+                  {amountError}
+                </div>
+              )}
+            </>
+          )}
           <p>
             {name(review.payment.payer)} to {name(review.payment.receiver)}
           </p>
@@ -132,10 +213,10 @@ export function Payments({ flat, user, name, save, busy }) {
               ? "Check your bank or cash first. Confirming updates everyone’s balances."
               : review.status
                 ? "This record will be marked rejected. Balances stay the same."
-                : "This only records a payment. SplitStay does not transfer money."}
+                : "SplitStay records payments made outside the app (UPI, bank, or cash). Partial payments are supported."}
           </p>
           <div slot="actions" className="actions">
-            <Button variant="text" onClick={() => set(null)}>
+            <Button variant="text" onClick={() => setReview(null)}>
               Cancel
             </Button>
             <Button disabled={busy} onClick={submit}>
@@ -143,11 +224,24 @@ export function Payments({ flat, user, name, save, busy }) {
                 ? "I received it"
                 : review.status
                   ? "Reject record"
-                  : "I already paid"}
+                  : "Record payment"}
             </Button>
           </div>
         </m3e-dialog>
       )}
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancel pending payment?"
+        body="This removes your unconfirmed payment record so you can enter the correct amount."
+        confirmLabel="Cancel record"
+        destructive
+        busy={busy}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={() => {
+          if (cancelTarget)
+            save("payments", undefined, cancelTarget._id, undefined, "DELETE");
+        }}
+      />
     </div>
   );
 }

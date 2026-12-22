@@ -1,34 +1,154 @@
 import { useState } from "react";
 import "@m3e/web/expansion-panel";
-import { Button, Field, Icon } from "../../design-system/components/Button.jsx";
-import { today, rupees, paise } from "../../lib/format.js";
-function Editor({ item = {}, flat, user, save, cancel, busy }) {
-  const [mode, set] = useState(item.mode || "equal");
+import {
+  Action,
+  Button,
+  ConfirmDialog,
+  Empty,
+  Field,
+  Icon,
+  StatusBadge,
+} from "../../design-system/components/Button.jsx";
+import {
+  EXPENSE_CATEGORIES,
+  categoryIcon,
+  friendlyDate,
+  paise,
+  tryPaise,
+  today,
+} from "../../lib/format.js";
+
+function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
+  const [mode, setMode] = useState(item.mode || "equal");
+  const [totalStr, setTotalStr] = useState(
+    item.total ? String(item.total / 100) : "",
+  );
+  const [checked, setChecked] = useState(() =>
+    Object.fromEntries(
+      flat.members.map((m) => [
+        m.uid,
+        !item.ids || item.ids.includes(m.uid),
+      ]),
+    ),
+  );
+  const [weightsMap, setWeightsMap] = useState(() => {
+    const out = {};
+    for (const m of flat.members) {
+      const idx = item.ids?.indexOf(m.uid) ?? -1;
+      const w = idx >= 0 && item.mode === mode ? item.weights?.[idx] : null;
+      out[m.uid] =
+        w != null ? String(mode === "shares" ? w : w / 100) : "";
+    }
+    return out;
+  });
+  const [formError, setFormError] = useState("");
+  const parsedTotal = tryPaise(totalStr);
+
+  // Live allocation summary
+  const activeMembers = flat.members.filter((m) =>
+    mode === "equal" ? checked[m.uid] : weightsMap[m.uid]?.trim() !== "",
+  );
+  let assignedSum = 0;
+  let validWeights = true;
+  if (mode !== "equal") {
+    for (const m of activeMembers) {
+      if (mode === "shares") {
+        const v = Number(weightsMap[m.uid]);
+        if (!Number.isInteger(v) || v < 0) validWeights = false;
+        else assignedSum += v;
+      } else {
+        const v = tryPaise(weightsMap[m.uid]);
+        if (v === null) validWeights = false;
+        else assignedSum += v;
+      }
+    }
+  }
+  const target =
+    mode === "exact" ? parsedTotal : mode === "percentage" ? 10000 : null;
+  const remaining = target !== null && validWeights ? target - assignedSum : null;
+
   function submit(e) {
     e.preventDefault();
+    setFormError("");
     const data = Object.fromEntries(new FormData(e.currentTarget));
-    const ids = flat.members.map((m) => m.uid).filter((id) => data[id]);
-    const weights = ids.map((id) =>
-      mode === "equal"
-        ? 1
-        : mode === "shares"
-          ? Number(data[id])
-          : paise(data[id]),
-    );
-    for (const m of flat.members) delete data[m.uid];
+    let totalPaise;
+    try {
+      totalPaise = paise(totalStr);
+      if (totalPaise <= 0) throw new Error("Enter an amount above zero");
+    } catch (err) {
+      setFormError(err.message);
+      return;
+    }
+    const ids = [];
+    const weights = [];
+    for (const m of flat.members) {
+      if (mode === "equal") {
+        if (checked[m.uid]) {
+          ids.push(m.uid);
+          weights.push(1);
+        }
+      } else {
+        const raw = weightsMap[m.uid]?.trim();
+        if (!raw) continue;
+        try {
+          const w = mode === "shares" ? Number(raw) : paise(raw);
+          if (!Number.isInteger(w) || w < 0)
+            throw new Error("Invalid split value for " + m.name);
+          if (w > 0) {
+            ids.push(m.uid);
+            weights.push(w);
+          }
+        } catch {
+          setFormError("Check split value for " + m.name);
+          return;
+        }
+      }
+    }
+    if (!ids.length) {
+      setFormError("Select at least one participant");
+      return;
+    }
+    if (mode === "exact" && weights.reduce((a, b) => a + b, 0) !== totalPaise) {
+      setFormError("Exact split amounts must add up to the bill total");
+      return;
+    }
+    if (mode === "percentage" && weights.reduce((a, b) => a + b, 0) !== 10000) {
+      setFormError("Percentages must add up to 100%");
+      return;
+    }
     save(
       "expenses",
-      { ...data, total: paise(data.total), mode, ids, weights },
+      {
+        title: data.title,
+        category: data.category,
+        date: data.date,
+        payer: data.payer,
+        total: totalPaise,
+        mode,
+        ids,
+        weights,
+      },
       item._id,
       cancel,
     );
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className="editor-form">
       <h2>{item._id ? "Edit expense" : "Add expense"}</h2>
+      {formError && (
+        <div role="alert" className="inline-error">
+          {formError}
+        </div>
+      )}
       <Field>
         Description
-        <input required name="title" defaultValue={item.title} />
+        <input
+          required
+          name="title"
+          maxLength="80"
+          placeholder="e.g. Fresh groceries"
+          defaultValue={item.title}
+        />
       </Field>
       <Field>
         Amount (₹)
@@ -36,17 +156,27 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
           name="total"
           required
           inputMode="decimal"
-          pattern="[0-9]+([.][0-9]{1,2})?"
-          defaultValue={item.total ? item.total / 100 : ""}
+          placeholder="0.00"
+          value={totalStr}
+          onChange={(e) => setTotalStr(e.target.value)}
         />
       </Field>
       <Field>
         Category
-        <input
-          required
+        <select
           name="category"
-          defaultValue={item.category || "Groceries"}
-        />
+          defaultValue={
+            EXPENSE_CATEGORIES.includes(item.category)
+              ? item.category
+              : "Groceries"
+          }
+        >
+          {EXPENSE_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field>
         Date
@@ -67,251 +197,460 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
           ))}
         </select>
       </Field>
-      <Field>
-        Split
-        <select value={mode} onChange={(e) => set(e.target.value)}>
-          {["equal", "exact", "percentage", "shares"].map((k) => (
-            <option key={k}>{k}</option>
+      <div className="setting-group">
+        <h3>Split method</h3>
+        <div className="choices">
+          {[
+            ["equal", "Equal"],
+            ["exact", "Exact ₹"],
+            ["percentage", "Percent %"],
+            ["shares", "Shares"],
+          ].map(([key, label]) => (
+            <m3e-filter-chip
+              key={key}
+              selected={mode === key}
+              aria-pressed={mode === key}
+              onClick={() => {
+                setMode(key);
+                setFormError("");
+              }}
+            >
+              {label}
+            </m3e-filter-chip>
           ))}
-        </select>
-      </Field>
-      <p>
-        {
-          {
-            equal: "Select participants",
-            exact: "Enter rupees per person",
-            percentage: "Enter percentages totalling 100",
-            shares: "Enter whole shares",
-          }[mode]
-        }
-      </p>
-      {flat.members.map(({ uid, name }) => {
-        const weight = item.weights?.[item.ids.indexOf(uid)];
-        return (
+        </div>
+      </div>
+      {parsedTotal > 0 && (
+        <div className="split-preview">
+          {mode === "equal" && (
+            <span className="num">
+              {activeMembers.length > 0
+                ? activeMembers.length +
+                  " people · ~" +
+                  amount(Math.floor(parsedTotal / activeMembers.length)) +
+                  " each"
+                : "Select at least one person"}
+            </span>
+          )}
+          {mode === "exact" && remaining !== null && (
+            <span className={"num " + (remaining === 0 ? "done" : "late")}>
+              {remaining === 0
+                ? "Matches bill total"
+                : remaining > 0
+                  ? amount(remaining) + " left to assign"
+                  : amount(Math.abs(remaining)) + " over bill total"}
+            </span>
+          )}
+          {mode === "percentage" && remaining !== null && (
+            <span className={"num " + (remaining === 0 ? "done" : "late")}>
+              {remaining === 0
+                ? "Adds up to 100%"
+                : (remaining / 100).toFixed(2) + "% remaining"}
+            </span>
+          )}
+          {mode === "shares" && (
+            <span className="num">
+              {assignedSum > 0
+                ? assignedSum + " total shares"
+                : "Enter whole shares per person"}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="split-list">
+        {flat.members.map(({ uid, name }) => (
           <label className="line" key={uid + mode}>
-            {name}
+            <span>{name}</span>
             {mode === "equal" ? (
               <m3e-checkbox
-                name={uid}
-                checked={!item.ids || item.ids.includes(uid)}
+                checked={Boolean(checked[uid])}
+                onChange={(e) =>
+                  setChecked((prev) => ({ ...prev, [uid]: e.target.checked }))
+                }
               />
             ) : (
               <input
+                className="weight-input num"
                 inputMode="decimal"
-                pattern={
-                  mode === "shares" ? "[0-9]+" : "[0-9]+([.][0-9]{1,2})?"
-                }
-                name={uid}
-                placeholder="Leave blank to exclude"
-                defaultValue={
-                  mode === item.mode && weight != null
-                    ? weight / (mode === "shares" ? 1 : 100)
-                    : ""
+                placeholder={mode === "shares" ? "Shares" : "0"}
+                value={weightsMap[uid] || ""}
+                onChange={(e) =>
+                  setWeightsMap((prev) => ({ ...prev, [uid]: e.target.value }))
                 }
               />
             )}
           </label>
-        );
-      })}
-      <Button disabled={busy}>Save expense</Button>
-      <Button type="button" variant="outlined" onClick={cancel}>
-        Cancel
-      </Button>
+        ))}
+      </div>
+      <div className="choices">
+        <Button disabled={busy}>Save expense</Button>
+        <Button type="button" variant="outlined" onClick={cancel}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }
+
+function DiscussionForm({ expenseId, disputed, canResolve, save, busy }) {
+  const [message, setMessage] = useState("");
+  function send(resolve) {
+    const trimmed = message.trim();
+    if (!trimmed) return;
+    save("discussion", { message: trimmed, resolve }, expenseId, () =>
+      setMessage(""),
+    );
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        send(false);
+      }}
+    >
+      <Field>
+        Comment
+        <input
+          required
+          maxLength="80"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+      </Field>
+      <div className="choices">
+        <Button type="submit" disabled={busy || !message.trim()}>
+          {disputed ? "Reply" : "Open dispute"}
+        </Button>
+        {disputed && canResolve && (
+          <Button
+            type="button"
+            variant="tonal"
+            disabled={busy || !message.trim()}
+            onClick={() => send(true)}
+          >
+            Resolve with comment
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
 export function Expenses(props) {
-  const [item, set] = useState(props.add ? {} : null);
-  const { flat, name, user, admin, save } = props;
+  const { flat, name, user, admin, save, busy, amount } = props;
+  const [item, setItem] = useState(props.add ? {} : null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteShop, setDeleteShop] = useState(null);
+
   if (item)
     return (
       <Editor
         {...props}
         item={item}
         cancel={() => {
-          set(null);
+          setItem(null);
           props.close();
         }}
       />
     );
+
+  const q = search.trim().toLowerCase();
+  const visible = flat.expenses.filter((e) => {
+    if (filter === "mine" && e.payer !== user.id) return false;
+    if (filter === "disputed" && !e.disputed) return false;
+    if (filter === "monthly" && !e.next) return false;
+    if (
+      q &&
+      !(
+        e.title.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q) ||
+        name(e.payer).toLowerCase().includes(q)
+      )
+    )
+      return false;
+    return true;
+  });
+
   return (
     <>
       <m3e-expansion-panel className="shopping">
         <div slot="header">
           <Icon name="shopping_cart" /> Shopping list ({flat.shopping.length})
         </div>
-        {!flat.shopping.length && <p>Nothing to buy yet.</p>}
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = event.currentTarget;
-            save("shopping", { title: form.elements.item.value }, null, () =>
-              form.reset(),
-            );
-          }}
-        >
-          <Field>
-            Shopping item
-            <input name="item" required maxLength="80" />
-          </Field>
-          <Button>Add item</Button>
-        </form>
-        {flat.shopping.map((item) => (
+        <div className="pad">
+          {!flat.shopping.length && (
+            <Empty icon="shopping_cart">Nothing to buy yet.</Empty>
+          )}
           <form
-            key={item._id}
             onSubmit={(event) => {
               event.preventDefault();
+              const form = event.currentTarget;
               save(
                 "shopping",
-                { total: paise(event.currentTarget.elements.cost.value) },
-                item._id,
+                { title: form.elements.item.value.trim() },
+                null,
+                () => form.reset(),
               );
             }}
           >
-            <Field>
-              {item.title} · amount paid (₹)
-              <input
-                required
-                name="cost"
-                inputMode="decimal"
-                pattern="[0-9]+([.][0-9]{1,2})?"
-              />
-            </Field>
-            <Button>I paid · split equally</Button>
+            <div className="inline-form">
+              <Field>
+                Add item
+                <input name="item" required maxLength="80" placeholder="e.g. Milk" />
+              </Field>
+              <Button disabled={busy} icon="add">
+                Add
+              </Button>
+            </div>
           </form>
-        ))}
+          {flat.shopping.map((shopItem) => (
+            <form
+              className="shop-row"
+              key={shopItem._id}
+              onSubmit={(event) => {
+                event.preventDefault();
+                try {
+                  const cost = paise(event.currentTarget.elements.cost.value);
+                  if (cost <= 0) return;
+                  save("shopping", { total: cost }, shopItem._id);
+                } catch {
+                  // HTML pattern guards input
+                }
+              }}
+            >
+              <div className="line">
+                <b>{shopItem.title}</b>
+                <Action
+                  type="button"
+                  label={"Remove " + shopItem.title}
+                  icon="delete"
+                  disabled={busy}
+                  onClick={() => setDeleteShop(shopItem)}
+                />
+              </div>
+              <div className="inline-form">
+                <Field>
+                  Amount paid (₹)
+                  <input
+                    required
+                    name="cost"
+                    inputMode="decimal"
+                    pattern="[0-9]+([.][0-9]{1,2})?"
+                    placeholder="0.00"
+                  />
+                </Field>
+                <Button disabled={busy}>I paid · split</Button>
+              </div>
+            </form>
+          ))}
+        </div>
       </m3e-expansion-panel>
+
       <div className="line">
         <h2>Shared bills</h2>
-        <Button icon="add" onClick={() => set({})}>
+        <Button icon="add" onClick={() => setItem({})}>
           Add expense
         </Button>
       </div>
-      {!flat.expenses.length && (
-        <p>No expenses here yet. Add a bill to start splitting.</p>
+
+      <div className="filter-bar">
+        <Field>
+          Search expenses
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Title, category, or payer"
+          />
+        </Field>
+        <div className="choices">
+          {[
+            ["all", "All"],
+            ["mine", "You paid"],
+            ["disputed", "Disputed"],
+            ["monthly", "Monthly"],
+          ].map(([key, label]) => (
+            <m3e-filter-chip
+              key={key}
+              selected={filter === key}
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </m3e-filter-chip>
+          ))}
+        </div>
+      </div>
+
+      {!visible.length && (
+        <Empty icon="receipt_long">
+          {flat.expenses.length
+            ? "No expenses match your filter."
+            : "No expenses here yet. Add a bill to start splitting."}
+        </Empty>
       )}
-      {flat.expenses.map((e) => (
-        <m3e-expansion-panel key={e._id}>
-          <div slot="header">
-            <div className="row">
-              <span className="tile">
-                <Icon
-                  name={
-                    e.disputed
-                      ? "chat"
-                      : e.next
-                        ? "event_repeat"
-                        : "receipt_long"
-                  }
-                />
-              </span>
-              <div>
-                <b>
-                  {e.title} · {rupees(e.total)}
-                </b>
-                <small>
-                  {e.disputed ? "Disputed · " : e.next ? "Monthly · " : ""}
-                  {name(e.payer)} paid ·{" "}
-                  {new Date(e.date).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </small>
+
+      {visible.map((e) => {
+        const canEdit = admin || e.creator === user.id;
+        return (
+          <m3e-expansion-panel key={e._id}>
+            <div slot="header">
+              <div className="row">
+                <span className="tile">
+                  <Icon
+                    name={
+                      e.disputed
+                        ? "chat"
+                        : e.next
+                          ? "event_repeat"
+                          : categoryIcon(e.category)
+                    }
+                  />
+                </span>
+                <div className="row-main">
+                  <b>{e.title}</b>
+                  <small>
+                    {e.disputed ? "Disputed · " : e.next ? "Monthly · " : ""}
+                    {name(e.payer)} paid · {friendlyDate(e.date)}
+                  </small>
+                </div>
+                <b className="num">{amount(e.total)}</b>
               </div>
             </div>
-          </div>
-          <div className="pad">
-            {e.category}
-            <details>
-              <summary>Split · {e.mode}</summary>
-              {e.parts.map((p) => (
-                <p key={p.id}>
-                  {name(p.id)} {rupees(p.amount)}
-                </p>
-              ))}
-            </details>
-            <details>
-              <summary>
-                {e.disputed ? "Disputed" : "Discuss expense"} ·{" "}
-                {e.comments.length}
-              </summary>
-              {e.comments.map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const form = event.currentTarget;
-                  save(
-                    "discussion",
-                    {
-                      message: form.elements.message.value,
-                      resolve: event.nativeEvent.submitter.value === "resolve",
-                    },
-                    e._id,
-                    () => form.reset(),
-                  );
-                }}
-              >
-                <Field>
-                  Comment
-                  <input name="message" required maxLength="80" />
-                </Field>
-                <Button>{e.disputed ? "Reply" : "Open dispute"}</Button>
-                {e.disputed && (admin || e.creator === user.id) && (
-                  <Button value="resolve">Resolve with comment</Button>
+            <div className="pad">
+              <div className="choices">
+                <StatusBadge tone="neutral" icon={categoryIcon(e.category)}>
+                  {e.category}
+                </StatusBadge>
+                <StatusBadge tone="neutral">Split: {e.mode}</StatusBadge>
+                {e.disputed && (
+                  <StatusBadge tone="neg" icon="chat">
+                    Disputed
+                  </StatusBadge>
                 )}
-              </form>
-            </details>
-            {(admin || e.creator === user.id) && (
-              <article>
-                <Button
-                  variant="outlined"
-                  onClick={() =>
-                    save(
-                      "monthly",
-                      { action: e.next ? "stop" : "start" },
-                      e._id,
-                    )
-                  }
-                >
-                  {e.next ? "Stop monthly" : "Repeat monthly"}
-                </Button>
                 {e.next && (
+                  <StatusBadge tone="pos" icon="event_repeat">
+                    Next due {friendlyDate(e.next)}
+                  </StatusBadge>
+                )}
+              </div>
+              <div className="split-breakdown">
+                {e.parts.map((p) => (
+                  <div className="line" key={p.id}>
+                    <span>{name(p.id)}</span>
+                    <b className="num">{amount(p.amount)}</b>
+                  </div>
+                ))}
+              </div>
+              <div className="discussion-block">
+                <h3>Discussion ({e.comments.length})</h3>
+                {e.comments.map((line, i) => (
+                  <p className="comment-line" key={i}>
+                    {line}
+                  </p>
+                ))}
+                <DiscussionForm
+                  expenseId={e._id}
+                  disputed={e.disputed}
+                  canResolve={canEdit}
+                  save={save}
+                  busy={busy}
+                />
+              </div>
+              {canEdit && (
+                <div className="choices">
                   <Button
-                    disabled={e.next > today() || props.busy}
+                    variant="outlined"
+                    icon="event_repeat"
+                    disabled={busy}
                     onClick={() =>
                       save(
                         "monthly",
-                        { action: "generate", due: e.next },
+                        { action: e.next ? "stop" : "start" },
                         e._id,
                       )
                     }
                   >
-                    Post {e.next}
+                    {e.next ? "Stop monthly" : "Repeat monthly"}
                   </Button>
-                )}
-              </article>
-            )}
-            {(admin || e.creator === user.id) && (
-              <article>
-                <Button variant="outlined" onClick={() => set(e)}>
-                  Edit
-                </Button>
-                <Button
-                  variant="tonal"
-                  onClick={() =>
-                    confirm("Delete this expense?") &&
-                    save("expenses", undefined, e._id)
-                  }
-                >
-                  Delete
-                </Button>
-              </article>
-            )}
-          </div>
-        </m3e-expansion-panel>
-      ))}
+                  {e.next && (
+                    <Button
+                      disabled={e.next > today() || busy}
+                      onClick={() =>
+                        save(
+                          "monthly",
+                          { action: "generate", due: e.next },
+                          e._id,
+                        )
+                      }
+                    >
+                      Post {e.next}
+                    </Button>
+                  )}
+                  <Button
+                    variant="outlined"
+                    icon="content_copy"
+                    disabled={busy}
+                    onClick={() =>
+                      setItem({
+                        ...e,
+                        _id: undefined,
+                        date: today(),
+                      })
+                    }
+                  >
+                    Duplicate
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    icon="edit"
+                    disabled={busy}
+                    onClick={() => setItem(e)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="tonal"
+                    icon="delete"
+                    disabled={busy}
+                    onClick={() => setDeleteTarget(e)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              )}
+            </div>
+          </m3e-expansion-panel>
+        );
+      })}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={"Delete \"" + (deleteTarget?.title || "expense") + "\"?"}
+        body="Balances will be recalculated immediately for every flatmate."
+        confirmLabel="Delete expense"
+        destructive
+        busy={busy}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) save("expenses", undefined, deleteTarget._id);
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteShop)}
+        title={"Remove \"" + (deleteShop?.title || "item") + "\"?"}
+        body="This removes the item from the shared shopping list without adding an expense."
+        confirmLabel="Remove item"
+        destructive
+        busy={busy}
+        onClose={() => setDeleteShop(null)}
+        onConfirm={() => {
+          if (deleteShop)
+            save("shopping", undefined, deleteShop._id, undefined, "DELETE");
+        }}
+      />
     </>
   );
 }

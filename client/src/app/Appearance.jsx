@@ -3,14 +3,16 @@ import { useState } from "react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import {
   Button,
-  Action,
   Card,
   Field,
+  Icon,
 } from "../design-system/components/Button.jsx";
 import {
   defaults,
   palettes,
   preferences,
+  savePreferences,
+  schemeVariants,
   spring,
 } from "../design-system/tokens/theme.js";
 export function Appearance({ children }) {
@@ -19,24 +21,26 @@ export function Appearance({ children }) {
   const calm = useReducedMotion() || p.motion === "off";
   const scheme = ["oled", "dusk"].includes(p.mode) ? "dark" : p.mode;
   function update(changes) {
-    const next = { ...p, ...changes };
-    set(next);
-    localStorage.setItem("appearance", JSON.stringify(next));
+    set((prev) => {
+      const next = { ...prev, ...changes };
+      savePreferences(next);
+      return next;
+    });
   }
   function choice(label, key, options) {
     return (
-      <div>
+      <div className="setting-group">
         <h3>{label}</h3>
         <div className="choices">
           {Object.entries(options).map(([id, name]) => (
-            <Button
+            <m3e-filter-chip
               key={id}
+              selected={p[key] === id}
               aria-pressed={p[key] === id}
-              variant={p[key] === id ? "filled" : "tonal"}
               onClick={() => update({ [key]: id })}
             >
               {name}
-            </Button>
+            </m3e-filter-chip>
           ))}
         </div>
       </div>
@@ -67,37 +71,43 @@ export function Appearance({ children }) {
           p.motion === "standard" ? { ...spring, damping: 40 } : spring
         }
       >
-        {children(() => show(true))}
+        {children({ open: () => show(true), prefs: p, update })}
         {open && (
-          <aside aria-label="Settings">
-            <m3e-dialog
-              open
-              dismissible
-              onclosed={() => show(false)}
-              aria-label="Appearance settings"
-            >
-              <div slot="header" className="line">
-                <h2>Appearance</h2>
-              </div>
-              <div className="settings">
-                <Card className="preview">
+          <m3e-dialog
+            open
+            dismissible
+            close-label="Close appearance settings"
+            onclosed={() => show(false)}
+            aria-label="Appearance settings"
+          >
+            <div slot="header" className="line">
+              <h2>Appearance</h2>
+            </div>
+            <div className="settings">
+              <Card className="preview">
+                <div className="line">
                   <small>Balance preview</small>
-                  <strong>₹2,480.00</strong>
-                  <m3e-linear-progress-indicator
-                    aria-label="Progress preview"
-                    variant="wavy"
-                    value={68}
-                  />
-                </Card>
-                {choice("Theme", "mode", {
-                  auto: "System",
-                  light: "Light",
-                  dark: "Dark",
-                  dusk: "Dusk",
-                  oled: "OLED",
-                })}
+                  <Icon name={p.hideAmounts ? "visibility_off" : "visibility"} />
+                </div>
+                <strong className="num">
+                  {p.hideAmounts ? "••••" : "₹2,480.00"}
+                </strong>
+                <m3e-linear-progress-indicator
+                  aria-label="Progress preview"
+                  variant="wavy"
+                  value={68}
+                />
+              </Card>
+              {choice("Theme", "mode", {
+                auto: "System",
+                light: "Light",
+                dark: "Dark",
+                dusk: "Dusk",
+                oled: "OLED",
+              })}
+              <div className="setting-group">
                 <h3>Colour palette</h3>
-                <div className="choices">
+                <div className="swatches">
                   {Object.entries(palettes).map(([label, color]) => (
                     <m3e-icon-button
                       key={label}
@@ -122,100 +132,153 @@ export function Appearance({ children }) {
                     onChange={(e) => update({ color: e.target.value })}
                   />
                 </label>
-                <Field>
-                  Material colour style
-                  <select
-                    value={p.variant}
-                    onChange={(e) => update({ variant: e.target.value })}
-                  >
-                    {[
-                      "tonal-spot",
-                      "vibrant",
-                      "expressive",
-                      "neutral",
-                      "monochrome",
-                      "fidelity",
-                      "content",
-                      "rainbow",
-                      "fruit-salad",
-                    ].map((v) => (
-                      <option key={v} value={v}>
-                        {v.replace("-", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {choice("Contrast", "contrast", {
-                  standard: "Default",
-                  medium: "Medium",
-                  high: "High",
-                })}
-                {choice("Motion", "motion", {
-                  expressive: "Expressive",
-                  standard: "Smooth",
-                  off: "Off",
-                })}
-                {choice("Layout", "density", {
-                  comfortable: "Comfortable",
-                  compact: "Compact",
-                })}
-                {choice("Typeface", "font", {
-                  "Roboto Flex": "Roboto Flex",
-                  System: "System",
-                })}
-                <label>
-                  Text size · {p.scale}%
-                  <input
-                    type="range"
-                    min="90"
-                    max="135"
-                    step="5"
-                    value={p.scale}
-                    onChange={(e) => update({ scale: Number(e.target.value) })}
+              </div>
+              <Field>
+                Material colour style
+                <select
+                  value={p.variant}
+                  onChange={(e) => update({ variant: e.target.value })}
+                >
+                  {schemeVariants.map((v) => (
+                    <option key={v} value={v}>
+                      {v.replace("-", " ")}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {choice("Contrast", "contrast", {
+                standard: "Default",
+                medium: "Medium",
+                high: "High",
+              })}
+              {choice("Motion", "motion", {
+                expressive: "Expressive",
+                standard: "Smooth",
+                off: "Off",
+              })}
+              {choice("Layout", "density", {
+                comfortable: "Comfortable",
+                compact: "Compact",
+              })}
+              {choice("Typeface", "font", {
+                "Roboto Flex": "Roboto Flex",
+                System: "System",
+              })}
+              <label className="slider-row">
+                <div className="line">
+                  <span>Text size</span>
+                  <span className="num">{p.scale}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="90"
+                  max="135"
+                  step="5"
+                  aria-valuetext={p.scale + " percent"}
+                  value={p.scale}
+                  onChange={(e) => update({ scale: Number(e.target.value) })}
+                />
+              </label>
+              <div className="setting-group">
+                <h3>Home sections</h3>
+                {[
+                  ["showSpending", "Monthly spending chart"],
+                  ["showChores", "My chores"],
+                  ["showActivity", "Recent activity"],
+                ].map(([key, label]) => (
+                  <label className="line" key={key}>
+                    {label}
+                    <m3e-switch
+                      aria-label={label}
+                      checked={Boolean(p[key])}
+                      onChange={(e) => update({ [key]: e.target.checked })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="setting-group">
+                <h3>Privacy</h3>
+                <label className="line">
+                  Hide amounts (discreet mode)
+                  <m3e-switch
+                    aria-label="Hide amounts"
+                    checked={Boolean(p.hideAmounts)}
+                    onChange={(e) => update({ hideAmounts: e.target.checked })}
                   />
                 </label>
-                <h3>Feedback</h3>
+              </div>
+              <div className="setting-group">
+                <h3>Sound & feedback</h3>
                 <label className="line">
-                  Completion sound
+                  Completion sounds (opt-in)
                   <m3e-switch
-                    aria-label="Completion sound"
-                    checked={!!p.sound}
+                    aria-label="Completion sounds"
+                    checked={Boolean(p.sound)}
                     onChange={(e) => update({ sound: e.target.checked })}
                   />
                 </label>
-                <Button
-                  variant="tonal"
-                  icon="volume_up"
-                  onClick={() => {
-                    unlock();
-                    feedback(true);
-                  }}
-                >
-                  Preview sound
-                </Button>
-                {"vibrate" in navigator && (
+                <label className="slider-row">
+                  <div className="line">
+                    <span>Volume</span>
+                    <span className="num">{p.volume ?? 60}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="10"
+                    aria-valuetext={(p.volume ?? 60) + " percent"}
+                    value={p.volume ?? 60}
+                    onChange={(e) =>
+                      update({ volume: Number(e.target.value) })
+                    }
+                  />
+                </label>
+                <div className="choices">
+                  <Button
+                    variant="tonal"
+                    icon="volume_up"
+                    onClick={() => {
+                      unlock();
+                      feedback("confirmed", true);
+                    }}
+                  >
+                    Preview settled
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    icon="task_alt"
+                    onClick={() => {
+                      unlock();
+                      feedback("chore", true);
+                    }}
+                  >
+                    Preview chore
+                  </Button>
+                </div>
+                {typeof navigator !== "undefined" && "vibrate" in navigator && (
                   <label className="line">
                     Haptic feedback
                     <m3e-switch
                       aria-label="Haptic feedback"
-                      checked={!!p.haptics}
+                      checked={Boolean(p.haptics)}
                       onChange={(e) => update({ haptics: e.target.checked })}
                     />
                   </label>
                 )}
                 <small>
-                  Plays after saved actions. No sound for pending or rejected
-                  payments.
+                  Plays only after server confirmation. Pending or rejected
+                  payments never play completion audio.
                 </small>
               </div>
-              <div slot="actions" className="line">
-                <Button variant="text" onClick={() => update(defaults)}>
-                  Reset
-                </Button>
-                <Button onClick={() => show(false)}>Done</Button>
-              </div>
-            </m3e-dialog>
-          </aside>
+            </div>
+            <div slot="actions" className="line">
+              <Button variant="text" onClick={() => update(defaults)}>
+                Reset
+              </Button>
+              <Button onClick={() => show(false)}>Done</Button>
+            </div>
+          </m3e-dialog>
         )}
       </MotionConfig>
     </m3e-theme>

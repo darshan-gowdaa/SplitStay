@@ -8,11 +8,12 @@ import "@m3e/web/progress-indicator";
 import "@m3e/web/loading-indicator";
 import "@m3e/web/dialog";
 import "@m3e/web/snackbar";
-import "@m3e/web/button-group";
 import "@m3e/web/checkbox";
 import "@m3e/web/nav-bar";
 import "@m3e/web/nav-rail";
 import "@m3e/web/switch";
+import "@m3e/web/chips";
+import "@m3e/web/badge";
 import { cloneElement, useId } from "react";
 export function Icon({ name, slot }) {
   return (
@@ -57,7 +58,7 @@ export function Empty({ icon = "done_all", children }) {
   return (
     <div className="empty">
       <Icon name={icon} />
-      {children}
+      <span>{children}</span>
     </div>
   );
 }
@@ -74,9 +75,60 @@ export function Field({ children }) {
   );
 }
 export function Avatar({ name }) {
+  const safe = String(name || "?");
+  const initial = Array.from(safe)[0] || "?";
   return (
-    <m3e-avatar data-tone={name.charCodeAt(0) % 4} aria-hidden="true">
-      {name[0]}
+    <m3e-avatar data-tone={safe.charCodeAt(0) % 4} aria-hidden="true">
+      {initial}
     </m3e-avatar>
+  );
+}
+export function StatusBadge({ tone = "neutral", icon, children }) {
+  return (
+    <span className={"pill-badge " + tone}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </span>
+  );
+}
+export function ConfirmDialog({
+  open,
+  title,
+  body,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  destructive = false,
+  busy = false,
+  onConfirm,
+  onClose,
+}) {
+  if (!open) return null;
+  return (
+    <m3e-dialog
+      open
+      alert
+      dismissible
+      close-label="Close dialog"
+      onclosed={onClose}
+      aria-label={title}
+    >
+      <h2 slot="header">{title}</h2>
+      <p>{body}</p>
+      <div slot="actions" className="actions">
+        <Button variant="text" onClick={onClose}>
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={destructive ? "tonal" : "filled"}
+          disabled={busy}
+          onClick={() => {
+            onConfirm();
+            onClose();
+          }}
+        >
+          {confirmLabel}
+        </Button>
+      </div>
+    </m3e-dialog>
   );
 }
