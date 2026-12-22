@@ -19,10 +19,15 @@ export const Flat = mongoose.model(
           done: Boolean,
         },
       ],
+      shopping: [{ title: String }],
       expenses: [
         {
           title: String,
           category: String,
+          next: String,
+          last: String,
+          comments: [String],
+          disputed: Boolean,
           date: String,
           payer: String,
           total: Number,

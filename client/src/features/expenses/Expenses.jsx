@@ -126,6 +126,48 @@ export function Expenses(props) {
   if (item) return <Editor {...props} item={item} cancel={() => set(null)} />;
   return (
     <>
+      <details>
+        <summary>Shopping list ({flat.shopping.length})</summary>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            save("shopping", { title: form.elements.item.value }, null, () =>
+              form.reset(),
+            );
+          }}
+        >
+          <label>
+            Shopping item
+            <input name="item" required maxLength="80" />
+          </label>
+          <Button>Add item</Button>
+        </form>
+        {flat.shopping.map((item) => (
+          <form
+            key={item._id}
+            onSubmit={(event) => {
+              event.preventDefault();
+              save(
+                "shopping",
+                { total: paise(event.currentTarget.elements.cost.value) },
+                item._id,
+              );
+            }}
+          >
+            <label>
+              {item.title} · amount paid (₹)
+              <input
+                required
+                name="cost"
+                inputMode="decimal"
+                pattern="[0-9]+([.][0-9]{1,2})?"
+              />
+            </label>
+            <Button>I paid · split equally</Button>
+          </form>
+        ))}
+      </details>
       <Button onClick={() => set({})}>＋ Add expense</Button>
       {flat.expenses.map((e) => (
         <section key={e._id}>
@@ -141,6 +183,61 @@ export function Expenses(props) {
               </p>
             ))}
           </details>
+          <details>
+            <summary>
+              {e.disputed ? "Disputed" : "Discuss expense"} ·{" "}
+              {e.comments.length}
+            </summary>
+            {e.comments.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                save(
+                  "discussion",
+                  {
+                    message: form.elements.message.value,
+                    resolve: event.nativeEvent.submitter.value === "resolve",
+                  },
+                  e._id,
+                  () => form.reset(),
+                );
+              }}
+            >
+              <label>
+                Comment
+                <input name="message" required maxLength="80" />
+              </label>
+              <Button>{e.disputed ? "Reply" : "Open dispute"}</Button>
+              {e.disputed && (admin || e.creator === user.id) && (
+                <Button value="resolve">Resolve with comment</Button>
+              )}
+            </form>
+          </details>
+          {(admin || e.creator === user.id) && (
+            <article>
+              <Button
+                variant="outlined"
+                onClick={() =>
+                  save("monthly", { action: e.next ? "stop" : "start" }, e._id)
+                }
+              >
+                {e.next ? "Stop monthly" : "Repeat monthly"}
+              </Button>
+              {e.next && (
+                <Button
+                  disabled={e.next > today() || props.busy}
+                  onClick={() =>
+                    save("monthly", { action: "generate", due: e.next }, e._id)
+                  }
+                >
+                  Post {e.next}
+                </Button>
+              )}
+            </article>
+          )}
           {(admin || e.creator === user.id) && (
             <article>
               <Button variant="outlined" onClick={() => set(e)}>

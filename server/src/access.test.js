@@ -72,6 +72,38 @@ it("enforces CSRF, login, household isolation and roles", async () => {
     await b.patch(payment).send({ status: "confirmed" }).expect(403);
     await a.patch(payment).send({ status: "rejected" }).expect(200);
     await a.patch(payment).send({ status: "confirmed" }).expect(403);
+    const id = state.expenses[0]._id;
+    await b
+      .patch(path + "/discussion/" + id)
+      .send({ message: "Check tea", resolve: false })
+      .expect(200);
+    await a
+      .patch(path + "/discussion/" + id)
+      .send({ message: "Agreed", resolve: true })
+      .expect(200);
+    await a
+      .patch(url)
+      .send({ ...bill, date: "2020-01-31" })
+      .expect(200);
+    const monthly = path + "/monthly/" + id;
+    await a.patch(monthly).send({ action: "start" }).expect(200);
+    const action = { action: "generate", due: "2020-02-29" };
+    await a.patch(monthly).send(action).expect(200);
+    await a.patch(monthly).send(action).expect(409);
+    const generated = (await a.get(path)).body.expenses;
+    expect(generated).toHaveLength(2);
+    await a.delete(path + "/expenses/" + generated[0]._id).expect(200);
+    await a
+      .post(path + "/shopping")
+      .send({ title: "Soap" })
+      .expect(200);
+    const shopping =
+      path + "/shopping/" + (await a.get(path)).body.shopping[0]._id;
+    await b.patch(shopping).send({ total: 300 }).expect(200);
+    await b.patch(shopping).send({ total: 300 }).expect(409);
+    await a
+      .delete(path + "/expenses/" + (await a.get(path)).body.expenses[0]._id)
+      .expect(200);
     await a.delete(url).expect(200);
     await a.delete(path + "/members/" + debtor).expect(200);
     await b.get(path).expect(404);

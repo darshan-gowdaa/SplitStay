@@ -7,9 +7,19 @@ export const flats = Router()
   .use("/:id", scope)
   .get("/:id", read)
   .post("/:id/invites", limit(), issue)
-  .post(["/:id/expenses", "/:id/payments", "/:id/chores"], write)
+  .post(
+    ["/:id/shopping", "/:id/expenses", "/:id/payments", "/:id/chores"],
+    write,
+  )
   .patch(
-    ["/:id/expenses/:item", "/:id/payments/:item", "/:id/chores/:item"],
+    [
+      "/:id/discussion/:item",
+      "/:id/monthly/:item",
+      "/:id/shopping/:item",
+      "/:id/expenses/:item",
+      "/:id/payments/:item",
+      "/:id/chores/:item",
+    ],
     write,
   )
   .delete(["/:id/expenses/:item", "/:id/members/:item"], write);

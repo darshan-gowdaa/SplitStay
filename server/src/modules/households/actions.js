@@ -1,3 +1,4 @@
+import { extra } from "../expenses/extras.js";
 import { chore } from "../chores/service.js";
 import { admin } from "./service.js";
 import { expense } from "../expenses/service.js";
@@ -12,6 +13,8 @@ export async function change(flat, user, method, kind, id, input) {
       .parse(id);
   const owner = admin(flat, user.id);
   let event;
+  if (["shopping", "discussion", "monthly"].includes(kind))
+    event = extra(flat, user, kind, id, input, owner);
   if (kind === "chores") event = chore(flat, user, input, id, owner);
   if (kind === "expenses")
     event = expense(flat, user, method, input, id, owner);
@@ -55,6 +58,7 @@ export function summary(flat, query) {
   const { members, name, expenses, payments, activity } = flat;
   const slice = (items) => items.slice(page * 20, page * 20 + 20);
   return {
+    shopping: flat.shopping,
     chores: slice(flat.chores),
     members,
     name,
