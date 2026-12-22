@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@ui/*": ["client/src/*"], "@server/*": ["server/src/*"] }
+  }
+}

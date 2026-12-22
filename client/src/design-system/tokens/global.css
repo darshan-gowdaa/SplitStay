@@ -4,7 +4,8 @@
 body {
   margin: 0;
 }
-m3e-theme {
+m3e-theme,
+.landing {
   --base: var(--md-sys-color-surface-container-low);
   --panel: var(--md-sys-color-surface-container-lowest);
   --fg: var(--md-sys-color-on-surface);
@@ -624,5 +625,54 @@ m3e-expansion-panel .row small {
   }
   .money strong {
     font-size: clamp(1.55em, 7.5vw, 2em);
+  }
+}
+body {
+  font-family: "Roboto Flex Variable", sans-serif;
+}
+.landing,
+.fallback,
+.loading {
+  --base: #eff5ec;
+  --panel: #fff;
+  --brand: #295d38;
+  --fg: #172a20;
+  --muted: #405044;
+  --font: "Roboto Flex Variable", sans-serif;
+  padding: 0 max(6vw, 20px) 72px;
+  background: var(--base);
+  color: var(--fg);
+}
+.landing header b {
+  color: var(--brand);
+  font-size: 1.65rem;
+  letter-spacing: -0.06em;
+}
+.landing .auth {
+  margin-bottom: 56px;
+}
+.landing .cta {
+  padding: 0 24px;
+  background: var(--brand);
+  color: var(--panel);
+  border-radius: var(--pill);
+  text-decoration: none;
+}
+.landing .actions {
+  gap: 24px;
+}
+.fallback,
+.loading {
+  padding-block: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  .landing,
+  .fallback,
+  .loading {
+    --base: #111712;
+    --panel: #1d2920;
+    --fg: #ebf4eb;
+    --brand: #abe8b1;
+    --muted: #cbd8cf;
   }
 }

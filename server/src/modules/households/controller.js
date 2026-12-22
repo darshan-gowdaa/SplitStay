@@ -1,34 +1,26 @@
-import { csv } from "../expenses/reports.js";
-export function download(req, res) {
-  res.attachment("splitstay.csv").send(csv(req.flat));
-}
-import { list, open, member, invite } from "./service.js";
-export async function me(req, res) {
-  res.json(await list(req.user));
-}
-export async function enter(req, res) {
-  res.json(await open(req.user, req.body, req.path === "/join"));
-}
-export async function scope(req, res, next) {
-  req.flat = await member(req.user, req.params.id);
-  next();
-}
 import { change, summary } from "./actions.js";
-export function read(req, res) {
-  res.json(summary(req.flat, req.query));
-}
-export async function write(req, res) {
-  res.json(
-    await change(
-      req.flat,
-      req.user,
-      req.method,
-      req.path.split("/")[2],
-      req.params.item,
-      req.body,
-    ),
-  );
-}
-export async function issue(req, res) {
-  res.json(await invite(req.flat, req.user));
-}
+import { csv } from "../expenses/reports.js";
+export const read = ({ flat, request }) =>
+  summary(flat, Object.fromEntries(request.nextUrl.searchParams));
+export const write =
+  (kind) =>
+  ({ flat, user, request, body, params }) =>
+    change(
+      flat,
+      user,
+      request.method,
+      kind,
+      params.expenseId ??
+        params.paymentId ??
+        params.choreId ??
+        params.memberId ??
+        params.itemId,
+      body,
+    );
+export const download = ({ flat }) =>
+  new Response(csv(flat), {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": 'attachment; filename="splitstay.csv"',
+    },
+  });

@@ -14,7 +14,7 @@ for (const [width, colorScheme] of [
       });
       const p = await context.newPage();
       p.on("pageerror", (e) => console.log(e.message));
-      await p.goto("/");
+      await p.goto("/register");
       await p.getByLabel("Name").fill(name, { timeout: 5000 });
       await p
         .getByLabel("Email")
@@ -39,6 +39,7 @@ for (const [width, colorScheme] of [
     await expect(b.getByRole("heading", { name: "Bandra" })).toBeVisible();
     await a.reload();
     await click(a, "Bills");
+    await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}\/expenses$/);
     await a.getByText("Add expense", { exact: false }).click({ timeout: 4000 });
     await a.getByLabel("Description").fill("Milk");
     await a.getByLabel("Amount").fill("90");
@@ -46,6 +47,7 @@ for (const [width, colorScheme] of [
     await expect(a.getByText(/Milk ·/)).toBeVisible();
     await b.reload();
     await click(b, "Settle");
+    await expect(b).toHaveURL(/\/households\/[a-f0-9]{24}\/settlements$/);
     await click(b, "Record payment");
     await expect(b.getByText(/does not transfer money/)).toBeVisible();
     await click(b, "I already paid");

@@ -3,8 +3,9 @@ import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { z } from "zod";
-const local =
-  process.argv.includes("--local") && process.env.NODE_ENV !== "production";
+const local = process.argv.includes("--local");
+if (local && process.env.NODE_ENV === "production")
+  throw Error("Local mode requires a non-production environment");
 const demo = local && process.argv.includes("--demo");
 const port = z.coerce
   .number()
@@ -16,6 +17,10 @@ let uri = process.env.MONGO_URI;
 const origin = z
   .url({ protocol: /^https?$/ })
   .parse(local ? "http://localhost:" + port : process.env.ORIGIN);
+if (new URL(origin).origin !== origin)
+  throw Error(
+    "ORIGIN must contain only the scheme, hostname and optional port",
+  );
 const key = z
   .string()
   .min(32)
@@ -38,9 +43,25 @@ await mongoose.connect(
     .regex(/^mongodb(\+srv)?:\/\//)
     .parse(uri),
 );
-const app = createApp(origin, key, demo);
+process.env.ORIGIN = origin;
+process.env.JWT_SECRET = key;
 if (demo) {
   const { seed } = await import("../scripts/seed.js");
-  await seed(app);
+  mongoose.connection.demo = await seed(key);
 }
-app.listen(port, local ? "127.0.0.1" : "0.0.0.0", () => console.log(origin));
+const dev = process.argv.includes("--dev") && local;
+const { default: next } = await import("next");
+const site = next({ dev, hostname: "localhost", port });
+await site.prepare();
+const app = createApp(origin, site.getRequestHandler(), dev);
+const server = app.listen(port, local ? "127.0.0.1" : "0.0.0.0", () => {
+  console.log(origin + (demo ? "/demo" : ""));
+  process.send?.("ready");
+});
+process.on("message", async (message) => {
+  if (message === "stop") {
+    server.close();
+    await mongoose.disconnect();
+    process.exit(0);
+  }
+});

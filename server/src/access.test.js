@@ -1,19 +1,31 @@
 import { it, expect } from "vitest";
-import { MongoMemoryServer } from "mongodb-memory-server-core";
-import mongoose from "mongoose";
+import { fork } from "node:child_process";
+import { once } from "node:events";
 import request from "supertest";
-import { createApp } from "./app.js";
 it("enforces CSRF, login, household isolation and roles", async () => {
-  const db = await MongoMemoryServer.create();
+  const origin = "http://localhost:3151";
+  const server = fork("server/src/server.js", ["--local", "--temporary"], {
+    env: { ...process.env, PORT: "3151", NODE_ENV: "test" },
+    execArgv: [],
+  });
   try {
-    await mongoose.connect(db.getUri());
-    const origin = "http://localhost:3000";
-    const app = createApp(origin, "a".repeat(40));
+    await once(server, "message", { signal: AbortSignal.timeout(90000) });
+    const app = origin;
     const agent = () =>
       request.agent(app).set("Origin", origin).set("X-SplitStay", "1");
     const a = agent(),
       b = agent();
     await request(app).post("/api/auth/login").expect(403);
+    await b
+      .post("/api/auth/login")
+      .set("Origin", "https://example.org")
+      .expect(403);
+    await b
+      .post("/api/auth/register")
+      .send({ name: "x".repeat(17000) })
+      .expect(413);
+    await b.post("/api/auth/login").type("json").send("{").expect(400);
+    await b.get("/api/auth/login").expect(405);
     const credentials = {
       name: "Ana",
       email: "a@example.org",
@@ -30,6 +42,8 @@ it("enforces CSRF, login, household isolation and roles", async () => {
       "/" +
       (await a.post(base).send({ name: "Lake" }).expect(200)).body.id;
     await b.get(path).expect(404);
+    await b.get(path + "/expenses.csv").expect(404);
+    await b.get("/api/demo/flatmates").expect(404);
     await b
       .post(base + "/join")
       .send({ code: { $ne: null } })
@@ -63,29 +77,29 @@ it("enforces CSRF, login, household isolation and roles", async () => {
     await b.patch(url).send(bill).expect(403);
     await a.delete(path + "/members/" + debtor).expect(400);
     await b
-      .post(path + "/payments")
+      .post(path + "/settlements")
       .send({ receiver: payer, total: 50 })
       .expect(200);
     const pending = (await a.get(path)).body;
     expect(pending.balances[debtor]).toBe(-50);
-    const payment = path + "/payments/" + pending.payments[0]._id;
+    const payment = path + "/settlements/" + pending.payments[0]._id;
     await b.patch(payment).send({ status: "confirmed" }).expect(403);
     await a.patch(payment).send({ status: "rejected" }).expect(200);
     await a.patch(payment).send({ status: "confirmed" }).expect(403);
-    const id = state.expenses[0]._id;
+
     await b
-      .patch(path + "/discussion/" + id)
+      .patch(url + "/discussion")
       .send({ message: "Check tea", resolve: false })
       .expect(200);
     await a
-      .patch(path + "/discussion/" + id)
+      .patch(url + "/discussion")
       .send({ message: "Agreed", resolve: true })
       .expect(200);
     await a
       .patch(url)
       .send({ ...bill, date: "2020-01-31" })
       .expect(200);
-    const monthly = path + "/monthly/" + id;
+    const monthly = url + "/recurrence";
     await a.patch(monthly).send({ action: "start" }).expect(200);
     const action = { action: "generate", due: "2020-02-29" };
     await a.patch(monthly).send(action).expect(200);
@@ -94,11 +108,14 @@ it("enforces CSRF, login, household isolation and roles", async () => {
     expect(generated).toHaveLength(2);
     await a.delete(path + "/expenses/" + generated[0]._id).expect(200);
     await a
-      .post(path + "/shopping")
+      .post(path + "/shopping-items")
       .send({ title: "Soap" })
       .expect(200);
     const shopping =
-      path + "/shopping/" + (await a.get(path)).body.shopping[0]._id;
+      path +
+      "/shopping-items/" +
+      (await a.get(path)).body.shopping[0]._id +
+      "/purchase";
     await b.patch(shopping).send({ total: 300 }).expect(200);
     await b.patch(shopping).send({ total: 300 }).expect(409);
     await a
@@ -108,9 +125,20 @@ it("enforces CSRF, login, household isolation and roles", async () => {
     await a.delete(path + "/members/" + debtor).expect(200);
     await b.get(path).expect(404);
     await b.post("/api/auth/logout").expect(200);
+    const login = { email: "b@example.org", password: credentials.password };
+    await b
+      .post("/api/auth/login")
+      .send({ ...login, password: "wrong password" })
+      .expect(401);
+    const logged = await b.post("/api/auth/login").send(login).expect(200);
+    expect(logged.headers["set-cookie"][0]).toMatch(/HttpOnly/i);
+    expect(logged.headers["set-cookie"][0]).toMatch(/SameSite=strict/i);
+    const session = await b.get("/api/auth/session").expect(200);
+    expect(session.body.id).toBe(debtor);
+    expect(session.headers["cache-control"]).toContain("no-store");
+    await b.post("/api/auth/logout").expect(200);
     await b.get(path).expect(401);
   } finally {
-    await mongoose.disconnect();
-    await db.stop();
+    if (server.connected) server.send("stop");
   }
 }, 120000);

@@ -1,3 +1,5 @@
+> Original planning snapshot. See README.md and docs/DECISIONS.md for the delivered Next.js architecture.
+
 # SplitStay plan
 
 ## Outcome and scope

@@ -1,6 +1,6 @@
 # Explaining SplitStay
 
-React Router tracks which flat and tab you opened. TanStack Query retrieves the current user and household and refreshes them after writes. Express checks the request and user, then loads only a flat that includes them. Controllers pass data to services. Mongoose saves the household and its activity in one versioned write. Auth stores separate users. Expenses use shared arithmetic. Settlements record decisions. Chores move tasks to the next member.
+Next.js App Router tracks which flat and tab you opened. TanStack Query retrieves the current user and household and refreshes them after writes. Express applies Helmet and rate limits. Next route handlers validate requests and load only a flat that includes the current user. Controllers pass data to services. Mongoose saves the household and its activity in one versioned write. Auth stores separate users. Expenses use shared arithmetic. Settlements record decisions. Chores move tasks to the next member.
 
 ## Interview practice
 

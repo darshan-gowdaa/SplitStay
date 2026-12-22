@@ -4,7 +4,7 @@ import {
   Card,
   Icon,
 } from "../../design-system/components/Button.jsx";
-import { Link } from "react-router";
+import Link from "next/link";
 export function House({ user, run, busy }) {
   return (
     <>
@@ -13,7 +13,7 @@ export function House({ user, run, busy }) {
         <p>Create your first flat or join with an invite code.</p>
       )}
       {user.flats.map((f) => (
-        <Link key={f._id} to={"/flat/" + f._id}>
+        <Link key={f._id} href={"/households/" + f._id}>
           <Icon name="apartment" />
           {f.name} <Icon name="arrow_forward" />
         </Link>

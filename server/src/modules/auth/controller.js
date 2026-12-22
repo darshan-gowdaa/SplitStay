@@ -1,26 +1,24 @@
-import { authenticate, current, logout } from "./service.js";
-export async function identify(req, res, next) {
-  req.user = await current(req.cookies.session, req.app.locals.key);
-  next();
-}
-export async function account(req, res) {
-  const options = {
+import { NextResponse } from "next/server";
+import { authenticate, logout } from "./service.js";
+export function session(token, data = { ok: true }) {
+  const result = NextResponse.json(data);
+  result.cookies.set("session", token, {
+    path: "/",
     httpOnly: true,
     sameSite: "strict",
-    secure: req.app.locals.secure,
-  };
-  if (req.path === "/logout") {
-    await logout(req.user);
-    res.clearCookie("session", options);
-  } else
-    res.cookie(
-      "session",
-      await authenticate(
-        req.body,
-        req.path === "/register",
-        req.app.locals.key,
-      ),
-      { ...options, maxAge: 604800000 },
+    secure: process.env.ORIGIN.startsWith("https:"),
+    maxAge: token ? 604800 : 0,
+  });
+  return result;
+}
+export function account(action) {
+  return async ({ user, body }) => {
+    if (action === "logout") {
+      await logout(user);
+      return session("");
+    }
+    return session(
+      await authenticate(body, action === "register", process.env.JWT_SECRET),
     );
-  res.json({ ok: true });
+  };
 }

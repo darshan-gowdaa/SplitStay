@@ -15,6 +15,6 @@ These sources document product behaviour. They do not establish which design ret
 
 ## Demo
 
-Run npm run demo, visit http://localhost:3100/demo and choose Ananya. Open a private window as Meera to compare roles. Choose New flat from Ananya’s household switcher to see empty states. The temporary demo database resets on restart. Use /design to inspect component states.
+Run npm run build followed by npm run demo, visit http://localhost:3100/demo and choose Ananya. Open a private window as Meera to compare roles. Choose New flat from Ananya’s household switcher to see empty states. The temporary demo database resets on restart. Use /design to inspect component states.
 
 [Home](home-360.png) · [Desktop](home-1280.png) · [OLED](night.png) · [Bills](bills.png) · [Chores](chores.png) · [Settle](settle.png) · [Flat](flat.png) · [Appearance](appearance.png)

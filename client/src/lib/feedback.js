@@ -24,8 +24,14 @@ export function feedback(preview = false) {
   }
 }
 export function notice({ path, data, method }) {
-  const kind = path.split("/")[2];
-  if (kind === "payments") {
+  const [, , collection, , action] = path.split("/");
+  const kind =
+    action === "discussion"
+      ? "discussion"
+      : action === "recurrence"
+        ? "monthly"
+        : collection;
+  if (kind === "settlements") {
     if (data.status === "confirmed")
       return ["check_circle", "Receiver confirmed · balances updated"];
     if (data.status === "rejected")
@@ -42,7 +48,7 @@ export function notice({ path, data, method }) {
     {
       expenses: "Expense saved",
       chores: method === "PATCH" ? "Chore completed" : "Chore assigned",
-      shopping:
+      "shopping-items":
         method === "PATCH"
           ? "Purchase split equally"
           : "Added to shopping list",

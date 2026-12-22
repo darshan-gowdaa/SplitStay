@@ -5,7 +5,7 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/register");
   const open = () =>
     page.getByRole("button", { name: "Appearance settings" }).click();
   await open();
@@ -28,7 +28,9 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   await page.getByText("Done", { exact: true }).click();
   await expect(theme).toHaveAttribute("data-mode", "auto");
   await context.setOffline(true);
-  await expect(page.getByRole("alert")).toContainText("Offline");
+  await expect(page.locator("main").getByRole("alert")).toContainText(
+    "Offline",
+  );
   await expect(page.getByRole("button", { name: "Register" })).toBeDisabled();
   await context.setOffline(false);
   await expect(page.getByRole("button", { name: "Register" })).toBeEnabled();

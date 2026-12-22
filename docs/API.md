@@ -1,30 +1,36 @@
-# JSON API
+# SplitStay HTTP API
 
-Use /api as prefix. All writes require the configured Origin, X-SplitStay header set to 1 and JSON for payloads. Keep the session cookie. Errors carry an error string. Expect 400 for validation, 401 for missing login, 403 for forbidden actions, 404 for hidden flats, 409 for conflicts and 429 for throttling.
+The Next.js route handlers under app/api run on the Node server. Every endpoint uses /api as a prefix. Send JSON and keep the HttpOnly session cookie. Writes require the configured Origin and X-SplitStay header set to 1. The body limit is 16 KiB. API responses are private and uncached.
 
-| Method | Path | Data or result |
+| Method | Path | Purpose or fields |
 |---|---|---|
 | POST | /auth/register | name, email, password |
 | POST | /auth/login | email, password |
-| POST | /auth/logout | revoke session |
-| GET | /auth/me | null or id, name, flats |
+| POST | /auth/logout | Revoke this session |
+| GET | /auth/session | null or id, name and households |
 | POST | /households | name |
 | POST | /households/join | code |
+| GET, POST | /demo/flatmates | Local demo only. Read names or select by name. |
 
-Remaining paths follow /households/:id and require membership.
+Remaining paths follow /households/{householdId}. The shared endpoint checks the authenticated user and the membership query before calling the service. A nonmember receives 404 even for CSV.
 
-| Method | Path | Data or result |
+| Method | Relative path | Purpose or fields |
 |---|---|---|
-| GET | ?page=0 | members, balances, transfers, expenses, payments, chores, activity, more |
-| POST | /invites | admin generates replacement code |
-| DELETE | /members/:uid | admin removes settled member without pending chores or payments |
+| GET | ?page=0 | Household overview, computed balances, transfers, report, pending pairs, shopping, members and paged history |
+| POST | /invites | Admin replaces the code, valid for 24 hours |
+| DELETE | /members/{memberId} | Remove settled member without pending chores or payments |
 | POST | /expenses | title, category, date, payer, total, mode, ids, weights |
-| PATCH or DELETE | /expenses/:item | replace fields or delete as creator or admin |
-| POST | /payments | receiver, total |
-| PATCH | /payments/:item | receiver sets status confirmed or rejected |
+| PATCH or DELETE | /expenses/{expenseId} | Replace expense fields or delete as creator or admin |
+| PATCH | /expenses/{expenseId}/discussion | message and resolve |
+| PATCH | /expenses/{expenseId}/recurrence | action is start, stop or generate. Include displayed due date as due when generating. |
+| GET | /expenses.csv | Download the full expense ledger |
+| POST | /settlements | receiver, total |
+| PATCH | /settlements/{paymentId} | Receiver sets status to confirmed or rejected |
 | POST | /chores | title, uid, due, days (0, 1 or 7) |
-| PATCH | /chores/:item | empty object to complete |
+| PATCH | /chores/{choreId}/completion | Empty object to complete or advance |
+| POST | /shopping-items | title |
+| PATCH | /shopping-items/{itemId}/purchase | total paid by the caller, split equally |
 
 Dates use YYYY-MM-DD. Totals are paise. For equal use unit weights, exact uses paise, percentage uses basis points and shares uses integer counts. Match weights to participant IDs in order.
 
-Bills also support POST /shopping with title, PATCH /shopping/:item with total, PATCH /discussion/:expense with message and resolve, and PATCH /monthly/:expense with action start, stop or generate. Generate requires the displayed due date as due. GET /expenses.csv exports every expense. Household GET includes report totals, pending count and dispute count.
+Application errors include an error string. Expect 400 for validation, 401 for missing login, 403 for forbidden actions, 404 for unavailable resources, 405 for unsupported methods, 409 for conflicts, 413 for oversized bodies and 429 for throttling.

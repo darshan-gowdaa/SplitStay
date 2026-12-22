@@ -15,17 +15,50 @@ import { Chores } from "../features/chores/Chores.jsx";
 import { Expenses } from "../features/expenses/Expenses.jsx";
 import { Payments } from "../features/settlements/Payments.jsx";
 import { rupees } from "../lib/format.js";
-import { useSearchParams } from "react-router";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+const sections = {
+  Home: "",
+  Bills: "/expenses",
+  Settle: "/settlements",
+  Chores: "/chores",
+  Flat: "/members",
+};
 export function Flat({ flat, user, path, run, busy, code }) {
-  const [params, go] = useSearchParams();
-  const tab = params.get("tab") || "Home";
+  const router = useRouter();
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const tab =
+    Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
+    "Home";
+  function go({ tab, ...filters }, options) {
+    const query = new URLSearchParams(filters).toString();
+    router[options?.replace ? "replace" : "push"](
+      "/" + path + sections[tab] + (query ? "?" + query : ""),
+    );
+  }
   const page = Number(params.get("page") || 0);
   const admin = flat.members[0].uid === user.id;
   const name = (id) =>
     flat.members.find((m) => m.uid === id)?.name || "Former member";
+  function resource(kind, id) {
+    switch (kind) {
+      case "discussion":
+        return "expenses/" + id + "/discussion";
+      case "monthly":
+        return "expenses/" + id + "/recurrence";
+      case "payments":
+        return id ? "settlements/" + id : "settlements";
+      case "shopping":
+        return id ? "shopping-items/" + id + "/purchase" : "shopping-items";
+      case "chores":
+        return id ? "chores/" + id + "/completion" : "chores";
+      default:
+        return kind + (id ? "/" + id : "");
+    }
+  }
   const save = (kind, data, id, done) =>
     run({
-      path: path + "/" + kind + (id ? "/" + id : ""),
+      path: path + "/" + resource(kind, id),
       data,
       method: id ? (data ? "PATCH" : "DELETE") : "POST",
       done,

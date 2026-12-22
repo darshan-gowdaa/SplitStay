@@ -1,3 +1,11 @@
+# Current architecture
+
+Next.js 16.5.3 App Router replaces Vite and React Router. The public homepage is a server component. Private screens use the [client-only dynamic import](https://nextjs.org/docs/app/guides/lazy-loading) for browser custom elements from @m3e/web 2.15.1. TanStack Query keeps the interactive screens in sync. The Express entry point applies Helmet and rate limiting and passes requests to [Next route handlers](https://nextjs.org/docs/app/getting-started/route-handlers). Use the repository scripts so the database and security middleware are initialized.
+
+Search engines receive public copy, canonical and social metadata and a homepage-only sitemap. Private pages return noindex plus an HTTP directive. They remain crawlable so crawlers can see the directive, as [Google documents](https://developers.google.com/search/docs/crawling-indexing/block-indexing). Data access always depends on authentication and membership. ORIGIN supplies the canonical origin, never an untrusted Host header.
+
+The initial research below records the earlier plan. The current architecture and [UX research](UX.md) supersede its Vite, router and component dependency choices.
+
 # Decisions and sources
 
 Research snapshot: 22 December 2026. Verify exact compatible package releases against official package metadata at installation; record lockfile versions and do not mistake a documentation version for a confirmed npm release.

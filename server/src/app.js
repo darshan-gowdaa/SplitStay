@@ -1,56 +1,53 @@
 import express from "express";
 import helmet from "helmet";
-import cookies from "cookie-parser";
-import { auth } from "./modules/auth/routes.js";
-import { identify } from "./modules/auth/controller.js";
-import { flats } from "./modules/households/routes.js";
-import { me } from "./modules/households/controller.js";
-import { check, errors } from "./middleware/errors.js";
-export function createApp(origin, key, demo = false) {
+import { randomBytes } from "node:crypto";
+import { limit } from "./middleware/limit.js";
+
+/** One HTTP origin for Next pages, assets and route handlers. */
+export function createApp(origin, handle, dev) {
   const app = express();
-  Object.assign(app.locals, { key, secure: origin.startsWith("https:") });
+  app.disable("x-powered-by");
+  const secure = origin.startsWith("https:");
+  app.use((req, res, next) => {
+    res.locals.nonce = randomBytes(18).toString("base64");
+    next();
+  });
   app.use(
     helmet({
-      strictTransportSecurity: app.locals.secure ? undefined : false,
+      strictTransportSecurity: secure ? undefined : false,
       contentSecurityPolicy: {
-        directives: { upgradeInsecureRequests: app.locals.secure ? [] : null },
+        directives: {
+          scriptSrc: [
+            "'self'",
+            (req, res) => "'nonce-" + res.locals.nonce + "'",
+            ...(dev ? ["'unsafe-eval'"] : []),
+          ],
+          upgradeInsecureRequests: secure ? [] : null,
+        },
       },
     }),
   );
-  app.use(
-    "/api",
-    (req, res, next) => {
-      res.set("Cache-Control", "no-store");
-      if (req.method !== "GET")
-        check(
-          req.get("origin") === origin && req.get("X-SplitStay") === "1",
-          "Invalid origin or CSRF header",
-          403,
-        );
-      next();
-    },
-    express.json({ limit: "16kb" }),
-    cookies(),
-    identify,
+  app.use((req, res, next) => {
+    req.headers["content-security-policy"] = res.getHeader(
+      "Content-Security-Policy",
+    );
+    if (req.path !== "/" && !req.path.startsWith("/_next/"))
+      res.set("X-Robots-Tag", "noindex, nofollow");
+    next();
+  });
+  app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    if (!["GET", "HEAD"].includes(req.method)) {
+      if (Number(req.get("content-length")) > 16384)
+        return res.status(413).json({ error: "Request too large" });
+    }
+    next();
+  });
+  app.post(
+    ["/api/auth/login", "/api/auth/register", "/api/demo/flatmates"],
+    limit(),
   );
-  if (demo)
-    app.use("/api/demo", (req, res, next) => app.locals.demo(req, res, next));
-  app.use("/api/auth", auth);
-  app.get("/api/auth/me", me);
-  app.use(
-    "/api/households",
-    (req, res, next) => {
-      check(req.user, "Log in again", 401);
-      next();
-    },
-    flats,
-  );
-  app.use("/api", (req, res) =>
-    res.status(404).json({ error: "Unknown endpoint" }),
-  );
-  app.use(express.static("client/dist"));
-  app.get("/{*path}", (req, res) =>
-    res.sendFile("index.html", { root: "client/dist" }),
-  );
-  return app.use(errors);
+  app.post(["/api/households/join", "/api/households/:id/invites"], limit());
+  app.use((req, res) => handle(req, res));
+  return app;
 }

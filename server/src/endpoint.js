@@ -1,0 +1,52 @@
+import { current } from "./modules/auth/service.js";
+import { member } from "./modules/households/service.js";
+import { check, errors } from "./middleware/errors.js";
+
+async function payload(request) {
+  if (!request.body) return {};
+  const reader = request.body.getReader();
+  let size = 0;
+  const chunks = [];
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    check(size <= 16384, "Request too large", 413);
+    chunks.push(value);
+  }
+  if (!size) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString());
+  } catch {
+    check(false, "Invalid JSON");
+  }
+}
+/** Every scoped route loads the membership-filtered household, including exports. */
+export function endpoint(action, { guest = false } = {}) {
+  return async (request, context) => {
+    try {
+      const params = (await context.params) ?? {};
+      if (!["GET", "HEAD"].includes(request.method)) {
+        check(
+          request.headers.get("origin") === process.env.ORIGIN &&
+            request.headers.get("x-splitstay") === "1",
+          "Invalid origin or CSRF header",
+          403,
+        );
+      }
+      const user = await current(
+        request.cookies.get("session")?.value,
+        process.env.JWT_SECRET,
+      );
+      check(guest || user, "Log in again", 401);
+      const flat = params.householdId
+        ? await member(user, params.householdId)
+        : null;
+      const body = await payload(request);
+      const result = await action({ request, user, flat, body, params });
+      return result instanceof Response ? result : Response.json(result);
+    } catch (error) {
+      return errors(error);
+    }
+  };
+}

@@ -4,17 +4,13 @@ import { Flat } from "../src/modules/households/model.js";
 import { expense } from "../src/modules/expenses/service.js";
 
 // Called only inside the loopback, disposable demo database.
-export async function seed(app) {
+export async function seed(key) {
   const people = [];
   for (const name of ["Ananya", "Kabir", "Meera", "Rohan"]) {
     const email = name.toLowerCase() + "@example.invalid";
     const password = randomUUID();
-    const token = await authenticate(
-      { name, email, password },
-      true,
-      app.locals.key,
-    );
-    const user = await current(token, app.locals.key);
+    const token = await authenticate({ name, email, password }, true, key);
+    const user = await current(token, key);
     people.push({
       uid: user.id,
       name,
@@ -85,19 +81,5 @@ export async function seed(app) {
   ];
   await flat.save();
   await Flat.create({ name: "New flat", members: [people[0]] });
-  app.locals.demo = async (req, res) => {
-    if (req.method === "GET")
-      return res.json({ people: people.map((p) => p.name) });
-    if (req.method !== "POST") return res.sendStatus(405);
-    const person = people.find((p) => p.name === req.body?.name);
-    if (!person) return res.status(400).json({ error: "Unknown demo member" });
-    const token = await authenticate(
-      { email: person.email, password: person.password },
-      false,
-      app.locals.key,
-    );
-    res
-      .cookie("session", token, { httpOnly: true, sameSite: "strict" })
-      .json({ id: flat.id });
-  };
+  return { people, flatId: flat.id };
 }

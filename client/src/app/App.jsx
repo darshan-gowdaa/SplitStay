@@ -15,7 +15,13 @@ import {
 } from "../design-system/components/Button.jsx";
 import { Appearance } from "./Appearance.jsx";
 import { HouseArt } from "./HouseArt.jsx";
-import { BrowserRouter, Link, useNavigate, useLocation } from "react-router";
+import Link from "next/link";
+import {
+  useRouter,
+  usePathname,
+  useParams,
+  useSearchParams,
+} from "next/navigation";
 import {
   QueryClient,
   QueryClientProvider,
@@ -31,28 +37,27 @@ const client = new QueryClient({
 });
 export function App() {
   return (
-    <BrowserRouter>
-      <QueryClientProvider client={client}>
-        <Appearance>{(settings) => <Screen settings={settings} />}</Appearance>
-      </QueryClientProvider>
-    </BrowserRouter>
+    <QueryClientProvider client={client}>
+      <Appearance>{(settings) => <Screen settings={settings} />}</Appearance>
+    </QueryClientProvider>
   );
 }
 function Screen({ settings }) {
   const online = useSyncExternalStore(subscribe, () =>
     onlineManager.isOnline(),
   );
-  const navigate = useNavigate();
-  const { pathname, search } = useLocation();
-  const id = pathname.split("/")[2];
+  const { push: navigate } = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const { householdId: id } = useParams();
   const userQuery = useQuery({
     queryKey: ["me"],
-    queryFn: () => api("auth/me"),
+    queryFn: () => api("auth/session"),
   });
-  const user = userQuery.data;
+  const user = userQuery.error ? null : userQuery.data;
   const demo = useQuery({
     queryKey: ["demo"],
-    queryFn: () => api("demo"),
+    queryFn: () => api("demo/flatmates"),
     enabled: pathname === "/demo",
     refetchInterval: false,
   });
@@ -78,12 +83,12 @@ function Screen({ settings }) {
       if (path === "auth/logout") {
         client.setQueryData(["me"], null);
         client.removeQueries({ predicate: (q) => q.queryKey.length > 1 });
-        navigate("/");
+        navigate("/register");
         return;
       }
       await client.invalidateQueries();
-      if (result.id) navigate("/flat/" + result.id);
-      else if (path.startsWith("auth/")) navigate("/");
+      if (result.id) navigate("/households/" + result.id);
+      else if (path.startsWith("auth/")) navigate("/households");
       done?.();
     },
   });
@@ -108,13 +113,13 @@ function Screen({ settings }) {
   return (
     <main className="shell">
       <header>
-        <Link to="/">
+        <Link href="/households">
           <Icon name="cottage" />
           SplitStay
         </Link>
         <div className="actions">
           {user && (
-            <Link className="switcher" to="/">
+            <Link className="switcher" href="/households">
               <Icon name="apartment" />
               {flat?.name || user.name}
               <Icon name="expand_more" />
@@ -198,7 +203,9 @@ function Screen({ settings }) {
             <Button
               key={name}
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate({ path: "demo", data: { name } })}
+              onClick={() =>
+                mutation.mutate({ path: "demo/flatmates", data: { name } })
+              }
             >
               {name}
             </Button>
@@ -225,10 +232,10 @@ function Screen({ settings }) {
           <Card>
             <Account
               key={pathname}
-              register={pathname != "/login"}
+              register={pathname === "/register"}
               {...props}
             />
-            <Link to={pathname === "/login" ? "/" : "/login"}>
+            <Link href={pathname === "/login" ? "/register" : "/login"}>
               {pathname === "/login"
                 ? "Create account"
                 : "Already registered? Log in"}
