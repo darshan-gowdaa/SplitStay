@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Trends } from "../features/dashboard/Trends.jsx";
+import { Harmony } from "../features/dashboard/Harmony.jsx";
 import { Statement } from "../features/dashboard/Statement.jsx";
 import { motion } from "motion/react";
 import { HouseArt } from "./HouseArt.jsx";
@@ -371,21 +372,26 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             </div>
             {(showSpending || showActivity) && (
               <div className="grid">
-                {showSpending && <Trends report={flat.report} hidden={hidden} />}
-                {showActivity && (
-                  <Card>
-                    <h2>Recent activity</h2>
-                    {!flat.activity.length && (
-                      <Empty icon="history">No activity yet.</Empty>
-                    )}
-                    {flat.activity.slice(0, 8).map((a, i) => (
-                      <div className="event" key={i}>
-                        <Icon name="history" />
-                        <span>{a}</span>
-                      </div>
-                    ))}
-                  </Card>
+                {showSpending && (
+                  <Trends report={flat.report} flat={flat} hidden={hidden} />
                 )}
+                <div className="side-stack">
+                  <Harmony flat={flat} calm={calm} />
+                  {showActivity && (
+                    <Card>
+                      <h2>Recent activity</h2>
+                      {!flat.activity.length && (
+                        <Empty icon="history">No activity yet.</Empty>
+                      )}
+                      {flat.activity.slice(0, 8).map((a, i) => (
+                        <div className="event" key={i}>
+                          <Icon name="history" />
+                          <span>{a}</span>
+                        </div>
+                      ))}
+                    </Card>
+                  )}
+                </div>
               </div>
             )}
           </>
