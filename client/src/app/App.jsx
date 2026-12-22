@@ -1,11 +1,42 @@
 import { Button } from '../design-system/components/Button.jsx';
 import { toggleTheme } from '../design-system/tokens/theme.js';
-import styles from './App.module.css';
 
-export function App() {
-  return <main className={styles.page}>
-    <header className={styles.header}><a className={styles.brand} href="/">split<span>stay</span><span className="material-symbols-rounded" aria-hidden="true">home</span></a><Button variant="tonal" onClick={toggleTheme} aria-label="Switch color theme"><span className="material-symbols-rounded" aria-hidden="true">contrast</span></Button></header>
-    <section className={styles.hero}><div className={styles.copy}><span className={styles.eyebrow}>BETTER TOGETHER, AT HOME</span><h1>More harmony.<br /><em>Less <s>math.</s> stress.</em></h1><p>One happy place for shared expenses, household chores, and the little things that make living together easier.</p><div className={styles.actions}><Button disabled>Get started <span aria-hidden="true">↗</span></Button><Button variant="outlined" disabled>Log in</Button></div><div className={styles.note}><span className="material-symbols-rounded" aria-hidden="true">construction</span> Account features are under construction.</div></div><div className={styles.visual} aria-hidden="true"><div className={styles.bubble}>✳</div><div className={styles.mock}><div className={styles.mockTop}>HOME SWEET HOME <span>•••</span></div><p>Your shared space</p><strong>Life is better<br />when it's balanced.</strong><div className={styles.mockCard}><span className="material-symbols-rounded">account_balance_wallet</span><div>Everyone's in sync<small>Make room for what matters</small></div><b>✓</b></div><div className={styles.mockCard}><span className="material-symbols-rounded">check_circle</span><div>Little wins, together<small>A home that runs smoothly</small></div><b>✦</b></div></div><div className={styles.sticker}>GOOD<br />TOGETHER ☺</div></div></section>
-    <section className={styles.benefits}><div><span className="material-symbols-rounded">receipt_long</span><h2>Split fairly</h2><p>Keep every shared expense clear and easy to follow.</p></div><div><span className="material-symbols-rounded">checklist</span><h2>Share the load</h2><p>Give chores a home, so everyone knows what's next.</p></div><div><span className="material-symbols-rounded">handshake</span><h2>Settle simply</h2><p>See who owes what and keep move-out day peaceful.</p></div></section>
-  </main>;
+
+import '@fontsource-variable/roboto-flex'
+import 'material-symbols/rounded.css'
+import {BrowserRouter,Link,useNavigate,useLocation} from 'react-router'
+import {QueryClient,QueryClientProvider,useQuery,useMutation} from '@tanstack/react-query'
+import {Account} from '../features/auth/Account.jsx'
+import {House} from '../features/household/House.jsx'
+import {api} from '../lib/http.js'
+const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchInterval:15000}}})
+export function App(){return <BrowserRouter><QueryClientProvider client={client}><Screen/></QueryClientProvider></BrowserRouter>}
+function Screen(){
+const navigate=useNavigate()
+const {pathname}=useLocation()
+const id=pathname.split('/')[2]
+const userQuery=useQuery({queryKey:['me'],queryFn:()=>api('auth/me')})
+const user=userQuery.data
+const path='households/'+id
+const flatQuery=useQuery({queryKey:[path],queryFn:()=>api(path),enabled:!!user&&!!id})
+const flat=flatQuery.data
+const mutation=useMutation({mutationFn:({path,data,method})=>api(path,data,method),onSuccess:async(result,{path,done})=>{
+if(path==='auth/logout'){client.clear();navigate('/');return}
+await client.invalidateQueries()
+if(result.id)navigate('/flat/'+result.id)
+else if(path.startsWith('auth/'))navigate('/')
+done?.()
+}})
+const props={user,run:mutation.mutate,busy:mutation.isPending}
+const error=mutation.error||userQuery.error||flatQuery.error
+return <main className="shell"><header><Link to="/">SplitStay</Link><Button variant="tonal" onClick={toggleTheme} aria-label="Switch theme">◐</Button>{user&&<Button variant="outlined" onClick={()=>mutation.mutate({path:'auth/logout',data:{}})}>Log out</Button>}</header>
+{error&&<p role="alert">{error.message}</p>}
+{userQuery.isPending||flatQuery.isFetching&&!flat?<progress aria-label="Loading"/>:!user?<><Account key={pathname} register={pathname!='/login'} {...props}/><Link to={pathname==='/login'?'/':'/login'}>{pathname==='/login'?'Create account':'Already registered? Log in'}</Link></>:!id?<House {...props}/>:flat&&<>
+<h1>{flat.name}</h1>
+{flat.members.map(m=><p key={m.uid}>{m.name} · {m.role}</p>)}
+{flat.members[0].uid===user.id&&<Button onClick={()=>mutation.mutate({path:path+'/invites',data:{}})}>New invite</Button>}
+{mutation.data?.code&&<p>Valid for 24 hours <code>{mutation.data.code}</code></p>}
+</>}
+</main>
 }
+

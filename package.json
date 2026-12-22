@@ -7,10 +7,11 @@
     "shared"
   ],
   "scripts": {
-    "dev": "npm run dev -w client",
+    "dev": "npm run build && node server/src/server.js --local",
     "lint": "eslint .",
     "test": "vitest run",
-    "build": "npm run build -w client"
+    "build": "npm run build -w client",
+    "start": "node --env-file-if-exists=.env server/src/server.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -19,5 +20,23 @@
     "globals": "^17.15.1",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/roboto-flex": "^5.3.2",
+    "@playwright/test": "^1.66.1",
+    "@tanstack/react-query": "^5.108.9",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "material-symbols": "^0.51.0",
+    "mongodb-memory-server-core": "^12.1.0",
+    "mongoose": "^9.13.6",
+    "prettier": "^3.10.3",
+    "react-router": "^8.5.5",
+    "supertest": "^7.3.2",
+    "zod": "^4.6.7"
   }
 }
