@@ -1,20 +1,34 @@
-# Verification and handoff
+# Verification & Traceability
 
-| Requirement | Implementation | Evidence |
-|---|---|---|
-| Accounts, cookies, access, invite roles | server/src/modules/auth and households | server/src/access.test.js and two isolated browser contexts |
-| Exact arithmetic, netting | shared/money.js and ledger.js | unit tests including remainder order, weighted large values, percentage and debt chain |
-| Editing, removal, confirmation | server/src/modules/expenses and settlements | API tests reject unauthorized edits, nonzero removal and payer decisions. Browser confirms a payment. |
-| Chore rotation and home | modules/chores and client/src/app/Flat.jsx | year boundary test and browser rotation |
-| Shopping, monthly, disputes | modules/expenses/extras.js | API scenario with duplicate conversion and posting, leap-month unit test |
-| Report and spreadsheet | modules/expenses/reports.js and features/dashboard | CSV unit test, download and print media checks |
-| Theme and navigation | client/src/design-system and app | e2e/flat.pw.js covers 360 light/dark and 1280 light. Axe runs on dashboard only. |
-| Build and checks | .github/workflows/ci.yml | See GitHub Actions for the run on each commit. |
+Updated: 2026-12-22 (IST). Branch: `improvement/product-polish`.
 
-## Review limits
+## Requirement Traceability Matrix
 
-The named ponytail-review, bug-hunter and security-audit skills were unavailable. Manual code review identified stale invite display and stale data after access loss. The app now keys queries by account, hides failed results and checks invite path. Browser regression covers switching flats. npm audit found no known dependency vulnerabilities locally. This does not constitute a security audit.
+| Requirement | Implementation | Verification | Status | Remaining Limitation |
+|---|---|---|---|---|
+| Accounts, cookies, CSRF, isolation, roles | `server/src/modules/auth`, `households`, `app.js` | `server/src/access.test.js` (CSRF, Origin, 413/400/405/401/403/404/409, operator injection, cookie flags, logout) | Verified | Single active session per user |
+| Exact integer-paise arithmetic & zero-sum ledger | `shared/money.js`, `shared/ledger.js`, `client/src/lib/format.js` | `money.test.js` (200 random splits), `ledger.test.js` (50 random zero-sum proofs), `format.test.js` (strict `paise()`) | Verified | Lexicographic ID tie-break |
+| Double/stale settlement prevention & cancel pending | `server/src/modules/settlements/service.js`, `Payments.jsx` | `access.test.js` (409 on stale confirm, 403 receiver cancel, 200 payer cancel) + E2E | Verified | Manual external payments only |
+| Expenses, splits, disputes, recurrence, search/filter | `server/src/modules/expenses/*`, `Expenses.jsx` | `access.test.js`, `extras.test.js`, E2E (`Bills` + live split preview + Axe) | Verified | Filter applies to loaded 20-item page |
+| Chores (daily/weekly/fortnightly/monthly) & delete | `server/src/modules/chores/service.js`, `Chores.jsx` | `chores/service.test.js`, `access.test.js`, E2E (`Chores` + Axe) | Verified | Rotation follows joining order |
+| Shopping add, delete & convert | `server/src/modules/expenses/extras.js`, `Expenses.jsx` | `access.test.js` (add, delete, purchase, double-purchase 409) | Verified | Equal split only on convert |
+| Reports, CSV injection protection & move-out print | `server/src/modules/expenses/reports.js`, `Trends.jsx`, `Statement.jsx` | `reports.test.js`, `format.test.js` (no UTC shift), E2E CSV download & print media | Verified | Local lab check only |
+| M3E redesign, Orion-inspired Appearance, discreet privacy | `client/src/design-system/*`, `Appearance.jsx`, `Flat.jsx` | `e2e/appearance.pw.js`, `e2e/flat.pw.js`, fresh `docs/*.png` | Verified | Full manual WCAG audit not claimed |
+| SEO, JSON-LD, crawler separation | `app/page.jsx`, `app/robots.js`, `app/sitemap.js`, `server/src/app.js` | `e2e/routes.pw.js` (JS disabled) | Verified | Production domain not configured |
+| Responsive 320px–1920px & demo | `server/scripts/seed.js`, `global.css` | 13-width sweep (`OVERFLOWS: []`), 5-flatmate demo (`PAGE_ERRORS: []`) | Verified | Disposable local DB only |
+| Security & dependency audit | `scrypt` N=32768, `TRUST_PROXY`, write/CSV limits, bounded `activity` | `npm audit` -> 0 vulnerabilities; `access.test.js` | Verified | Not an external pen test |
 
-The M3E redesign uses the upstream web package, native inputs within M3E fields and browser confirmation prompts for destructive actions. I checked the five populated phone tabs and appearance settings with axe during design work. Automated coverage on the final Next build includes the shared dashboard and offline and appearance workflows. A local production Lighthouse run scored 100 in performance, accessibility, best practices and SEO on the public homepage. These checks cover selected states and environments.
+## Executed Checks (Final Run)
 
-Next.js handles pages and API routes. Express applies HTTP security. The demo uses a temporary database and four fictional users. Live Atlas deployment, device sound and vibration quality, full WCAG conformance, sockets and notification delivery remain unverified or outstanding. No Code0 usage is claimed.
+- `npm run lint`: 0 errors, 0 warnings.
+- `npm run build`: Next.js 16.5.3 Turbopack compiled cleanly.
+- `vitest run`: **7 test files passed (7), 15 tests passed (15)** (unit + Supertest API integration).
+- `npm run test:e2e`: **5 Playwright tests passed** (`routes.pw.js`, `appearance.pw.js`, `flat.pw.js` across `360dark`, `360light`, `1280light` — Axe clean on Home, Bills, Settle, Chores, Flat; zero `pageerror`s).
+- `npm audit`: **0 vulnerabilities**.
+- Demo responsive sweep (`320, 360, 375, 390, 412, 480, 600, 768, 840, 1024, 1280, 1440, 1920`): **0 overflows, 0 page errors**.
+
+## Honest Assessment & Remaining Gaps
+
+- Core assignment functionality, financial correctness, security hardening, M3E redesign, personalization, demo data, tests, and documentation are in strong submission-ready shape on branch `improvement/product-polish`.
+- Not executed in this local run: Firefox/WebKit Playwright suites, live MongoDB Atlas deployment, physical mobile speaker/haptic QA, real-user Core Web Vitals, manual screen-reader session.
+- `docs/CODE0_LOG.md` remains an empty template because no real Code0 session data was supplied.

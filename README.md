@@ -1,56 +1,71 @@
 # SplitStay
 
-Flatmates can split INR expenses, confirm repayments and rotate chores. Dates follow Asia/Kolkata.
+Flatmates can split INR expenses, confirm repayments, share a shopping list and rotate chores. Dates follow `Asia/Kolkata`.
+
+> **Core promise:** Know what you owe, what needs doing and what’s happening at home.
+
+## Features
+
+- **Exact INR splitting**: Equal, exact ₹, percentage (basis points), and whole shares using integer paise + `BigInt` proportional allocation with live remaining preview.
+- **Receiver-confirmed settlements**: External payments only — pending and rejected records never alter balances. Confirmation re-verifies `ledger(flat).transfers` to block stale or double confirmations (`409`). Payers can cancel pending records or record partial payments.
+- **Shared chores & shopping**: Daily, weekly, fortnightly, and monthly rotations in joining order; friendly relative dates (`Today`, `Tomorrow`, `Overdue`); filter chips (`All`, `Mine`, `Overdue`); shared shopping list with one-tap equal split or removal.
+- **Expenses & disputes**: Search and filter chips (`All`, `You paid`, `Disputed`, `Monthly`), curated Indian flat categories, duplicate expense, discussion/dispute threads, monthly recurring bills with idempotent posting.
+- **Reports & move-out**: Monthly category trends with previous-month comparison, safe CSV export (formula-injection protected), and printable move-out statement.
+- **Personalization (M3E + Orion Store-inspired)**: System, Light, Dark, Dusk, and OLED black modes; 8 curated seed palettes + custom seed; all 9 MCU scheme variants; contrast levels; density; typeface & scale (`90%–135%`); home section visibility; global discreet privacy mode; motion mode (`Expressive`, `Smooth`, `Off`); optional Web Audio confirmation cues (disabled by default, server-confirmed only).
 
 ## Run locally
 
-Install Node 26 and npm. From the repository root run
+Install Node 26 and npm. From the repository root:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000 using that exact hostname. First launch downloads MongoDB (about 882 MB on Windows). Local records persist in .local-db. The development server reloads changes. Sign in again after restarting the server. Use this mode only for local demos.
+Open `http://localhost:3000`. First launch downloads MongoDB via `mongodb-memory-server-core`. Local records persist in `.local-db`.
 
-For a populated demo, run `npm run build` followed by `npm run demo`. Visit http://localhost:3100/demo and select Ananya. All four accounts are fictional. This local-only server uses a separate disposable database. See [screens and interaction research](docs/UX.md).
+### Populated Demo (Gulmohar House, Bengaluru)
 
-To try your own data, register with a fictional email and a password of at least ten characters. Create a flat and select **Flat → New invite**. Register a second person in a private window and enter the code within 24 hours. No shared credentials are needed.
+```sh
+npm run build
+npm run demo
+```
 
-1. Open Bills and add ₹90 for milk, paid by the first member and split equally.
-2. On the second account open Settle and record ₹45 after paying outside the app.
-3. The first member confirms or rejects. Refresh for immediate updates or wait 15 seconds.
-4. Assign a weekly chore. Mark it done to advance to the next flatmate.
+Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, 4 months of realistic INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). Runs only on `127.0.0.1` with a disposable database.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  A[Next.js App Router + TanStack Query] -->|same origin JSON| B[Express security + Next route handlers]
-  B --> C[Services]
-  C --> D[Mongoose and MongoDB]
-  C --> E[Shared money functions]
+  A[Next.js 16 App Router + TanStack Query] -->|same origin JSON + X-SplitStay:1| B[Express 5 security + Next route handlers]
+  B --> C[Domain Services]
+  C --> D[Mongoose 9 & MongoDB]
+  C --> E[Shared Integer-Paise Math]
 ```
 
-- app contains server-rendered public pages, metadata, route layouts and JSON endpoints.
-- client/src contains app navigation, feature screens and Material tokens and controls. Visit /design for the component sample.
-- server/src contains auth, households, expenses, settlements and chores. The household document keeps related updates atomic.
-- shared contains deterministic split and balance calculations. e2e contains browser scenarios.
+- `app/` — SSR public landing page (`/` with canonical, OG, Twitter, `SoftwareApplication` JSON-LD), route layouts, metadata, and `/api/**` Route Handlers.
+- `client/src/` — M3E (`@m3e/web` 2.15.1) UI shell, semantic design tokens, Appearance settings, `/design` fixture gallery, and feature modules.
+- `server/src/` — Express 5 security host (Helmet, CSP nonce, `TRUST_PROXY`, rate limiting), auth, households, expenses, settlements, chores, and demo seed.
+- `shared/` — Pure deterministic split (`allocatePaise`) and ledger/simplification (`ledger`) logic.
+- `e2e/` — Playwright E2E + Axe accessibility + SEO crawler checks.
 
 ## Verify
 
 ```sh
 npm run lint
-npm test
+npm test          # builds production Next app + runs Vitest & Supertest
 npx playwright install chromium
-npx playwright test
+npm run test:e2e
 npm audit
 ```
 
-`npm test` builds the production Next app before Vitest and Supertest. Browser tests use a temporary database on port 3150 and write screenshots to test-results. API tests start an isolated MongoDB instance.
+## Screenshots
 
-[Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [API](docs/API.md) · [Interview guide](docs/EXPLAIN.md) · [Deployment](docs/DEPLOY.md)
+[Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png)
 
-## Limits
+## Documentation
 
-One active session per account. Up to 30 current members and 2,000 combined expenses, payments and chores per flat. Lists share 20-row pages. Only the latest 100 households are shown. Expenses involving departed participants are locked. No automatic bank transfers. Rotation follows joining order. Bills includes shopping, disputes and monthly repeats. Post each due occurrence manually. Flat includes a monthly chart, expense CSV and printable statement. Live sockets and notifications are outstanding.
+- [Audit](docs/AUDIT.md) · [Research](docs/RESEARCH.md) · [Improvements](docs/IMPROVEMENTS.md) · [Roadmap](docs/ROADMAP.md)
+- [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Motion](docs/MOTION.md)
+- [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Demo](docs/DEMO.md) · [Deploy](docs/DEPLOY.md)
+- [Interview Guide (42 Q&As + 5-min demo)](docs/EXPLAIN.md) · [Verification](docs/VERIFICATION.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)

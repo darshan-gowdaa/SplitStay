@@ -1,36 +1,38 @@
 # SplitStay HTTP API
 
-The Next.js route handlers under app/api run on the Node server. Every endpoint uses /api as a prefix. Send JSON and keep the HttpOnly session cookie. Writes require the configured Origin and X-SplitStay header set to 1. The body limit is 16 KiB. API responses are private and uncached.
+Next.js route handlers under `app/api` run behind Express 5 security middleware. Every endpoint uses `/api` as a prefix. Send JSON and keep the `HttpOnly`, `SameSite=Strict` session cookie. Writes require exact `Origin === process.env.ORIGIN` and `X-SplitStay: 1`. Body limit is `16 KiB` (`413`). API responses are `Cache-Control: private, no-store`.
 
 | Method | Path | Purpose or fields |
 |---|---|---|
-| POST | /auth/register | name, email, password |
-| POST | /auth/login | email, password |
-| POST | /auth/logout | Revoke this session |
-| GET | /auth/session | null or id, name and households |
-| POST | /households | name |
-| POST | /households/join | code |
-| GET, POST | /demo/flatmates | Local demo only. Read names or select by name. |
+| POST | `/auth/register` | `name`, `email`, `password` (10–128 chars) |
+| POST | `/auth/login` | `email`, `password` |
+| POST | `/auth/logout` | Revoke matching session UUID and clear cookie |
+| GET | `/auth/session` | `null` or `{ id, name, flats: [{ _id, name }] }` |
+| POST | `/households` | `name` |
+| POST | `/households/join` | `code` (12-char `[A-Za-z0-9_-]`) |
+| GET, POST | `/demo/flatmates` | Local demo only (`127.0.0.1`, non-prod). Read names or select `{ name }`. |
 
-Remaining paths follow /households/{householdId}. The shared endpoint checks the authenticated user and the membership query before calling the service. A nonmember receives 404 even for CSV.
+Remaining paths follow `/households/{householdId}`. Every request checks authentication and `{ _id: householdId, "members.uid": user.id }`. Non-members receive `404`, including CSV export.
 
 | Method | Relative path | Purpose or fields |
 |---|---|---|
-| GET | ?page=0 | Household overview, computed balances, transfers, report, pending pairs, shopping, members and paged history |
-| POST | /invites | Admin replaces the code, valid for 24 hours |
-| DELETE | /members/{memberId} | Remove settled member without pending chores or payments |
-| POST | /expenses | title, category, date, payer, total, mode, ids, weights |
-| PATCH or DELETE | /expenses/{expenseId} | Replace expense fields or delete as creator or admin |
-| PATCH | /expenses/{expenseId}/discussion | message and resolve |
-| PATCH | /expenses/{expenseId}/recurrence | action is start, stop or generate. Include displayed due date as due when generating. |
-| GET | /expenses.csv | Download the full expense ledger |
-| POST | /settlements | receiver, total |
-| PATCH | /settlements/{paymentId} | Receiver sets status to confirmed or rejected |
-| POST | /chores | title, uid, due, days (0, 1 or 7) |
-| PATCH | /chores/{choreId}/completion | Empty object to complete or advance |
-| POST | /shopping-items | title |
-| PATCH | /shopping-items/{itemId}/purchase | total paid by the caller, split equally |
+| GET | `?page=0` | Overview, `hasInvite`, `inviteExpires`, `balances`, `transfers`, `report`, `pendingPairs`, `shopping`, `chores`, `members`, paged history (`expenses`, `payments`, `activity`), `more` |
+| POST | `/invites` | Admin creates/replaces 24h invite code (`{ code, expires }`) |
+| DELETE | `/invites` | Admin revokes current invite code |
+| DELETE | `/members/{memberId}` | Admin removes settled member with no pending payments or active chores (`404` missing, `400` self/unsettled) |
+| POST | `/expenses` | `title`, `category`, `date`, `payer`, `total` (paise), `mode`, `ids`, `weights` |
+| PATCH, DELETE | `/expenses/{expenseId}` | Replace or delete as creator or admin (blocked if past member involved) |
+| PATCH | `/expenses/{expenseId}/discussion` | `message` and `resolve` (`resolve` creator/admin only) |
+| PATCH | `/expenses/{expenseId}/recurrence` | `action`: `start`, `stop`, or `generate` (with displayed `due` date) |
+| GET | `/expenses.csv` | Download full formula-safe expense ledger CSV (rate-limited) |
+| POST | `/settlements` | `receiver`, `total` (paise `<=` suggested transfer; partial allowed) |
+| PATCH | `/settlements/{paymentId}` | Receiver sets `status`: `confirmed` (re-verifies transfers -> `409` if stale) or `rejected` |
+| DELETE | `/settlements/{paymentId}` | Payer cancels their own pending payment |
+| POST | `/chores` | `title`, `uid`, `due`, `days` (`0`, `1`, `7`, `14`, or `30`) |
+| PATCH | `/chores/{choreId}/completion` | Empty object `{}` to complete or rotate to next member |
+| DELETE | `/chores/{choreId}` | Delete chore as admin or assignee |
+| POST | `/shopping-items` | `title` |
+| PATCH | `/shopping-items/{itemId}/purchase` | `total` paid by caller, split equally across current members |
+| DELETE | `/shopping-items/{itemId}` | Remove item without adding an expense |
 
-Dates use YYYY-MM-DD. Totals are paise. For equal use unit weights, exact uses paise, percentage uses basis points and shares uses integer counts. Match weights to participant IDs in order.
-
-Application errors include an error string. Expect 400 for validation, 401 for missing login, 403 for forbidden actions, 404 for unavailable resources, 405 for unsupported methods, 409 for conflicts, 413 for oversized bodies and 429 for throttling.
+Error JSON contains `{ error }`. Status codes: `400` validation, `401` missing auth, `403` forbidden, `404` unavailable, `405` unsupported method, `409` conflict/stale version/stale settlement, `413` oversized body, `429` rate limited.
