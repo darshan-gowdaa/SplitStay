@@ -1,34 +1,69 @@
-import {chore} from '../chores/service.js'
-import {admin} from './service.js'
-import {expense} from '../expenses/service.js'
-import {settle} from '../settlements/service.js'
-import {ledger} from '../../../../shared/ledger.js'
-import {check} from '../../middleware/errors.js'
-import {z} from 'zod'
-export async function change(flat,user,method,kind,id,input){
-if(id)z.string().regex(/^[a-f0-9]{24}$/).parse(id)
-const owner=admin(flat,user.id)
-let event
-if(kind==='chores')event=chore(flat,user,input,id,owner)
-if(kind==='expenses')event=expense(flat,user,method,input,id,owner)
-if(kind==='payments')event=settle(flat,user,input,id)
-if(kind==='members'){
-check(owner&&id!==user.id,'Admin only',403)
-check(ledger(flat).balances[id]===0&&!flat.payments.some(p=>p.status==='pending'&&[p.receiver,p.payer].includes(id)),'Clear outstanding payments first')
-check(!flat.chores.some(c=>!c.done&&c.uid===id),'Complete assigned chores first')
-flat.members=flat.members.filter(m=>m.uid!==id)
-flat.invite=undefined
-event='removed member'
+import { chore } from "../chores/service.js";
+import { admin } from "./service.js";
+import { expense } from "../expenses/service.js";
+import { settle } from "../settlements/service.js";
+import { ledger } from "../../../../shared/ledger.js";
+import { check } from "../../middleware/errors.js";
+import { z } from "zod";
+export async function change(flat, user, method, kind, id, input) {
+  if (id)
+    z.string()
+      .regex(/^[a-f0-9]{24}$/)
+      .parse(id);
+  const owner = admin(flat, user.id);
+  let event;
+  if (kind === "chores") event = chore(flat, user, input, id, owner);
+  if (kind === "expenses")
+    event = expense(flat, user, method, input, id, owner);
+  if (kind === "payments") event = settle(flat, user, input, id);
+  if (kind === "members") {
+    check(owner && id !== user.id, "Admin only", 403);
+    check(
+      ledger(flat).balances[id] === 0 &&
+        !flat.payments.some(
+          (p) => p.status === "pending" && [p.receiver, p.payer].includes(id),
+        ),
+      "Clear outstanding payments first",
+    );
+    check(
+      !flat.chores.some((c) => !c.done && c.uid === id),
+      "Complete assigned chores first",
+    );
+    flat.members = flat.members.filter((m) => m.uid !== id);
+    flat.invite = undefined;
+    event = "removed member";
+  }
+  check(event, "Unknown action");
+  check(
+    flat.expenses.length + flat.payments.length + flat.chores.length <= 2000,
+    "Household record limit reached",
+  );
+  flat.activity.unshift(
+    user.name +
+      " " +
+      event +
+      " · " +
+      new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
+  );
+  await flat.save();
+  return { ok: true };
 }
-check(event,'Unknown action')
-check(flat.expenses.length+flat.payments.length+flat.chores.length<=2000,'Household record limit reached')
-flat.activity.unshift(user.name+' '+event+' · '+new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}))
-await flat.save()
-return {ok:true}
-}
-export function summary(flat,query){
-const {page}=z.strictObject({page:z.coerce.number().int().min(0).max(1000).default(0)}).parse(query)
-const {members,name,expenses,payments,activity}=flat
-const slice=items=>items.slice(page*20,page*20+20)
-return {chores:slice(flat.chores),members,name,...ledger(flat),expenses:slice(expenses),payments:slice(payments),activity:slice(activity),more:[flat.chores,expenses,payments,activity].some(a=>a.length>(page+1)*20)}
+export function summary(flat, query) {
+  const { page } = z
+    .strictObject({ page: z.coerce.number().int().min(0).max(1000).default(0) })
+    .parse(query);
+  const { members, name, expenses, payments, activity } = flat;
+  const slice = (items) => items.slice(page * 20, page * 20 + 20);
+  return {
+    chores: slice(flat.chores),
+    members,
+    name,
+    ...ledger(flat),
+    expenses: slice(expenses),
+    payments: slice(payments),
+    activity: slice(activity),
+    more: [flat.chores, expenses, payments, activity].some(
+      (a) => a.length > (page + 1) * 20,
+    ),
+  };
 }

@@ -18,3 +18,11 @@ Research snapshot: 22 December 2026. Verify exact compatible package releases ag
 - Hosting: select and verify an actually available free frontend/server/Atlas configuration in the deployment guide; free-tier limits and policies change.
 
 Use npm workspaces, JavaScript ES modules, React + Vite, Express + Mongoose, CSS Modules and custom properties. Use integer paise and compute balances from source records. Default timezone Asia/Kolkata. Reject unknown fields and MongoDB operators. Include CSRF protection for cookie authentication.
+
+## Implementation snapshot
+
+Node 26.12.1 locally. Installed React 19.3.1, React Router 8.5.5, Query 5.108.9, Vite 8.4.5, Motion 15.0.3, color utilities 0.4.0, Express 5.3.0, Mongoose 9.13.6, Zod 4.6.7, Helmet 9.0.0, express-rate-limit 8.7.6, Vitest 5.1.2, Supertest 7.3.2 and Playwright 1.66.1. See package-lock.json for exact resolutions.
+
+[Splitwise](https://kb.splitwise.com/balances-and-expenses/what-is-simplify-debts) informed recomputation after payments. [Flatastic](https://apps.apple.com/us/app/flatastic-household-chores/id840810742) informed repeating chores. Material Web reports maintenance mode. Use [M3E button behavior](https://github.com/matraic/m3e/blob/main/packages/web/src/button/README.md) with local controls.
+
+The small-flat model embeds lists to make one optimistic save atomic. Read pages share a cursor offset. Same-origin hosting permits [custom-header CSRF protection](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) with strict origin checks.

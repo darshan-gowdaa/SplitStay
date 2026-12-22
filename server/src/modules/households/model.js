@@ -1,2 +1,42 @@
-import mongoose from 'mongoose'
-export const Flat=mongoose.model('Flat',new mongoose.Schema({name:String,members:[{uid:{type:String,index:true},name:String,role:String}],invite:{type:String,index:true},expires:Date,activity:[String],chores:[{title:String,uid:String,days:Number,due:String,done:Boolean}],expenses:[{title:String,category:String,date:String,payer:String,total:Number,creator:String,mode:String,weights:[Number],ids:[String],parts:[{_id:false,id:String,amount:Number}]}],payments:[{payer:String,receiver:String,total:Number,status:String}]}, {optimisticConcurrency:true}))
+import mongoose from "mongoose";
+export const Flat = mongoose.model(
+  "Flat",
+  new mongoose.Schema(
+    {
+      name: String,
+      members: [
+        { uid: { type: String, index: true }, name: String, role: String },
+      ],
+      invite: { type: String, index: true },
+      expires: Date,
+      activity: [String],
+      chores: [
+        {
+          title: String,
+          uid: String,
+          days: Number,
+          due: String,
+          done: Boolean,
+        },
+      ],
+      expenses: [
+        {
+          title: String,
+          category: String,
+          date: String,
+          payer: String,
+          total: Number,
+          creator: String,
+          mode: String,
+          weights: [Number],
+          ids: [String],
+          parts: [{ _id: false, id: String, amount: Number }],
+        },
+      ],
+      payments: [
+        { payer: String, receiver: String, total: Number, status: String },
+      ],
+    },
+    { optimisticConcurrency: true },
+  ),
+);

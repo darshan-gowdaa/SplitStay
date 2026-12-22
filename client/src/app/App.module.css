@@ -1,31 +1,199 @@
-.page { max-width: 1440px; margin: auto; padding: 0 var(--space-5); }
-.header { min-height: 96px; display: flex; align-items: center; justify-content: space-between; }
-.brand { color: var(--color-on-surface); text-decoration: none; font-size: 28px; font-weight: 700; letter-spacing: -1.5px; display: inline-flex; align-items: center; gap: 2px; }
-.brand > span:first-child { color: var(--color-primary); }
-.brand > span:last-child { margin-left: 4px; color: var(--color-primary); }
-.hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-6); min-height: 540px; }
-.copy { max-width: 620px; }
-.eyebrow { color: var(--color-primary); font-size: 12px; font-weight: 700; letter-spacing: 2px; }
-.copy h1 { font-size: clamp(48px, 6vw, 82px); line-height: 1.02; letter-spacing: -3px; margin: var(--space-3) 0; }
-.copy h1 em { font-style: normal; color: var(--color-primary); }
-.copy h1 s { text-decoration-thickness: 4px; }
-.copy p { max-width: 480px; font-size: 18px; line-height: 1.6; color: var(--color-on-surface-variant); }
-.actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
-.note { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-5); color: var(--color-on-surface-variant); font-size: 13px; }
-.note span { color: var(--color-primary); }
-.visual { position: relative; min-height: 450px; display: grid; place-items: center; background: var(--color-secondary-container); border-radius: var(--shape-extra-large); overflow: hidden; }
-.mock { width: min(78%, 380px); background: var(--color-surface); border-radius: var(--shape-large); padding: var(--space-3); box-shadow: var(--elevation-1); transform: rotate(-4deg); }
-.mockTop { display: flex; justify-content: space-between; color: var(--color-primary); font-weight: 700; font-size: 11px; letter-spacing: 1px; }
-.mock p { color: var(--color-on-surface-variant); font-size: 13px; margin-top: var(--space-4); }
-.mock strong { font-size: 27px; line-height: 1.15; }
-.mockCard { background: var(--color-surface-variant); border-radius: var(--shape-medium); margin-top: var(--space-2); padding: var(--space-2); display: flex; align-items: center; gap: var(--space-2); font-size: 14px; font-weight: 600; }
-.mockCard > span { color: var(--color-primary); }
-.mockCard small { display: block; color: var(--color-on-surface-variant); font-size: 11px; font-weight: 400; margin-top: 4px; }
-.mockCard b { margin-left: auto; color: var(--color-primary); }
-.bubble { position: absolute; top: 10px; right: 24px; font-size: 90px; color: var(--color-primary); }
-.sticker { position: absolute; bottom: 24px; right: 24px; background: var(--color-primary); color: var(--color-on-primary); border-radius: var(--shape-full); padding: var(--space-2); font-size: 11px; font-weight: 700; transform: rotate(12deg); }
-.benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); border-top: 1px solid var(--color-outline-variant); margin-top: var(--space-6); padding: var(--space-5) 0; }
-.benefits span { color: var(--color-primary); }
-.benefits h2 { font-size: 18px; margin: var(--space-1) 0; }
-.benefits p { color: var(--color-on-surface-variant); line-height: 1.5; margin: 0; }
-@media (max-width: 800px) { .page { padding: 0 var(--space-3); } .header { min-height: 80px; } .hero { grid-template-columns: 1fr; gap: var(--space-4); } .copy h1 { letter-spacing: -2px; } .visual { min-height: 360px; } .benefits { grid-template-columns: 1fr; gap: var(--space-3); } }
+.page {
+  max-width: 1440px;
+  margin: auto;
+  padding: 0 var(--space-5);
+}
+.header {
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  color: var(--color-on-surface);
+  text-decoration: none;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.brand > span:first-child {
+  color: var(--color-primary);
+}
+.brand > span:last-child {
+  margin-left: 4px;
+  color: var(--color-primary);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 540px;
+}
+.copy {
+  max-width: 620px;
+}
+.eyebrow {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.copy h1 {
+  font-size: clamp(48px, 6vw, 82px);
+  line-height: 1.02;
+  letter-spacing: -3px;
+  margin: var(--space-3) 0;
+}
+.copy h1 em {
+  font-style: normal;
+  color: var(--color-primary);
+}
+.copy h1 s {
+  text-decoration-thickness: 4px;
+}
+.copy p {
+  max-width: 480px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--color-on-surface-variant);
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  color: var(--color-on-surface-variant);
+  font-size: 13px;
+}
+.note span {
+  color: var(--color-primary);
+}
+.visual {
+  position: relative;
+  min-height: 450px;
+  display: grid;
+  place-items: center;
+  background: var(--color-secondary-container);
+  border-radius: var(--shape-extra-large);
+  overflow: hidden;
+}
+.mock {
+  width: min(78%, 380px);
+  background: var(--color-surface);
+  border-radius: var(--shape-large);
+  padding: var(--space-3);
+  box-shadow: var(--elevation-1);
+  transform: rotate(-4deg);
+}
+.mockTop {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.mock p {
+  color: var(--color-on-surface-variant);
+  font-size: 13px;
+  margin-top: var(--space-4);
+}
+.mock strong {
+  font-size: 27px;
+  line-height: 1.15;
+}
+.mockCard {
+  background: var(--color-surface-variant);
+  border-radius: var(--shape-medium);
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.mockCard > span {
+  color: var(--color-primary);
+}
+.mockCard small {
+  display: block;
+  color: var(--color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.mockCard b {
+  margin-left: auto;
+  color: var(--color-primary);
+}
+.bubble {
+  position: absolute;
+  top: 10px;
+  right: 24px;
+  font-size: 90px;
+  color: var(--color-primary);
+}
+.sticker {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--shape-full);
+  padding: var(--space-2);
+  font-size: 11px;
+  font-weight: 700;
+  transform: rotate(12deg);
+}
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  border-top: 1px solid var(--color-outline-variant);
+  margin-top: var(--space-6);
+  padding: var(--space-5) 0;
+}
+.benefits span {
+  color: var(--color-primary);
+}
+.benefits h2 {
+  font-size: 18px;
+  margin: var(--space-1) 0;
+}
+.benefits p {
+  color: var(--color-on-surface-variant);
+  line-height: 1.5;
+  margin: 0;
+}
+@media (max-width: 800px) {
+  .page {
+    padding: 0 var(--space-3);
+  }
+  .header {
+    min-height: 80px;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .copy h1 {
+    letter-spacing: -2px;
+  }
+  .visual {
+    min-height: 360px;
+  }
+  .benefits {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+}

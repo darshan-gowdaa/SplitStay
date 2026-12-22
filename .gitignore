@@ -8,3 +8,18 @@ playwright-report/
 test-results/
 
 .local-db/
+
+# Local configuration, credentials and tooling
+*.log
+*.pem
+*.key
+*.pfx
+.npmrc
+.cache/
+.vite/
+*.local
+.DS_Store
+Thumbs.db
+playwright/.auth/
+blob-report/
+playwright/.cache/

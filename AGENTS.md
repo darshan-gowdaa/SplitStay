@@ -6,3 +6,4 @@
 - Maintain WCAG 2.2 AA, reduced motion and semantic design tokens. Follow M3E as a reference and official Material guidance.
 - Add meaningful tests for behavior and security; never weaken tests to pass. Report checks not run.
 - Keep commits small; update documentation when behavior or setup changes.
+- Before every commit, review and update .gitignore for new local artifacts and inspect the staged file list.
