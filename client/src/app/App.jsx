@@ -63,7 +63,10 @@ function Screen({ theme }) {
     queryKey: ["me"],
     queryFn: () => api("auth/session"),
     enabled: !isSpecial,
-    refetchInterval: (query) => (query.state.data ? 15000 : false),
+    staleTime: 10000,
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: (query) => (query.state.data ? 30000 : false),
   });
   const user = userQuery.error ? null : userQuery.data;
   useEffect(() => {
@@ -83,7 +86,10 @@ function Screen({ theme }) {
     queryFn: () => api(url),
     enabled: Boolean(user && id),
     placeholderData: (prev) => prev,
-    refetchInterval: 15000,
+    staleTime: 10000,
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: 30000,
   });
   const flat = flatQuery.error ? null : flatQuery.data;
   const mutation = useMutation({

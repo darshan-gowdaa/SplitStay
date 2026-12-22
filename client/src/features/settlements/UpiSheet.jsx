@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import {
   Avatar,
   Button,
@@ -72,11 +71,14 @@ export function UpiSheet({
   useEffect(() => {
     let active = true;
     if (!query) return;
-    QRCode.toDataURL("upi://pay?" + query, {
-      width: 220,
-      margin: 2,
-      color: { dark: "#141c2b", light: "#ffffff" },
-    })
+    import("qrcode")
+      .then((mod) =>
+        (mod.default || mod).toDataURL("upi://pay?" + query, {
+          width: 220,
+          margin: 2,
+          color: { dark: "#141c2b", light: "#ffffff" },
+        }),
+      )
       .then((url) => {
         if (active) setQrState({ query, url });
       })

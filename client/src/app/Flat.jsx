@@ -1,9 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Trends } from "../features/dashboard/Trends.jsx";
 import { Harmony, computeHarmony } from "../features/dashboard/Harmony.jsx";
-import { Statement } from "../features/dashboard/Statement.jsx";
-import { SettingsPanel } from "./Appearance.jsx";
 import { motion } from "motion/react";
 import { HouseArt } from "./HouseArt.jsx";
 import {
@@ -15,18 +12,35 @@ import {
   Avatar,
   Empty,
   ConfirmDialog,
+  ListSkeleton,
   StatusBadge,
 } from "../design-system/components/Button.jsx";
-import { Chores } from "../features/chores/Chores.jsx";
-import { Expenses } from "../features/expenses/Expenses.jsx";
-import { Payments } from "../features/settlements/Payments.jsx";
 import {
   balanceLabel,
   copyText,
   rupees,
+  today,
   friendlyDate,
   categoryIcon,
 } from "../lib/format.js";
+const Trends = lazy(() =>
+  import("../features/dashboard/Trends.jsx").then((m) => ({ default: m.Trends })),
+);
+const Statement = lazy(() =>
+  import("../features/dashboard/Statement.jsx").then((m) => ({ default: m.Statement })),
+);
+const SettingsPanel = lazy(() =>
+  import("./Appearance.jsx").then((m) => ({ default: m.SettingsPanel })),
+);
+const Chores = lazy(() =>
+  import("../features/chores/Chores.jsx").then((m) => ({ default: m.Chores })),
+);
+const Expenses = lazy(() =>
+  import("../features/expenses/Expenses.jsx").then((m) => ({ default: m.Expenses })),
+);
+const Payments = lazy(() =>
+  import("../features/settlements/Payments.jsx").then((m) => ({ default: m.Payments })),
+);
 import { springFor } from "../design-system/tokens/theme.js";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const sections = {
@@ -48,6 +62,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const [upiEditing, setUpiEditing] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const gPending = useRef(false);
+  const gTimer = useRef(null);
   const tab =
     Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
     "Home";
@@ -80,7 +95,8 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
       }
       if (k === "g") {
         gPending.current = true;
-        setTimeout(() => {
+        clearTimeout(gTimer.current);
+        gTimer.current = setTimeout(() => {
           gPending.current = false;
         }, 1200);
       } else if (k === "n") {
@@ -98,14 +114,20 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
       }
     }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      clearTimeout(gTimer.current);
+    };
   }, [path, router]);
   const page = Number(params.get("page") || 0);
-  const members = flat.members || [];
-  const currentMember = members.find((m) => m.uid === user.id);
+  const members = useMemo(() => flat.members || [], [flat.members]);
+  const memberMap = useMemo(
+    () => new Map(members.map((m) => [m.uid, m])),
+    [members],
+  );
+  const currentMember = memberMap.get(user.id);
   const admin = currentMember?.role === "admin";
-  const name = (uid) =>
-    members.find((m) => m.uid === uid)?.name || "Former member";
+  const name = (uid) => memberMap.get(uid)?.name || "Former member";
   function resource(kind, rid, method, data) {
     switch (kind) {
       case "discussion":
@@ -149,10 +171,12 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const active = tasks.filter((c) => !c.done);
   const latestMonth = Object.keys(flat.report?.months || {}).sort().at(-1);
   const monthSpend = latestMonth ? flat.report.months[latestMonth] || 0 : 0;
-  const overdueChores = (flat.chores || []).filter(
-    (c) => !c.done && c.due < new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }),
-  ).length;
-  const harmonyScore = computeHarmony(flat).score;
+  const todayIso = today();
+  const overdueChores = useMemo(
+    () => (flat.chores || []).filter((c) => !c.done && c.due < todayIso).length,
+    [flat.chores, todayIso],
+  );
+  const harmonyScore = useMemo(() => computeHarmony(flat).score, [flat]);
   const tabs = {
     Home: "home",
     Bills: "receipt_long",
@@ -318,12 +342,14 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   className="kpi-tile kpi-surface"
                   onClick={() => go({ tab: "Bills" })}
                 >
-                  <div className="kpi-head">
-                    <span className="kpi-icon"><Icon name="monitoring" /></span>
-                    <small>This month</small>
+                  <div className="kpi-pad">
+                    <div className="kpi-head">
+                      <span className="kpi-icon"><Icon name="monitoring" /></span>
+                      <small>This month</small>
+                    </div>
+                    <strong className="num kpi-val">{amount(monthSpend)}</strong>
+                    <small className="kpi-meta">{flat.expenses.length} logged bills</small>
                   </div>
-                  <strong className="num kpi-val">{amount(monthSpend)}</strong>
-                  <small className="kpi-meta">{flat.expenses.length} logged bills</small>
                 </m3e-card>
                 <m3e-card
                   actionable
@@ -331,14 +357,16 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   className="kpi-tile kpi-tertiary"
                   onClick={() => go({ tab: "Flat" })}
                 >
-                  <div className="kpi-head">
-                    <span className="kpi-icon"><Icon name="diversity_3" /></span>
-                    <small>Harmony</small>
+                  <div className="kpi-pad">
+                    <div className="kpi-head">
+                      <span className="kpi-icon"><Icon name="diversity_3" /></span>
+                      <small>Harmony</small>
+                    </div>
+                    <strong className="num kpi-val">{harmonyScore}%</strong>
+                    <small className="kpi-meta">
+                      {overdueChores ? overdueChores + " overdue chore" + (overdueChores > 1 ? "s" : "") : "All on track"}
+                    </small>
                   </div>
-                  <strong className="num kpi-val">{harmonyScore}%</strong>
-                  <small className="kpi-meta">
-                    {overdueChores ? overdueChores + " overdue chore" + (overdueChores > 1 ? "s" : "") : "All on track"}
-                  </small>
                 </m3e-card>
                 <m3e-card
                   actionable
@@ -346,14 +374,16 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   className="kpi-tile kpi-secondary"
                   onClick={() => go({ tab: "Settle" })}
                 >
-                  <div className="kpi-head">
-                    <span className="kpi-icon"><Icon name="payments" /></span>
-                    <small>Pending</small>
+                  <div className="kpi-pad">
+                    <div className="kpi-head">
+                      <span className="kpi-icon"><Icon name="payments" /></span>
+                      <small>Pending</small>
+                    </div>
+                    <strong className="num kpi-val">{flat.report?.pending ?? 0}</strong>
+                    <small className="kpi-meta">
+                      {flat.report?.pending ? "Awaiting review" : "No pending"}
+                    </small>
                   </div>
-                  <strong className="num kpi-val">{flat.report?.pending ?? 0}</strong>
-                  <small className="kpi-meta">
-                    {flat.report?.pending ? "Awaiting confirmation" : "No pending proofs"}
-                  </small>
                 </m3e-card>
                 <m3e-card
                   actionable
@@ -361,14 +391,16 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   className="kpi-tile kpi-surface"
                   onClick={() => go({ tab: "Chores" })}
                 >
-                  <div className="kpi-head">
-                    <span className="kpi-icon"><Icon name="task_alt" /></span>
-                    <small>My chores</small>
+                  <div className="kpi-pad">
+                    <div className="kpi-head">
+                      <span className="kpi-icon"><Icon name="task_alt" /></span>
+                      <small>My chores</small>
+                    </div>
+                    <strong className="num kpi-val">{active.length}</strong>
+                    <small className="kpi-meta">
+                      {active.length ? "Due soon" : "All caught up"}
+                    </small>
                   </div>
-                  <strong className="num kpi-val">{active.length}</strong>
-                  <small className="kpi-meta">
-                    {active.length ? "Due soon" : "All caught up"}
-                  </small>
                 </m3e-card>
               </div>
             </div>
@@ -483,7 +515,9 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             {(showSpending || showActivity) && (
               <div className="bento-main">
                 {showSpending && (
-                  <Trends report={flat.report} flat={flat} hidden={hidden} />
+                  <Suspense fallback={<Card><ListSkeleton rows={3} /></Card>}>
+                    <Trends report={flat.report} flat={flat} hidden={hidden} />
+                  </Suspense>
                 )}
                 <div className="side-stack">
                   <Harmony flat={flat} calm={calm} />
@@ -497,7 +531,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                         <Empty icon="history">No activity yet.</Empty>
                       )}
                       {flat.activity.length > 0 && (
-                        <m3e-list variant="segmented" className="seg-list">
+                        <m3e-list variant="segmented" className="seg-list activity-list">
                           {flat.activity.slice(0, 6).map((a, i) => (
                             <m3e-list-item key={i}>
                               <Icon slot="leading" name="history" />
@@ -513,25 +547,41 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             )}
           </div>
         )}
-        {tab === "Chores" && <Chores {...props} />}
-        {tab === "Bills" && (
-          <Expenses
-            {...props}
-            add={params.has("add")}
-            close={() => go({ tab: "Bills" }, { replace: true })}
-          />
+        {tab === "Chores" && (
+          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+            <Chores {...props} />
+          </Suspense>
         )}
-        {tab === "Settle" && <Payments {...props} />}
-        {tab === "Settings" && <SettingsPanel theme={theme} fullPage />}
+        {tab === "Bills" && (
+          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+            <Expenses
+              {...props}
+              add={params.has("add")}
+              close={() => go({ tab: "Bills" }, { replace: true })}
+            />
+          </Suspense>
+        )}
+        {tab === "Settle" && (
+          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+            <Payments {...props} />
+          </Suspense>
+        )}
+        {tab === "Settings" && (
+          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+            <SettingsPanel theme={theme} fullPage />
+          </Suspense>
+        )}
         {tab === "Flat" && (
           <>
-            <Statement
-              flat={flat}
-              name={name}
-              path={path}
-              hidden={hidden}
-              amount={amount}
-            />
+            <Suspense fallback={<Card><ListSkeleton rows={2} /></Card>}>
+              <Statement
+                flat={flat}
+                name={name}
+                path={path}
+                hidden={hidden}
+                amount={amount}
+              />
+            </Suspense>
             <Card>
               <div className="line card-head">
                 <div>

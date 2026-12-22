@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Button,
   CalloutBanner,
@@ -90,16 +90,18 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
     : null;
 
   // Compute raw unsimplified pairwise IOU count to show graph simplification savings
-  const rawEdges = new Set();
-  for (const e of flat.expenses || []) {
-    for (const part of e.parts || []) {
-      if (part.id !== e.payer && part.amount > 0) {
-        const key = [part.id, e.payer].sort().join("/");
-        rawEdges.add(key);
+  const rawEdgesCount = useMemo(() => {
+    const rawEdges = new Set();
+    for (const e of flat.expenses || []) {
+      for (const part of e.parts || []) {
+        if (part.id !== e.payer && part.amount > 0) {
+          rawEdges.add([part.id, e.payer].sort().join("/"));
+        }
       }
     }
-  }
-  const savedTransfers = Math.max(0, rawEdges.size - flat.transfers.length);
+    return rawEdges.size;
+  }, [flat.expenses]);
+  const savedTransfers = Math.max(0, rawEdgesCount - flat.transfers.length);
 
   return (
     <div className="grid">
@@ -120,7 +122,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
         </CalloutBanner>
         {savedTransfers > 0 && (
           <div className="split-preview num">
-            Debt simplifier collapsed {rawEdges.size} pairwise IOUs into{" "}
+            Debt simplifier collapsed {rawEdgesCount} pairwise IOUs into{" "}
             {flat.transfers.length} transfer{flat.transfers.length === 1 ? "" : "s"}{" "}
             ({savedTransfers} fewer payment{savedTransfers === 1 ? "" : "s"} needed).
           </div>
@@ -135,17 +137,17 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
               return (
                 <m3e-list-item key={t.payer + t.receiver}>
                   <Avatar slot="leading" name={name(t.payer)} />
-                  <b>
-                    {name(t.payer)} owes {name(t.receiver)}
-                  </b>
+                  <b className="item-title">{name(t.payer)}</b>
                   <span slot="supporting-text">
                     {waiting ? (
-                      <span className="actions">
+                      <span className="inline-status">
                         <Icon name="schedule" />
-                        Awaiting {name(t.receiver)}’s review
+                        <span>to {name(t.receiver)} · Pending</span>
                       </span>
                     ) : t.payer === user.id ? (
-                      <div className="choices seg-actions">
+                      <>
+                        <small>to {name(t.receiver)}</small>
+                        <div className="choices seg-actions">
                         <Button
                           disabled={busy}
                           icon="qr_code_2"
@@ -161,9 +163,12 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                         >
                           Record payment
                         </Button>
-                      </div>
+                        </div>
+                      </>
                     ) : t.receiver === user.id ? (
-                      <div className="choices seg-actions">
+                      <>
+                        <small>to you</small>
+                        <div className="choices seg-actions">
                         <m3e-button
                           variant="outlined"
                           href={whatsappUrl(
@@ -175,9 +180,10 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                           <Icon slot="icon" name="notifications_active" />
                           Remind on WhatsApp
                         </m3e-button>
-                      </div>
+                        </div>
+                      </>
                     ) : (
-                      "Suggested transfer"
+                      "to " + name(t.receiver)
                     )}
                   </span>
                   <b slot="trailing" className="num">

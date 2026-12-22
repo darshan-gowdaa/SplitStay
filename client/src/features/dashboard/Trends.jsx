@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -38,7 +38,10 @@ function shortMonth(ym) {
 }
 
 export function Trends({ report, flat, hidden }) {
-  const months = Object.keys(report?.months || {}).sort().reverse();
+  const months = useMemo(
+    () => Object.keys(report?.months || {}).sort().reverse(),
+    [report],
+  );
   const [chosen, setChosen] = useState("");
   const [view, setView] = useState("categories");
   const month = months.includes(chosen) ? chosen : months[0];
@@ -48,36 +51,44 @@ export function Trends({ report, flat, hidden }) {
     idx >= 0 && months[idx + 1] ? report.months[months[idx + 1]] : null;
   const delta = prevTotal !== null ? total - prevTotal : null;
 
-  const categoryData = (report?.categories?.[month] || []).map(
-    ([name, value], i) => ({
-      name,
-      value,
-      pct: total > 0 ? Math.round((100 * value) / total) : 0,
-      color: CHART_COLORS[i % CHART_COLORS.length],
-    }),
+  const categoryData = useMemo(
+    () =>
+      (report?.categories?.[month] || []).map(([name, value], i) => ({
+        name,
+        value,
+        pct: total > 0 ? Math.round((100 * value) / total) : 0,
+        color: CHART_COLORS[i % CHART_COLORS.length],
+      })),
+    [report, month, total],
   );
 
-  const monthlyData = [...months]
-    .reverse()
-    .slice(-6)
-    .map((m) => ({
-      label: shortMonth(m),
-      month: monthLabel(m),
-      total: report.months[m] || 0,
-    }));
+  const monthlyData = useMemo(
+    () =>
+      [...months]
+        .reverse()
+        .slice(-6)
+        .map((m) => ({
+          label: shortMonth(m),
+          month: monthLabel(m),
+          total: report.months[m] || 0,
+        })),
+    [months, report],
+  );
 
-  const memberTotals = new Map();
-  for (const m of flat?.members || []) memberTotals.set(m.uid, 0);
-  for (const e of flat?.expenses || []) {
-    memberTotals.set(e.payer, (memberTotals.get(e.payer) || 0) + (e.total || 0));
-  }
-  const memberData = [...memberTotals.entries()]
-    .map(([uid, value], i) => ({
-      name: flat?.members?.find((m) => m.uid === uid)?.name || "Former",
-      value,
-      color: CHART_COLORS[i % CHART_COLORS.length],
-    }))
-    .sort((a, b) => b.value - a.value);
+  const memberData = useMemo(() => {
+    const memberTotals = new Map();
+    for (const m of flat?.members || []) memberTotals.set(m.uid, 0);
+    for (const e of flat?.expenses || []) {
+      memberTotals.set(e.payer, (memberTotals.get(e.payer) || 0) + (e.total || 0));
+    }
+    return [...memberTotals.entries()]
+      .map(([uid, value], i) => ({
+        name: flat?.members?.find((m) => m.uid === uid)?.name || "Former",
+        value,
+        color: CHART_COLORS[i % CHART_COLORS.length],
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [flat]);
 
   return (
     <Card>

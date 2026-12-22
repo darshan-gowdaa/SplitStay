@@ -9,6 +9,16 @@ import { SettlementProof } from "../settlements/proof-model.js";
 import { ledger } from "../../../../shared/ledger.js";
 import { check } from "../../middleware/errors.js";
 import { z } from "zod";
+function appendActivity(flat, user, event) {
+  flat.activity.unshift(
+    user.name +
+      " " +
+      event +
+      " · " +
+      new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
+  );
+  if (flat.activity.length > 500) flat.activity = flat.activity.slice(0, 500);
+}
 export async function change(flat, user, method, kind, id, input) {
   if (id)
     z.string()
@@ -73,27 +83,29 @@ export async function change(flat, user, method, kind, id, input) {
         "Household record limit reached",
       );
     }
-    flat.activity.unshift(
-      user.name +
-        " " +
-        event +
-        " · " +
-        new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
-    );
-    if (flat.activity.length > 500) flat.activity = flat.activity.slice(0, 500);
+    appendActivity(flat, user, event);
     await flat.save();
     if (proofDoc && createdPaymentId) {
-      await SettlementProof.findOneAndUpdate(
-        { householdId: flat._id.toString(), paymentId: createdPaymentId },
-        {
-          householdId: flat._id.toString(),
-          paymentId: createdPaymentId,
-          uploadedBy: user.id,
-          ...proofDoc,
-          createdAt: new Date(),
-        },
-        { upsert: true, new: true },
-      );
+      try {
+        await SettlementProof.findOneAndUpdate(
+          { householdId: flat._id.toString(), paymentId: createdPaymentId },
+          {
+            householdId: flat._id.toString(),
+            paymentId: createdPaymentId,
+            uploadedBy: user.id,
+            ...proofDoc,
+            createdAt: new Date(),
+          },
+          { upsert: true, new: true },
+        );
+      } catch (err) {
+        const saved = flat.payments.id(createdPaymentId);
+        if (saved) {
+          saved.hasProof = false;
+          await flat.save();
+        }
+        throw err;
+      }
     }
     if (method === "DELETE" && id) {
       await SettlementProof.deleteOne({
@@ -164,14 +176,7 @@ export async function change(flat, user, method, kind, id, input) {
       "Household record limit reached",
     );
   }
-  flat.activity.unshift(
-    user.name +
-      " " +
-      event +
-      " · " +
-      new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
-  );
-  if (flat.activity.length > 500) flat.activity = flat.activity.slice(0, 500);
+  appendActivity(flat, user, event);
   await flat.save();
   return { ok: true };
 }

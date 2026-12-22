@@ -13,9 +13,12 @@ export const GET = endpoint(async ({ flat, params }) => {
     paymentId,
   }).lean();
   check(doc, "No payment screenshot attached", 404);
-  const bytes = doc.data?.buffer
-    ? Buffer.from(doc.data.buffer)
-    : Buffer.from(doc.data);
+  const raw = doc.data;
+  const bytes = Buffer.isBuffer(raw)
+    ? raw
+    : typeof raw?.value === "function"
+      ? raw.value(true)
+      : Buffer.from(raw.buffer, raw.byteOffset || 0, raw.byteLength ?? raw.length);
   return new Response(bytes, {
     headers: {
       "Content-Type": doc.mimeType,

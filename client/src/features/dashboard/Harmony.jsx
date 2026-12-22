@@ -1,5 +1,4 @@
-import { useRef } from "react";
-import confetti from "canvas-confetti";
+import { useMemo, useRef } from "react";
 import {
   Button,
   Card,
@@ -94,12 +93,13 @@ export function computeHarmony(flat, nowDate = today()) {
 
 export function Harmony({ flat, calm = false }) {
   const firedRef = useRef(false);
-  const info = computeHarmony(flat);
+  const info = useMemo(() => computeHarmony(flat), [flat]);
 
-  function celebrate() {
+  async function celebrate() {
     if (calm || typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    confetti({
+    const mod = await import("canvas-confetti");
+    (mod.default || mod)({
       particleCount: 48,
       spread: 62,
       origin: { y: 0.65 },
