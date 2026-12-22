@@ -11,7 +11,7 @@ export function nextMonth(date, day) {
   end.setUTCDate(Math.min(day, end.getUTCDate()));
   return end.toISOString().slice(0, 10);
 }
-export function extra(flat, user, kind, id, input, admin) {
+export function extra(flat, user, kind, id, input, admin, method = "PATCH") {
   if (kind === "shopping") {
     if (!id) {
       const { title } = z.strictObject({ title: text }).parse(input);
@@ -20,6 +20,11 @@ export function extra(flat, user, kind, id, input, admin) {
       return "listed " + title;
     }
     const item = flat.shopping.id(id);
+    if (method === "DELETE") {
+      check(item, "Item unavailable", 404);
+      item.deleteOne();
+      return "removed " + item.title + " from shopping list";
+    }
     check(item, "Already purchased", 409);
     const { total } = z.strictObject({ total: money }).parse(input);
     const ids = flat.members.map((m) => m.uid);
@@ -74,7 +79,7 @@ export function extra(flat, user, kind, id, input, admin) {
     409,
   );
   const { title, category, payer, total, mode, ids, weights } = bill;
-  expense(flat, user, "POST", {
+  expense(flat, { id: bill.creator || user.id }, "POST", {
     title,
     category,
     payer,

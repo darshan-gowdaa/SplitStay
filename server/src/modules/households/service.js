@@ -22,7 +22,7 @@ export async function open(user, input, join) {
   let flat;
   if (join) {
     const { code } = z
-      .strictObject({ code: z.string().trim().length(12) })
+      .strictObject({ code: z.string().trim().regex(/^[A-Za-z0-9_-]{12}$/) })
       .parse(input);
     flat = await Flat.findOne({
       invite: digest(code),
@@ -62,5 +62,12 @@ export async function invite(flat, user) {
   flat.invite = digest(code);
   flat.expires = new Date(Date.now() + 86400000);
   await flat.save();
-  return { code };
+  return { code, expires: flat.expires.toISOString() };
+}
+export async function revokeInvite(flat, user) {
+  check(admin(flat, user.id), "Admin only", 403);
+  flat.invite = undefined;
+  flat.expires = undefined;
+  await flat.save();
+  return { ok: true };
 }

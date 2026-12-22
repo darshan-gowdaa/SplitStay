@@ -7,6 +7,8 @@ import { limit } from "./middleware/limit.js";
 export function createApp(origin, handle, dev) {
   const app = express();
   app.disable("x-powered-by");
+  if (process.env.TRUST_PROXY === "1" || process.env.TRUST_PROXY === "true")
+    app.set("trust proxy", 1);
   const secure = origin.startsWith("https:");
   app.use((req, res, next) => {
     res.locals.nonce = randomBytes(18).toString("base64");
@@ -48,6 +50,11 @@ export function createApp(origin, handle, dev) {
     limit(),
   );
   app.post(["/api/households/join", "/api/households/:id/invites"], limit());
+  const writeLimit = limit(120, 60000);
+  app.all("/api/households{/*rest}", (req, res, next) =>
+    ["GET", "HEAD"].includes(req.method) ? next() : writeLimit(req, res, next),
+  );
+  app.get("/api/households/:id/expenses.csv", limit(30, 600000));
   app.use((req, res) => handle(req, res));
   return app;
 }

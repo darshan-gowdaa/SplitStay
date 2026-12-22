@@ -15,13 +15,19 @@ export async function change(flat, user, method, kind, id, input) {
   const owner = admin(flat, user.id);
   let event;
   if (["shopping", "discussion", "monthly"].includes(kind))
-    event = extra(flat, user, kind, id, input, owner);
-  if (kind === "chores") event = chore(flat, user, input, id, owner);
+    event = extra(flat, user, kind, id, input, owner, method);
+  if (kind === "chores") event = chore(flat, user, input, id, owner, method);
   if (kind === "expenses")
     event = expense(flat, user, method, input, id, owner);
-  if (kind === "payments") event = settle(flat, user, input, id);
+  if (kind === "payments") event = settle(flat, user, input, id, method);
   if (kind === "members") {
-    check(owner && id !== user.id, "Admin only", 403);
+    check(owner, "Admin only", 403);
+    check(id !== user.id, "You cannot remove yourself", 400);
+    check(
+      flat.members.some((m) => m.uid === id),
+      "Member unavailable",
+      404,
+    );
     check(
       ledger(flat).balances[id] === 0 &&
         !flat.payments.some(
@@ -35,13 +41,26 @@ export async function change(flat, user, method, kind, id, input) {
     );
     flat.members = flat.members.filter((m) => m.uid !== id);
     flat.invite = undefined;
+    flat.expires = undefined;
+    for (const bill of flat.expenses) {
+      if (bill.next && (bill.payer === id || bill.ids.includes(id)))
+        bill.next = undefined;
+    }
     event = "removed member";
   }
   check(event, "Unknown action");
-  check(
-    flat.expenses.length + flat.payments.length + flat.chores.length <= 2000,
-    "Household record limit reached",
-  );
+  const createsRecord =
+    (kind === "expenses" && method === "POST") ||
+    (kind === "payments" && method === "POST") ||
+    (kind === "chores" && method === "POST") ||
+    (kind === "shopping" && method === "PATCH") ||
+    (kind === "monthly" && input?.action === "generate");
+  if (createsRecord) {
+    check(
+      flat.expenses.length + flat.payments.length + flat.chores.length < 2000,
+      "Household record limit reached",
+    );
+  }
   flat.activity.unshift(
     user.name +
       " " +
@@ -49,6 +68,7 @@ export async function change(flat, user, method, kind, id, input) {
       " · " +
       new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
   );
+  if (flat.activity.length > 500) flat.activity = flat.activity.slice(0, 500);
   await flat.save();
   return { ok: true };
 }
@@ -60,6 +80,11 @@ export function summary(flat, query) {
   const slice = (items) => items.slice(page * 20, page * 20 + 20);
   return {
     report: report(flat),
+    hasInvite: Boolean(flat.invite && flat.expires && flat.expires > new Date()),
+    inviteExpires:
+      flat.invite && flat.expires && flat.expires > new Date()
+        ? flat.expires.toISOString()
+        : null,
     pendingPairs: payments
       .filter((p) => p.status === "pending")
       .map((p) => p.payer + "/" + p.receiver),

@@ -1,23 +1,48 @@
 import { z } from "zod";
 import { check } from "../../middleware/errors.js";
 import { ledger } from "../../../../shared/ledger.js";
-export function settle(flat, user, input, id) {
+import { money } from "../expenses/service.js";
+export function settle(flat, user, input, id, method = "POST") {
   if (id) {
     const payment = flat.payments.id(id);
+    if (method === "DELETE") {
+      check(
+        payment?.payer === user.id && payment.status === "pending",
+        "Only the payer can cancel a pending payment",
+        403,
+      );
+      payment.deleteOne();
+      return "cancelled pending payment";
+    }
     check(
       payment?.receiver === user.id && payment.status === "pending",
       "Only the receiver can decide a pending payment",
       403,
     );
-    payment.status = z
+    const { status } = z
       .strictObject({ status: z.enum(["confirmed", "rejected"]) })
-      .parse(input).status;
+      .parse(input);
+    if (status === "confirmed") {
+      const due = ledger(flat).transfers.some(
+        (t) =>
+          t.payer === payment.payer &&
+          t.receiver === payment.receiver &&
+          t.total >= payment.total,
+      );
+      check(
+        due,
+        "Balances changed. Reject this pending payment and record the updated amount.",
+        409,
+      );
+    }
+    payment.status = status;
     return payment.status + " payment";
   }
   const { receiver, total } = z
-    .strictObject({ receiver: z.string(), total: z.int().positive() })
+    .strictObject({ receiver: z.string(), total: money })
     .parse(input);
   const payer = user.id;
+  check(payer !== receiver, "Choose another flatmate");
   check(
     ledger(flat).transfers.some(
       (t) => t.payer === payer && t.receiver === receiver && t.total >= total,
@@ -31,6 +56,12 @@ export function settle(flat, user, input, id) {
     ),
     "Already awaiting confirmation",
   );
-  flat.payments.unshift({ payer, receiver, total, status: "pending" });
+  flat.payments.unshift({
+    payer,
+    receiver,
+    total,
+    status: "pending",
+    at: new Date().toISOString(),
+  });
   return "recorded payment";
 }

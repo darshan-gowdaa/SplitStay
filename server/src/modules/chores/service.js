@@ -13,9 +13,18 @@ export function complete(task, members) {
   date.setUTCDate(date.getUTCDate() + task.days);
   task.due = date.toISOString().slice(0, 10);
 }
-export function chore(flat, user, input, id, owner) {
+export function chore(flat, user, input, id, owner, method = "PATCH") {
   if (id) {
     const task = flat.chores.id(id);
+    if (method === "DELETE") {
+      check(
+        task && (owner || task.uid === user.id),
+        "Assigned member or admin only",
+        403,
+      );
+      task.deleteOne();
+      return "deleted chore " + task.title;
+    }
     check(
       task && !task.done && (owner || task.uid === user.id),
       "Assigned member or admin only",
@@ -29,7 +38,13 @@ export function chore(flat, user, input, id, owner) {
       title: z.string().trim().min(1).max(80),
       due: z.iso.date(),
       uid: z.string(),
-      days: z.union([z.literal(0), z.literal(1), z.literal(7)]),
+      days: z.union([
+        z.literal(0),
+        z.literal(1),
+        z.literal(7),
+        z.literal(14),
+        z.literal(30),
+      ]),
     })
     .parse(input);
   check(

@@ -9,7 +9,7 @@ export const Flat =
         members: [
           { uid: { type: String, index: true }, name: String, role: String },
         ],
-        invite: { type: String, index: true },
+        invite: { type: String, index: true, sparse: true },
         expires: Date,
         activity: [String],
         chores: [
@@ -41,7 +41,13 @@ export const Flat =
           },
         ],
         payments: [
-          { payer: String, receiver: String, total: Number, status: String },
+          {
+            payer: String,
+            receiver: String,
+            total: Number,
+            status: String,
+            at: String,
+          },
         ],
       },
       { optimisticConcurrency: true },

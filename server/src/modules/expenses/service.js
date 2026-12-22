@@ -14,7 +14,7 @@ const schema = z.strictObject({
   ids: z.array(label).min(1).max(30),
 });
 export function expense(flat, user, action, input, id, isAdmin) {
-  const old = flat.expenses.id(id);
+  const old = id ? flat.expenses.id(id) : null;
   if (id) {
     check(
       old && (old.creator === user.id || isAdmin),
@@ -39,13 +39,15 @@ export function expense(flat, user, action, input, id, isAdmin) {
       [...ids, payer].every((uid) => flat.members.some((m) => m.uid === uid)),
     "Choose current members",
   );
+  const normalizedWeights = mode === "equal" ? ids.map(() => 1) : weights;
+  data.weights = normalizedWeights;
   try {
     data.parts = split(
       total,
       mode,
       ids.map((uid, i) => ({
         id: uid,
-        weight: mode === "equal" ? 1 : weights[i],
+        weight: normalizedWeights[i],
       })),
     );
   } catch {

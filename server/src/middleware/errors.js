@@ -7,10 +7,13 @@ export function errors(err) {
     error = "Server error";
   if (err instanceof ZodError) {
     status = 400;
-    error = err.issues[0].path.join(".") + " " + err.issues[0].message;
+    const path = err.issues[0].path.join(".");
+    error = path ? path + " " + err.issues[0].message : err.issues[0].message;
   } else if (err.code === 11000) {
     status = 409;
-    error = "Email already registered";
+    error = err.keyPattern?.email
+      ? "Email already registered"
+      : "Record already exists";
   } else if (err.name === "VersionError") {
     status = 409;
     error = "Flat changed. Refresh and try again.";
