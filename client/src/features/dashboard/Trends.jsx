@@ -12,9 +12,9 @@ import {
 } from "recharts";
 import {
   Card,
-  Field,
   Empty,
   Icon,
+  M3eSelect,
 } from "../../design-system/components/Button.jsx";
 import { rupees, monthLabel } from "../../lib/format.js";
 
@@ -109,16 +109,12 @@ export function Trends({ report, flat, hidden }) {
 
           {view === "categories" && (
             <>
-              <Field>
-                Month
-                <select value={month} onChange={(e) => setChosen(e.target.value)}>
-                  {months.map((m) => (
-                    <option key={m} value={m}>
-                      {monthLabel(m)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <M3eSelect
+                label="Month"
+                value={month}
+                options={months.map((m) => ({ value: m, label: monthLabel(m) }))}
+                onChange={setChosen}
+              />
               <div>
                 <strong className="total num">{rupees(total)}</strong>
                 {delta !== null && (

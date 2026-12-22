@@ -81,6 +81,7 @@ function Screen({ theme }) {
     queryKey: [user?.id, url],
     queryFn: () => api(url),
     enabled: Boolean(user && id),
+    placeholderData: (prev) => prev,
     refetchInterval: 15000,
   });
   const flat = flatQuery.error ? null : flatQuery.data;
@@ -116,7 +117,11 @@ function Screen({ theme }) {
         if (soundKind) feedback(soundKind);
         setToast({ key: Date.now(), icon, text });
       }
-      await client.invalidateQueries();
+      if (reqPath.startsWith("households/" + id + "/")) {
+        await client.invalidateQueries({ queryKey: [user?.id] });
+      } else {
+        await client.invalidateQueries();
+      }
       if (result?.id) navigate("/households/" + result.id);
       else if (reqPath.startsWith("auth/")) navigate("/households");
       done?.();
@@ -156,11 +161,13 @@ function Screen({ theme }) {
               <Icon name="expand_more" />
             </Link>
           )}
-          <Action
-            label="Appearance settings"
-            icon="settings"
-            onClick={theme.open}
-          />
+          {!(user && id) && (
+            <Action
+              label="Appearance settings"
+              icon="settings"
+              onClick={theme.open}
+            />
+          )}
           {user && (
             <>
               <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />

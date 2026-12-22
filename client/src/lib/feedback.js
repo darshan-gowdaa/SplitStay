@@ -74,6 +74,8 @@ export function notice({ path, data = {}, method }) {
       return ["link_off", "Invite code revoked", null];
     return ["person_add", "New invite ready · valid 24 hours", null];
   }
+  if (kind === "members" && method === "PATCH")
+    return ["check_circle", "UPI ID updated", "save"];
   if (method === "DELETE")
     return [
       "delete",

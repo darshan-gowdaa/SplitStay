@@ -21,32 +21,52 @@ export async function change(flat, user, method, kind, id, input) {
     event = expense(flat, user, method, input, id, owner);
   if (kind === "payments") event = settle(flat, user, input, id, method);
   if (kind === "members") {
-    check(owner, "Admin only", 403);
-    check(id !== user.id, "You cannot remove yourself", 400);
-    check(
-      flat.members.some((m) => m.uid === id),
-      "Member unavailable",
-      404,
-    );
-    check(
-      ledger(flat).balances[id] === 0 &&
-        !flat.payments.some(
-          (p) => p.status === "pending" && [p.receiver, p.payer].includes(id),
-        ),
-      "Clear outstanding payments first",
-    );
-    check(
-      !flat.chores.some((c) => !c.done && c.uid === id),
-      "Complete assigned chores first",
-    );
-    flat.members = flat.members.filter((m) => m.uid !== id);
-    flat.invite = undefined;
-    flat.expires = undefined;
-    for (const bill of flat.expenses) {
-      if (bill.next && (bill.payer === id || bill.ids.includes(id)))
-        bill.next = undefined;
+    if (method === "PATCH") {
+      check(id === user.id, "You can only update your own UPI ID", 403);
+      const { upiId } = z
+        .strictObject({
+          upiId: z
+            .string()
+            .trim()
+            .max(120)
+            .refine(
+              (v) => v === "" || /^[a-zA-Z0-9._-]{2,80}@[a-zA-Z]{2,32}$/.test(v),
+              "Enter a valid UPI ID (e.g. name@bank)",
+            ),
+        })
+        .parse(input);
+      const target = flat.members.find((m) => m.uid === user.id);
+      check(target, "Member unavailable", 404);
+      target.upiId = upiId || undefined;
+      event = upiId ? "updated UPI ID" : "removed UPI ID";
+    } else {
+      check(owner, "Admin only", 403);
+      check(id !== user.id, "You cannot remove yourself", 400);
+      check(
+        flat.members.some((m) => m.uid === id),
+        "Member unavailable",
+        404,
+      );
+      check(
+        ledger(flat).balances[id] === 0 &&
+          !flat.payments.some(
+            (p) => p.status === "pending" && [p.receiver, p.payer].includes(id),
+          ),
+        "Clear outstanding payments first",
+      );
+      check(
+        !flat.chores.some((c) => !c.done && c.uid === id),
+        "Complete assigned chores first",
+      );
+      flat.members = flat.members.filter((m) => m.uid !== id);
+      flat.invite = undefined;
+      flat.expires = undefined;
+      for (const bill of flat.expenses) {
+        if (bill.next && (bill.payer === id || bill.ids.includes(id)))
+          bill.next = undefined;
+      }
+      event = "removed member";
     }
-    event = "removed member";
   }
   check(event, "Unknown action");
   const createsRecord =

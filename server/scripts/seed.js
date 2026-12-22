@@ -101,6 +101,7 @@ export async function seed(key) {
       uid: user.id,
       name,
       role: people.length ? "member" : "admin",
+      upiId: name.toLowerCase() + "@demo.upi",
       email,
       password,
     });
@@ -140,6 +141,7 @@ export async function ensureLiveDemo() {
     uid: u.id,
     name: u.name,
     role: i === 0 ? "admin" : "member",
+    upiId: u.name.toLowerCase() + "@demo.upi",
   }));
   let flat = existingFlat;
   if (!flat) {

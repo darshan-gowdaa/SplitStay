@@ -8,7 +8,12 @@ export const Flat =
         name: String,
         demo: Boolean,
         members: [
-          { uid: { type: String, index: true }, name: String, role: String },
+          {
+            uid: { type: String, index: true },
+            name: String,
+            role: String,
+            upiId: String,
+          },
         ],
         invite: { type: String, index: true, sparse: true },
         expires: Date,

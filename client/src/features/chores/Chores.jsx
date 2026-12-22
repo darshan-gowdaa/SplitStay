@@ -7,6 +7,7 @@ import {
   Card,
   Empty,
   ConfirmDialog,
+  M3eSelect,
   StatusBadge,
 } from "../../design-system/components/Button.jsx";
 import { friendlyDate, today } from "../../lib/format.js";
@@ -22,6 +23,8 @@ const ROTATION_LABELS = {
 export function Chores({ flat, user, admin, name, save, busy }) {
   const [filter, setFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [assignee, setAssignee] = useState(user.id);
+  const [rotation, setRotation] = useState("7");
   const doneCount = flat.chores.filter((c) => c.done).length;
   const now = today();
   const activeChores = flat.chores.filter((c) => !c.done);
@@ -160,8 +163,16 @@ export function Chores({ flat, user, admin, name, save, busy }) {
             e.preventDefault();
             const form = e.currentTarget;
             const data = Object.fromEntries(new FormData(form));
-            save("chores", { ...data, days: Number(data.days) }, null, () =>
-              form.reset(),
+            save(
+              "chores",
+              {
+                title: data.title,
+                due: data.due,
+                uid: assignee,
+                days: Number(rotation),
+              },
+              null,
+              () => form.reset(),
             );
           }}
         >
@@ -169,30 +180,30 @@ export function Chores({ flat, user, admin, name, save, busy }) {
             Chore name
             <input name="title" required maxLength="80" placeholder="e.g. Clean kitchen" />
           </Field>
-          <Field>
-            Assign to
-            <select name="uid" defaultValue={user.id}>
-              {flat.members.map((m) => (
-                <option value={m.uid} key={m.uid}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <M3eSelect
+            label="Assign to"
+            name="uid"
+            value={assignee}
+            options={flat.members.map((m) => ({ value: m.uid, label: m.name }))}
+            onChange={setAssignee}
+          />
           <Field>
             Due date
             <input type="date" required name="due" defaultValue={today()} />
           </Field>
-          <Field>
-            Rotation
-            <select name="days" defaultValue="7">
-              <option value="0">Once</option>
-              <option value="1">Daily</option>
-              <option value="7">Weekly</option>
-              <option value="14">Fortnightly</option>
-              <option value="30">Monthly</option>
-            </select>
-          </Field>
+          <M3eSelect
+            label="Rotation"
+            name="days"
+            value={rotation}
+            options={[
+              { value: "0", label: "Once" },
+              { value: "1", label: "Daily" },
+              { value: "7", label: "Weekly" },
+              { value: "14", label: "Fortnightly" },
+              { value: "30", label: "Monthly" },
+            ]}
+            onChange={setRotation}
+          />
           <Button icon="add" disabled={busy}>
             Assign chore
           </Button>

@@ -9,6 +9,7 @@
     "blobatar": "^2.7.0",
     "canvas-confetti": "^1.9.4",
     "motion": "^15.0.3",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3"

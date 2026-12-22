@@ -460,7 +460,8 @@ nav m3e-nav-rail {
 }
 nav m3e-nav-bar {
   width: 100%;
-  --m3e-nav-bar-vertical-item-width: 18vw;
+  --m3e-nav-bar-vertical-item-width: 16vw;
+  min-height: 80px;
 }
 m3e-form-field,
 input,
@@ -1175,4 +1176,85 @@ m3e-divider {
 .harmony-stats b {
   display: block;
   font-size: 1.05em;
+}
+
+/* M3E nav & dropdown strict zero-CLS reservations */
+nav m3e-nav-bar {
+  min-height: 80px;
+}
+nav m3e-nav-rail {
+  min-width: 96px;
+}
+m3e-dropdown,
+m3e-slider {
+  display: block;
+  width: 100%;
+}
+
+/* Full-page Settings inside Navbar */
+.settings-page,
+.settings-stack {
+  display: grid;
+  gap: var(--space);
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space);
+  align-items: start;
+}
+
+/* Pay via UPI QR Sheet */
+.upi-sheet {
+  display: grid;
+  gap: 14px;
+  min-width: min(360px, 76vw);
+}
+.upi-qr-box {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #141c2b;
+  border: 1px solid var(--rule);
+}
+.upi-qr-box img,
+.upi-qr-placeholder {
+  width: 220px;
+  height: 220px;
+  display: block;
+  border-radius: 12px;
+}
+.upi-qr-placeholder {
+  background: #eef3fc;
+}
+.upi-qr-box small {
+  color: #444f63;
+}
+.upi-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.upi-app-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--pill);
+  border: 1px solid var(--rule);
+  background: var(--base);
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 0.88em;
+  font-weight: 600;
+  --m3e-icon-size: 16px;
+}
+.upi-app-link:hover {
+  background: var(--wash);
+  color: var(--onwash);
+  border-color: var(--brand);
 }

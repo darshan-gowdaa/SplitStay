@@ -10,10 +10,12 @@ import {
   StatusBadge,
   ConfirmDialog,
 } from "../../design-system/components/Button.jsx";
+import { UpiSheet } from "./UpiSheet.jsx";
 import { copyText, paise, rupees } from "../../lib/format.js";
 
 export function Payments({ flat, user, name, save, busy, amount }) {
   const [review, setReview] = useState(null);
+  const [upiTransfer, setUpiTransfer] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
   const [amountError, setAmountError] = useState("");
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -63,6 +65,10 @@ export function Payments({ flat, user, name, save, busy, amount }) {
     setReview(null);
   }
 
+  const upiReceiver = upiTransfer
+    ? flat.members.find((m) => m.uid === upiTransfer.receiver)
+    : null;
+
   return (
     <div className="grid">
       <Card>
@@ -77,8 +83,8 @@ export function Payments({ flat, user, name, save, busy, amount }) {
           </Button>
         </div>
         <CalloutBanner variant="secondary" icon="info">
-          SplitStay records payments made outside the app. Record it once, then
-          wait for the receiver to confirm.
+          SplitStay records payments made outside the app. Pay via UPI or cash,
+          then wait for the receiver to confirm.
         </CalloutBanner>
         {!flat.transfers.length && <Empty>All settled</Empty>}
         {flat.transfers.map((t) => {
@@ -102,13 +108,23 @@ export function Payments({ flat, user, name, save, busy, amount }) {
                 </small>
               ) : (
                 t.payer === user.id && (
-                  <Button
-                    disabled={busy}
-                    icon="payments"
-                    onClick={() => openRecord(t)}
-                  >
-                    Record payment
-                  </Button>
+                  <div className="choices">
+                    <Button
+                      disabled={busy}
+                      icon="qr_code_2"
+                      onClick={() => setUpiTransfer(t)}
+                    >
+                      Pay via UPI
+                    </Button>
+                    <Button
+                      variant="tonal"
+                      disabled={busy}
+                      icon="payments"
+                      onClick={() => openRecord(t)}
+                    >
+                      Record payment
+                    </Button>
+                  </div>
                 )
               )}
             </div>
@@ -191,6 +207,22 @@ export function Payments({ flat, user, name, save, busy, amount }) {
           );
         })}
       </Card>
+      <UpiSheet
+        key={
+          upiTransfer
+            ? upiTransfer.payer + "/" + upiTransfer.receiver + "/" + upiTransfer.total
+            : "closed"
+        }
+        open={Boolean(upiTransfer)}
+        transfer={upiTransfer}
+        receiver={upiReceiver}
+        flatName={flat.name}
+        busy={busy}
+        onClose={() => setUpiTransfer(null)}
+        onMarkPaid={(receiver, total) =>
+          save("payments", { receiver, total })
+        }
+      />
       {review && (
         <m3e-dialog
           open

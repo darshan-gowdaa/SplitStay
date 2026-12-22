@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Trends } from "../features/dashboard/Trends.jsx";
 import { Harmony } from "../features/dashboard/Harmony.jsx";
 import { Statement } from "../features/dashboard/Statement.jsx";
+import { SettingsPanel } from "./Appearance.jsx";
 import { motion } from "motion/react";
 import { HouseArt } from "./HouseArt.jsx";
 import {
   Button,
   Action,
   Card,
+  Field,
   Icon,
   Avatar,
   Empty,
@@ -33,6 +35,7 @@ const sections = {
   Settle: "/settlements",
   Chores: "/chores",
   Flat: "/members",
+  Settings: "/settings",
 };
 export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const router = useRouter();
@@ -41,6 +44,8 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const [removeTarget, setRemoveTarget] = useState(null);
   const [copied, setCopied] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
+  const [upiDraft, setUpiDraft] = useState("");
+  const [upiEditing, setUpiEditing] = useState(false);
   const gPending = useRef(false);
   const tab =
     Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
@@ -145,6 +150,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
     Settle: "handshake",
     Chores: "task_alt",
     Flat: "group",
+    Settings: "tune",
   };
   function items() {
     return Object.entries(tabs).map(([title, icon]) => {
@@ -212,6 +218,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     Chores: "Chores",
                     Settle: "Settle up",
                     Flat: "Your flat",
+                    Settings: "Settings",
                   }[tab] || flat.name}
             </h1>
           </div>
@@ -405,6 +412,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           />
         )}
         {tab === "Settle" && <Payments {...props} />}
+        {tab === "Settings" && <SettingsPanel theme={theme} fullPage />}
         {tab === "Flat" && (
           <>
             <Statement
@@ -414,6 +422,57 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
               hidden={hidden}
               amount={amount}
             />
+            <Card>
+              <div className="line">
+                <div>
+                  <h2>My UPI ID</h2>
+                  <small>
+                    Shown when flatmates tap Pay via UPI so they get your QR code
+                    & app links.
+                  </small>
+                </div>
+                <Icon name="qr_code_2" />
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save(
+                    "members",
+                    { upiId: upiDraft.trim() },
+                    user.id,
+                    () => setUpiEditing(false),
+                    "PATCH",
+                  );
+                }}
+              >
+                <div className="inline-form">
+                  <Field>
+                    UPI ID (optional)
+                    <input
+                      name="upiId"
+                      placeholder="name@okhdfcbank"
+                      maxLength="120"
+                      value={
+                        upiEditing ? upiDraft : currentMember?.upiId || ""
+                      }
+                      onFocus={() => {
+                        if (!upiEditing) {
+                          setUpiDraft(currentMember?.upiId || "");
+                          setUpiEditing(true);
+                        }
+                      }}
+                      onChange={(e) => {
+                        setUpiEditing(true);
+                        setUpiDraft(e.target.value);
+                      }}
+                    />
+                  </Field>
+                  <Button icon="save" disabled={busy}>
+                    Save UPI
+                  </Button>
+                </div>
+              </form>
+            </Card>
             <Card>
               <div className="line">
                 <h2>Members ({members.length})</h2>
@@ -448,6 +507,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                       </div>
                       <small className="num">
                         {balanceLabel(mBal, amount)}
+                        {m.upiId ? " · " + m.upiId : ""}
                       </small>
                     </div>
                     {admin && m.uid !== user.id && (
@@ -508,7 +568,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             </Card>
           </>
         )}
-        {tab !== "Flat" && (page > 0 || flat.more) && (
+        {!["Flat", "Settings"].includes(tab) && (page > 0 || flat.more) && (
           <div className="pager">
             {page > 0 && (
               <Button variant="outlined" onClick={() => go({ tab, page: page - 1 })}>

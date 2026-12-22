@@ -18,8 +18,13 @@ import "@m3e/web/skeleton";
 import "@m3e/web/callout";
 import "@m3e/web/fab";
 import "@m3e/web/divider";
+import "@m3e/web/dropdown";
+import "@m3e/web/option";
+import "@m3e/web/slider";
+import "@m3e/web/tabs";
+import "@m3e/web/segmented-button";
 import { Blobatar } from "@blobatar/react";
-import { cloneElement, useId } from "react";
+import { cloneElement, useId, useRef } from "react";
 export function Icon({ name, slot }) {
   return (
     <m3e-icon variant="rounded" slot={slot} name={name} aria-hidden="true" />
@@ -213,5 +218,70 @@ export function ConfirmDialog({
         </Button>
       </div>
     </m3e-dialog>
+  );
+}
+/**
+ * Real M3E dropdown wrapper (<m3e-dropdown> + <m3e-option>) replacing native <select>.
+ */
+export function M3eSelect({ label, value, options, onChange, name, disabled = false }) {
+  const ref = useRef(null);
+  function handleChange(e) {
+    const next = e.target?.value ?? ref.current?.value;
+    if (next !== undefined && next !== null) onChange?.(String(next));
+  }
+  return (
+    <m3e-dropdown
+      ref={ref}
+      variant="outlined"
+      float-label="always"
+      label={label}
+      name={name}
+      value={String(value ?? "")}
+      disabled={disabled}
+      onChange={handleChange}
+      onInput={handleChange}
+    >
+      {options.map((opt) => {
+        const val = typeof opt === "string" ? opt : String(opt.value);
+        const text = typeof opt === "string" ? opt : opt.label;
+        return (
+          <m3e-option key={val} value={val} selected={String(value ?? "") === val}>
+            {text}
+          </m3e-option>
+        );
+      })}
+    </m3e-dropdown>
+  );
+}
+/**
+ * Real M3E slider wrapper (<m3e-slider discrete labelled> + <m3e-slider-thumb>).
+ */
+export function M3eSlider({ label, value, min, max, step = 1, unit = "", onChange }) {
+  function handleInput(e) {
+    const next = Number(e.target?.value);
+    if (Number.isFinite(next)) onChange?.(next);
+  }
+  return (
+    <div className="slider-row">
+      <div className="line">
+        <span>{label}</span>
+        <span className="num">
+          {value}
+          {unit}
+        </span>
+      </div>
+      <m3e-slider
+        discrete
+        labelled
+        min={min}
+        max={max}
+        step={step}
+        aria-label={label}
+        onInput={handleInput}
+        onChange={handleInput}
+      >
+        <m3e-slider-thumb value={value} aria-label={label} />
+      </m3e-slider>
+    </div>
   );
 }

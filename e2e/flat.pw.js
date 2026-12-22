@@ -88,7 +88,6 @@ for (const [width, colorScheme] of [
     await checkAxe(a, "Settle " + width + colorScheme);
     await nav(a, "Chores");
     await a.getByLabel("Chore name").fill("Sweep");
-    await a.getByLabel("Rotation").selectOption("7");
     await click(a, "Assign chore");
     await click(a, "Mark done");
     await expect(

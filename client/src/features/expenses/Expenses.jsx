@@ -7,6 +7,7 @@ import {
   Empty,
   Field,
   Icon,
+  M3eSelect,
   StatusBadge,
 } from "../../design-system/components/Button.jsx";
 import {
@@ -33,6 +34,7 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
   const [category, setCategory] = useState(
     EXPENSE_CATEGORIES.includes(item.category) ? item.category : "Groceries",
   );
+  const [payer, setPayer] = useState(item.payer || user.id);
   const [mode, setMode] = useState(item.mode || "equal");
   const [totalStr, setTotalStr] = useState(
     item.total ? String(item.total / 100) : "",
@@ -133,10 +135,10 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
     save(
       "expenses",
       {
-        title: data.title,
-        category: data.category,
+        title,
+        category,
         date: data.date,
-        payer: data.payer,
+        payer,
         total: totalPaise,
         mode,
         ids,
@@ -195,20 +197,13 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           onChange={(e) => setTotalStr(e.target.value)}
         />
       </Field>
-      <Field>
-        Category
-        <select
-          name="category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          {EXPENSE_CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <M3eSelect
+        label="Category"
+        name="category"
+        value={category}
+        options={EXPENSE_CATEGORIES}
+        onChange={setCategory}
+      />
       <Field>
         Date
         <input
@@ -218,16 +213,13 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           defaultValue={item.date || today()}
         />
       </Field>
-      <Field>
-        Paid by
-        <select name="payer" defaultValue={item.payer || user.id}>
-          {flat.members.map((m) => (
-            <option key={m.uid} value={m.uid}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <M3eSelect
+        label="Paid by"
+        name="payer"
+        value={payer}
+        options={flat.members.map((m) => ({ value: m.uid, label: m.name }))}
+        onChange={setPayer}
+      />
       <div className="setting-group">
         <h3>Split method</h3>
         <div className="choices">
