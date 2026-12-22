@@ -1,0 +1,23 @@
+{
+  "name": "splitstay",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w client",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "npm run build -w client"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

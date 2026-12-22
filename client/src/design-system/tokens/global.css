@@ -1,0 +1,15 @@
+:root {
+  font-family: 'Roboto Flex', sans-serif;
+  font-synthesis: none;
+  --space-1: 8px; --space-2: 16px; --space-3: 24px; --space-4: 32px; --space-5: 40px; --space-6: 48px;
+  --shape-small: 8px; --shape-medium: 16px; --shape-large: 24px; --shape-extra-large: 32px; --shape-full: 999px;
+  --duration-fast: 150ms; --duration-normal: 250ms;
+  --elevation-1: 0 2px 8px rgb(0 0 0 / 0.12);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-surface); color: var(--color-on-surface); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.material-symbols-rounded { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

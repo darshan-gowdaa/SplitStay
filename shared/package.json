@@ -1,0 +1,5 @@
+{
+  "name": "@splitstay/shared",
+  "private": true,
+  "type": "module"
+}
