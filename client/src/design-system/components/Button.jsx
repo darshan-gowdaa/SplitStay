@@ -14,6 +14,11 @@ import "@m3e/web/nav-rail";
 import "@m3e/web/switch";
 import "@m3e/web/chips";
 import "@m3e/web/badge";
+import "@m3e/web/skeleton";
+import "@m3e/web/callout";
+import "@m3e/web/fab";
+import "@m3e/web/divider";
+import { Blobatar } from "@blobatar/react";
 import { cloneElement, useId } from "react";
 export function Icon({ name, slot }) {
   return (
@@ -54,11 +59,14 @@ export function Card({ children, ...props }) {
     </m3e-card>
   );
 }
-export function Empty({ icon = "done_all", children }) {
+export function Empty({ icon = "done_all", children, action }) {
   return (
-    <div className="empty">
-      <Icon name={icon} />
-      <span>{children}</span>
+    <div className="empty-state">
+      <div className="empty-icon">
+        <Icon name={icon} />
+      </div>
+      <div className="empty-copy">{children}</div>
+      {action}
     </div>
   );
 }
@@ -74,13 +82,27 @@ export function Field({ children }) {
     </m3e-form-field>
   );
 }
-export function Avatar({ name }) {
-  const safe = String(name || "?");
-  const initial = Array.from(safe)[0] || "?";
+/**
+ * Unique deterministic jelly/blob live avatar powered by @blobatar/react.
+ * Same name always renders the exact same organic character; animates softly
+ * on hover (or always on featured pickers) while respecting fixed dimensions
+ * for zero CLS.
+ */
+export function Avatar({ name, size = 40, animate = "hover" }) {
+  const safe = String(name || "Member");
   return (
-    <m3e-avatar data-tone={safe.charCodeAt(0) % 4} aria-hidden="true">
-      {initial}
-    </m3e-avatar>
+    <span
+      className="blob-avatar"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      <Blobatar
+        name={safe}
+        size={size}
+        animate={animate || undefined}
+        alt=""
+      />
+    </span>
   );
 }
 export function StatusBadge({ tone = "neutral", icon, children }) {
@@ -89,6 +111,67 @@ export function StatusBadge({ tone = "neutral", icon, children }) {
       {icon && <Icon name={icon} />}
       {children}
     </span>
+  );
+}
+export function MorphLoader({ label = "Loading", contained = true }) {
+  return (
+    <div className="morph-loader" role="status" aria-live="polite">
+      <m3e-loading-indicator
+        variant={contained ? "contained" : "uncontained"}
+        aria-label={label}
+      />
+      <small>{label}</small>
+    </div>
+  );
+}
+export function CalloutBanner({ variant = "secondary", icon, label, children, action }) {
+  return (
+    <m3e-callout variant={variant} shape="rounded" className="callout-box">
+      {icon && <Icon slot="icon" name={icon} />}
+      {label && <span slot="label">{label}</span>}
+      <div className="line callout-body">
+        <span>{children}</span>
+        {action}
+      </div>
+    </m3e-callout>
+  );
+}
+export function DashboardSkeleton() {
+  return (
+    <div className="skel-page" role="status" aria-label="Loading household">
+      <div className="line intro">
+        <div className="skel-stack">
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-kicker" />
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-title" />
+        </div>
+        <div className="stack">
+          {[0, 1, 2].map((i) => (
+            <m3e-skeleton key={i} animation="wave" shape="circular" className="skel-av" />
+          ))}
+        </div>
+      </div>
+      <m3e-skeleton animation="wave" shape="rounded" className="skel-hero" />
+      <div className="grid">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card" />
+      </div>
+    </div>
+  );
+}
+export function ListSkeleton({ rows = 4 }) {
+  return (
+    <div className="skel-list" role="status" aria-label="Loading items">
+      {Array.from({ length: rows }, (_, i) => (
+        <div className="skel-row" key={i}>
+          <m3e-skeleton animation="wave" shape="circular" className="skel-av-lg" />
+          <div className="skel-stack">
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-line" />
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-line short" />
+          </div>
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-amt" />
+        </div>
+      ))}
+    </div>
   );
 }
 export function ConfirmDialog({

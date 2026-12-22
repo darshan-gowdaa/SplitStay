@@ -10,7 +10,8 @@ Based on [Material 3 Expressive](https://m3.material.io/), implemented with [`@m
 - **Shape**: `--round: 28px`, `--radius-md: 20px`, `--radius-sm: 16px`, `--pill: 999px`.
 - **Typography**: Roboto Flex Variable (or System choice) via `@fontsource-variable/roboto-flex`. Every financial figure uses `font-variant-numeric: tabular-nums` (`.num`).
 - **Modes**: `auto` (system), `light`, `dark`, `dusk`, `oled` (`#000` base / `#101010` panel).
-- **Seed Palettes**: Fern, Lagoon, Iris, Rose, Mango, Olive, Ocean, Clay + custom color picker.
+- **Default theme**: Blue tonal (`Ocean` `#255cba` with `tonal-spot` variant), persisted in `localStorage` and mirrored to `splitstay_mode` cookie so SSR pages (`/`, `/login`, loading, errors) remember Theme mode with zero flash.
+- **Seed Palettes**: Ocean (default), Lagoon, Fern, Iris, Rose, Mango, Olive, Clay + custom color picker.
 - **Scheme Variants**: All 9 MCU variants (`tonal-spot`, `expressive`, `vibrant`, `neutral`, `monochrome`, `fidelity`, `content`, `rainbow`, `fruit-salad`).
 - **Contrast & Density**: `standard` / `medium` / `high` contrast; `comfortable` / `compact` density; text scale `90%–135%`.
 

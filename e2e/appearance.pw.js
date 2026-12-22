@@ -14,13 +14,18 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   await page.getByText("OLED", { exact: true }).click();
   await page.getByLabel("Iris", { exact: true }).click();
   await page.getByLabel("Completion sounds").click();
-  await page.getByText("Preview settled").click();
+  await page.getByRole("button", { name: "Settled", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator("m3e-dialog")).toHaveCount(0);
   await page.reload();
   const theme = page.locator("m3e-theme");
   await expect(theme).toHaveAttribute("data-mode", "oled");
   await expect(theme).toHaveAttribute("data-motion", "off");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "oled");
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "oled");
+  await page.goto("/register");
+  await expect(theme).toHaveAttribute("data-mode", "oled");
   await open();
   await expect(page.getByLabel("Completion sounds")).toHaveJSProperty(
     "checked",

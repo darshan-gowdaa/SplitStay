@@ -65,7 +65,7 @@ for (const [width, colorScheme] of [
     await a.reload();
     await nav(a, "Bills");
     await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}\/expenses$/);
-    await a.getByText("Add expense", { exact: false }).click({ timeout: 5000 });
+    await a.getByRole("button", { name: "Add expense" }).first().click({ timeout: 5000 });
     await a.getByLabel("Description").fill("Milk");
     await a.getByLabel("Amount").fill("90");
     await click(a, "Save expense");

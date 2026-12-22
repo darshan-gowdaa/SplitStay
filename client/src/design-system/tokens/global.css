@@ -821,11 +821,11 @@ m3e-dialog p {
 .landing,
 .fallback,
 .loading {
-  --base: #eff5ec;
+  --base: #eef3fc;
   --panel: #fff;
-  --brand: #295d38;
-  --fg: #172a20;
-  --muted: #405044;
+  --brand: #255cba;
+  --fg: #141c2b;
+  --muted: #444f63;
   --font: "Roboto Flex Variable", sans-serif;
   padding: 0 max(6vw, 20px) 72px;
   background: var(--base);
@@ -853,14 +853,294 @@ m3e-dialog p {
 .loading {
   padding-block: 48px;
 }
+html[data-mode="dark"] :is(.landing, .fallback, .loading),
+html[data-mode="dusk"] :is(.landing, .fallback, .loading) {
+  --base: #101622;
+  --panel: #1b2435;
+  --fg: #e7eefb;
+  --brand: #adc6ff;
+  --muted: #bfc9dc;
+}
+html[data-mode="oled"] :is(.landing, .fallback, .loading) {
+  --base: #000;
+  --panel: #101010;
+  --fg: #eef3fc;
+  --brand: #adc6ff;
+  --muted: #bfc9dc;
+}
+html[data-mode="light"] :is(.landing, .fallback, .loading) {
+  --base: #eef3fc;
+  --panel: #fff;
+  --brand: #255cba;
+  --fg: #141c2b;
+  --muted: #444f63;
+}
 @media (prefers-color-scheme: dark) {
-  .landing,
-  .fallback,
-  .loading {
-    --base: #111712;
-    --panel: #1d2920;
-    --fg: #ebf4eb;
-    --brand: #abe8b1;
-    --muted: #cbd8cf;
+  html:not([data-mode="light"]) :is(.landing, .fallback, .loading) {
+    --base: #101622;
+    --panel: #1b2435;
+    --fg: #e7eefb;
+    --brand: #adc6ff;
+    --muted: #bfc9dc;
   }
+  html[data-mode="oled"] :is(.landing, .fallback, .loading) {
+    --base: #000;
+    --panel: #101010;
+  }
+}
+
+/* Blobatar unique live jelly avatars (fixed size = 0 CLS) */
+.blob-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--pill);
+  overflow: hidden;
+  flex-shrink: 0;
+  line-height: 0;
+  background: var(--wash);
+}
+.blob-avatar img,
+.blob-avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stack .blob-avatar {
+  margin-left: -8px;
+  border: 2.5px solid var(--base);
+}
+
+/* Hero & art CLS reservation */
+.hero .pad {
+  min-height: 210px;
+}
+.art {
+  aspect-ratio: 440 / 226;
+}
+
+/* M3E Callout banners */
+.banner-wrap {
+  margin-bottom: 12px;
+}
+.callout-box {
+  display: block;
+  width: 100%;
+}
+.callout-body {
+  flex-wrap: wrap;
+}
+
+/* Morphing loader & Empty states */
+.morph-loader {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+.empty-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px 12px;
+  color: var(--muted);
+}
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--pill);
+  background: var(--wash);
+  color: var(--onwash);
+  --m3e-icon-size: 24px;
+}
+.empty-copy {
+  max-width: 320px;
+}
+
+/* M3E Skeleton placeholders matching exact layout (zero CLS) */
+.skel-page,
+.skel-list,
+.skel-stack {
+  display: grid;
+  gap: 12px;
+}
+.skel-kicker {
+  width: 120px;
+  height: 18px;
+}
+.skel-title {
+  width: 220px;
+  height: 36px;
+}
+.skel-av {
+  width: 32px;
+  height: 32px;
+  margin-left: -8px;
+}
+.skel-av-lg {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.skel-hero {
+  width: 100%;
+  height: 210px;
+}
+.skel-card {
+  width: 100%;
+  height: 240px;
+}
+.skel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+.skel-row .skel-stack {
+  flex: 1;
+  gap: 6px;
+}
+.skel-line {
+  width: 72%;
+  height: 14px;
+}
+.skel-line.short {
+  width: 44%;
+  height: 12px;
+}
+.skel-amt {
+  width: 68px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* SSR loading.jsx skeleton (CSS-only, zero JS) */
+.ssr-skel-bar,
+.ssr-skel-hero,
+.ssr-skel-card {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  border-radius: 20px;
+  max-width: 1180px;
+  margin: 0 auto 16px;
+}
+.ssr-skel-bar {
+  height: 44px;
+  width: 40%;
+  margin-left: max(0px, calc((100% - 1180px) / 2));
+}
+.ssr-skel-hero {
+  height: 210px;
+}
+.ssr-skel-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.ssr-skel-card {
+  height: 220px;
+  width: 100%;
+  margin: 0;
+}
+
+/* Live Demo & Blobatar avatar grid */
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+}
+.demo-person {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rule);
+  background: var(--base);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.demo-person:hover:not(:disabled),
+.demo-person:focus-visible {
+  border-color: var(--brand);
+  background: var(--wash);
+  color: var(--onwash);
+  outline: none;
+}
+.demo-person:hover:not(:disabled) small,
+.demo-person:focus-visible small {
+  color: inherit;
+}
+.demo-person.static-person {
+  cursor: default;
+}
+.intro-tight {
+  align-items: flex-start;
+}
+
+/* M3E Extended FAB */
+.fab-wrap {
+  position: fixed;
+  right: 20px;
+  bottom: 92px;
+  z-index: 4;
+}
+@media (min-width: 800px) {
+  .fab-wrap {
+    bottom: 28px;
+    right: 28px;
+  }
+}
+
+/* Chores workload panel */
+.side-stack {
+  display: grid;
+  gap: var(--space);
+  align-content: start;
+}
+.workload-row {
+  display: grid;
+  gap: 4px;
+}
+
+/* Keyboard shortcuts dialog */
+.shortcut-list {
+  display: grid;
+  gap: 8px;
+  min-width: min(320px, 72vw);
+}
+.shortcut-row kbd {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--base);
+  font-weight: 700;
+}
+@media (max-width: 799px) {
+  .desktop-only {
+    display: none;
+  }
+  .hero .pad {
+    min-height: 196px;
+  }
+  .ssr-skel-grid {
+    grid-template-columns: 1fr;
+  }
+}
+m3e-divider {
+  margin-block: 8px;
+}
+.settings-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--md-sys-color-surface-container-high, var(--panel));
+  padding-block: 6px;
 }

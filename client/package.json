@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@blobatar/react": "^2.7.0",
     "@m3e/web": "^2.15.1",
     "@material/material-color-utilities": "^0.4.0",
+    "blobatar": "^2.7.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

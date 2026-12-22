@@ -18,7 +18,21 @@ import {
   today,
 } from "../../lib/format.js";
 
+const QUICK_TEMPLATES = [
+  ["Milk", "Groceries"],
+  ["Groceries", "Groceries"],
+  ["Electricity", "Utilities"],
+  ["Wi-Fi", "Internet"],
+  ["Water cans", "Water"],
+  ["Dinner", "Dining"],
+  ["Cleaning", "Home"],
+];
+
 function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
+  const [title, setTitle] = useState(item.title || "");
+  const [category, setCategory] = useState(
+    EXPENSE_CATEGORIES.includes(item.category) ? item.category : "Groceries",
+  );
   const [mode, setMode] = useState(item.mode || "equal");
   const [totalStr, setTotalStr] = useState(
     item.total ? String(item.total / 100) : "",
@@ -140,6 +154,25 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           {formError}
         </div>
       )}
+      {!item._id && (
+        <div className="setting-group">
+          <small>Quick presets</small>
+          <div className="choices">
+            {QUICK_TEMPLATES.map(([t, c]) => (
+              <m3e-filter-chip
+                key={t}
+                selected={title === t && category === c}
+                onClick={() => {
+                  setTitle(t);
+                  setCategory(c);
+                }}
+              >
+                {t}
+              </m3e-filter-chip>
+            ))}
+          </div>
+        </div>
+      )}
       <Field>
         Description
         <input
@@ -147,7 +180,8 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           name="title"
           maxLength="80"
           placeholder="e.g. Fresh groceries"
-          defaultValue={item.title}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
         />
       </Field>
       <Field>
@@ -165,11 +199,8 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
         Category
         <select
           name="category"
-          defaultValue={
-            EXPENSE_CATEGORIES.includes(item.category)
-              ? item.category
-              : "Groceries"
-          }
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
         >
           {EXPENSE_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
@@ -263,6 +294,7 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
             <span>{name}</span>
             {mode === "equal" ? (
               <m3e-checkbox
+                aria-label={"Include " + name}
                 checked={Boolean(checked[uid])}
                 onChange={(e) =>
                   setChecked((prev) => ({ ...prev, [uid]: e.target.checked }))
@@ -463,14 +495,28 @@ export function Expenses(props) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Title, category, or payer"
+            data-search-input="true"
           />
         </Field>
         <div className="choices">
           {[
-            ["all", "All"],
-            ["mine", "You paid"],
-            ["disputed", "Disputed"],
-            ["monthly", "Monthly"],
+            ["all", "All (" + flat.expenses.length + ")"],
+            [
+              "mine",
+              "You paid (" +
+                flat.expenses.filter((e) => e.payer === user.id).length +
+                ")",
+            ],
+            [
+              "disputed",
+              "Disputed (" +
+                flat.expenses.filter((e) => e.disputed).length +
+                ")",
+            ],
+            [
+              "monthly",
+              "Monthly (" + flat.expenses.filter((e) => e.next).length + ")",
+            ],
           ].map(([key, label]) => (
             <m3e-filter-chip
               key={key}
@@ -485,7 +531,22 @@ export function Expenses(props) {
       </div>
 
       {!visible.length && (
-        <Empty icon="receipt_long">
+        <Empty
+          icon="receipt_long"
+          action={
+            flat.expenses.length > 0 && (
+              <Button
+                variant="tonal"
+                onClick={() => {
+                  setSearch("");
+                  setFilter("all");
+                }}
+              >
+                Clear filters
+              </Button>
+            )
+          }
+        >
           {flat.expenses.length
             ? "No expenses match your filter."
             : "No expenses here yet. Add a bill to start splitting."}

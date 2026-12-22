@@ -24,6 +24,13 @@ export function Chores({ flat, user, admin, name, save, busy }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const doneCount = flat.chores.filter((c) => c.done).length;
   const now = today();
+  const activeChores = flat.chores.filter((c) => !c.done);
+  const maxLoad = Math.max(
+    1,
+    ...flat.members.map(
+      (m) => activeChores.filter((c) => c.uid === m.uid).length,
+    ),
+  );
   const visible = flat.chores.filter((c) => {
     if (filter === "mine") return c.uid === user.id;
     if (filter === "overdue") return !c.done && c.due < now;
@@ -119,8 +126,35 @@ export function Chores({ flat, user, admin, name, save, busy }) {
           );
         })}
       </Card>
-      <Card>
-        <h2>New chore</h2>
+      <div className="side-stack">
+        {activeChores.length > 0 && (
+          <Card>
+            <h2>Workload balance</h2>
+            <small>Active chores assigned per flatmate</small>
+            {flat.members.map((m) => {
+              const count = activeChores.filter((c) => c.uid === m.uid).length;
+              return (
+                <div className="workload-row" key={m.uid}>
+                  <div className="line">
+                    <span className="actions">
+                      <Avatar name={m.name} size={28} />
+                      <b>{m.name}</b>
+                    </span>
+                    <small className="num">
+                      {count} active
+                    </small>
+                  </div>
+                  <m3e-linear-progress-indicator
+                    aria-label={m.name + " active chores"}
+                    value={(100 * count) / maxLoad}
+                  />
+                </div>
+              );
+            })}
+          </Card>
+        )}
+        <Card>
+          <h2>New chore</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -164,6 +198,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
           </Button>
         </form>
       </Card>
+      </div>
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title={"Delete \"" + (deleteTarget?.title || "chore") + "\"?"}

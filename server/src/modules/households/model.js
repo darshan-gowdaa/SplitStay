@@ -6,6 +6,7 @@ export const Flat =
     new mongoose.Schema(
       {
         name: String,
+        demo: Boolean,
         members: [
           { uid: { type: String, index: true }, name: String, role: String },
         ],

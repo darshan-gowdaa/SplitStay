@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Trends } from "../features/dashboard/Trends.jsx";
 import { Statement } from "../features/dashboard/Statement.jsx";
@@ -18,10 +18,13 @@ import { Chores } from "../features/chores/Chores.jsx";
 import { Expenses } from "../features/expenses/Expenses.jsx";
 import { Payments } from "../features/settlements/Payments.jsx";
 import {
+  balanceLabel,
+  copyText,
   rupees,
   friendlyDate,
   categoryIcon,
 } from "../lib/format.js";
+import { springFor } from "../design-system/tokens/theme.js";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const sections = {
   Home: "",
@@ -30,12 +33,14 @@ const sections = {
   Chores: "/chores",
   Flat: "/members",
 };
-export function Flat({ flat, user, path, run, busy, invite, theme }) {
+export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
   const [removeTarget, setRemoveTarget] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
+  const gPending = useRef(false);
   const tab =
     Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
     "Home";
@@ -45,6 +50,49 @@ export function Flat({ flat, user, path, run, busy, invite, theme }) {
       "/" + path + sections[nextTab] + (query ? "?" + query : ""),
     );
   }
+  useEffect(() => {
+    function onKey(e) {
+      const tag = e.target?.tagName;
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(tag) ||
+        e.target?.isContentEditable
+      )
+        return;
+      const k = e.key.toLowerCase();
+      if (gPending.current) {
+        gPending.current = false;
+        const map = { h: "Home", b: "Bills", s: "Settle", c: "Chores", f: "Flat" };
+        if (map[k]) {
+          e.preventDefault();
+          router.push("/" + path + sections[map[k]]);
+        }
+        return;
+      }
+      if (k === "g") {
+        gPending.current = true;
+        setTimeout(() => {
+          gPending.current = false;
+        }, 1200);
+      } else if (k === "n") {
+        e.preventDefault();
+        router.push("/" + path + sections.Bills + "?add=1");
+      } else if (k === "/") {
+        const box = document.querySelector('[data-search-input="true"]');
+        if (box) {
+          e.preventDefault();
+          box.focus();
+        }
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setShowKeys((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [path, router]);
   const page = Number(params.get("page") || 0);
   const members = flat.members || [];
   const currentMember = members.find((m) => m.uid === user.id);
@@ -129,14 +177,8 @@ export function Flat({ flat, user, path, run, busy, invite, theme }) {
     if (myPart > 0) return { label: "You owe " + amount(myPart), tone: "neg" };
     return { label: "Not involved", tone: "neutral" };
   }
-  async function copyCode(code) {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
+  function copyCode(code) {
+    copyText(code, setCopied);
   }
   const hasInvite = Boolean(invite?.code || flat.hasInvite);
   const showSpending = theme?.prefs?.showSpending !== false;
@@ -148,7 +190,12 @@ export function Flat({ flat, user, path, run, busy, invite, theme }) {
         <m3e-nav-rail>{items()}</m3e-nav-rail>
         <m3e-nav-bar mode="compact">{items()}</m3e-nav-bar>
       </nav>
-      <motion.div key={tab + page} initial={{ y: 12 }} animate={{ y: 0 }}>
+      <motion.div
+        key={tab + page}
+        initial={calm ? false : { y: 14, scale: 0.992 }}
+        animate={{ y: 0, scale: 1 }}
+        transition={springFor(theme?.prefs)}
+      >
         <div className="line intro">
           <div>
             <Link className="mobile-switcher" href="/households">
@@ -168,10 +215,23 @@ export function Flat({ flat, user, path, run, busy, invite, theme }) {
             </h1>
           </div>
           {tab === "Home" && (
-            <div className="stack">
-              {members.slice(0, 5).map((m) => (
-                <Avatar key={m.uid} name={m.name} />
-              ))}
+            <div className="actions">
+              <div className="stack">
+                {members.slice(0, 5).map((m) => (
+                  <Avatar
+                    key={m.uid}
+                    name={m.name}
+                    size={32}
+                    animate={calm ? false : "hover"}
+                  />
+                ))}
+              </div>
+              <Action
+                className="desktop-only"
+                icon="keyboard"
+                label="Keyboard shortcuts"
+                onClick={() => setShowKeys(true)}
+              />
             </div>
           )}
         </div>
@@ -381,11 +441,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme }) {
                         </StatusBadge>
                       </div>
                       <small className="num">
-                        {mBal === 0
-                          ? "All settled"
-                          : mBal > 0
-                            ? "Gets back " + amount(mBal)
-                            : "Owes " + amount(Math.abs(mBal))}
+                        {balanceLabel(mBal, amount)}
                       </small>
                     </div>
                     {admin && m.uid !== user.id && (
@@ -461,6 +517,50 @@ export function Flat({ flat, user, path, run, busy, invite, theme }) {
           </div>
         )}
       </motion.div>
+      {tab === "Bills" && !params.has("add") && (
+        <div className="fab-wrap">
+          <m3e-fab
+            extended
+            variant="primary-container"
+            aria-label="Add expense"
+            onClick={() => go({ tab: "Bills", add: "1" })}
+          >
+            <Icon name="add" />
+            <span slot="label">Add expense</span>
+          </m3e-fab>
+        </div>
+      )}
+      {showKeys && (
+        <m3e-dialog
+          open
+          dismissible
+          close-label="Close shortcuts"
+          onclosed={() => setShowKeys(false)}
+          aria-label="Keyboard shortcuts"
+        >
+          <h2 slot="header">Keyboard shortcuts</h2>
+          <div className="shortcut-list">
+            {[
+              ["n", "Add new expense"],
+              ["/", "Focus expense search"],
+              ["g then h", "Go to Home"],
+              ["g then b", "Go to Bills"],
+              ["g then s", "Go to Settle"],
+              ["g then c", "Go to Chores"],
+              ["g then f", "Go to Flat"],
+              ["?", "Toggle this dialog"],
+            ].map(([key, label]) => (
+              <div className="line shortcut-row" key={key}>
+                <kbd>{key}</kbd>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+          <div slot="actions">
+            <Button onClick={() => setShowKeys(false)}>Done</Button>
+          </div>
+        </m3e-dialog>
+      )}
       <ConfirmDialog
         open={Boolean(removeTarget)}
         title={"Remove " + (removeTarget?.name || "member") + "?"}

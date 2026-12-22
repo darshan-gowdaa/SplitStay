@@ -12,6 +12,10 @@ import {
   Avatar,
   Card,
   Empty,
+  MorphLoader,
+  CalloutBanner,
+  DashboardSkeleton,
+  ListSkeleton,
 } from "../design-system/components/Button.jsx";
 import { Appearance } from "./Appearance.jsx";
 import { HouseArt } from "./HouseArt.jsx";
@@ -123,6 +127,7 @@ function Screen({ theme }) {
     const timer = setTimeout(() => setToast(null), 3800);
     return () => clearTimeout(timer);
   }, [toast]);
+  const calm = theme?.prefs?.motion === "off";
   const props = {
     user,
     run: (vars) => {
@@ -132,6 +137,7 @@ function Screen({ theme }) {
     },
     busy: mutation.isPending || !online,
     theme,
+    calm,
   };
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
   const error = mutation.error || showUserError || flatQuery.error;
@@ -157,7 +163,7 @@ function Screen({ theme }) {
           />
           {user && (
             <>
-              <Avatar name={user.name} />
+              <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
               <Action
                 label="Log out"
                 icon="logout"
@@ -171,25 +177,32 @@ function Screen({ theme }) {
         </div>
       </header>
       {!online && (
-        <div role="alert" className="line">
-          <span className="actions">
-            <Icon name="wifi_off" />
-            Offline · reconnect before saving changes.
-          </span>
+        <div role="alert" className="banner-wrap">
+          <CalloutBanner variant="tertiary" icon="wifi_off" label="Offline">
+            Reconnect before saving changes.
+          </CalloutBanner>
         </div>
       )}
       {error && (
-        <div role="alert" className="line">
-          <span>{error.message}</span>
-          <Button
-            variant="tonal"
-            onClick={() => {
-              mutation.reset();
-              client.invalidateQueries();
-            }}
+        <div role="alert" className="banner-wrap">
+          <CalloutBanner
+            variant="error"
+            icon="error"
+            label="Something needs attention"
+            action={
+              <Button
+                variant="tonal"
+                onClick={() => {
+                  mutation.reset();
+                  client.invalidateQueries();
+                }}
+              >
+                Dismiss & refresh
+              </Button>
+            }
           >
-            Dismiss & refresh
-          </Button>
+            {error.message}
+          </CalloutBanner>
         </div>
       )}
       {mutation.isPending && (
@@ -214,32 +227,43 @@ function Screen({ theme }) {
       )}
       {pathname === "/demo" ? (
         <Card>
-          <h1>Explore Gulmohar House</h1>
+          <div className="line intro-tight">
+            <div>
+              <small>Interactive sandbox · fictional data</small>
+              <h1>Explore Gulmohar House</h1>
+            </div>
+            <Icon name="apartment" />
+          </div>
           <p>
-            Choose a fictional flatmate at Gulmohar House (Bengaluru). Changes
-            reset when the demo server restarts.
+            Pick a fictional flatmate at Gulmohar House (Bengaluru). Shared
+            demo — please avoid entering real personal or banking details.
           </p>
-          {demo.isPending && (
-            <m3e-loading-indicator aria-label="Loading flatmates" />
-          )}
-          <div className="choices">
-            {demo.data?.people.map((name) => (
-              <Button
+          {demo.isPending && <ListSkeleton rows={3} />}
+          <div className="demo-grid">
+            {demo.data?.people.map((name, idx) => (
+              <button
+                type="button"
+                className="demo-person"
                 key={name}
-                variant={name === "Ananya" ? "filled" : "tonal"}
-                icon="person"
                 disabled={mutation.isPending}
                 onClick={() =>
                   mutation.mutate({ path: "demo/flatmates", data: { name } })
                 }
               >
-                {name}
-              </Button>
+                <Avatar
+                  name={name}
+                  size={56}
+                  animate={calm ? false : "always"}
+                />
+                <b>{name}</b>
+                <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
+              </button>
             ))}
           </div>
           {demo.error && (
             <Empty icon="info">
-              Demo mode runs locally via <code>npm run demo</code>.
+              Demo mode is disabled on this server (run <code>npm run demo</code>{" "}
+              locally or set <code>ENABLE_DEMO=true</code>).
             </Empty>
           )}
           <div className="actions">
@@ -248,7 +272,7 @@ function Screen({ theme }) {
           </div>
         </Card>
       ) : pathname === "/design" ? (
-        <States />
+        <States calm={calm} />
       ) : isAuthPage && !user ? (
         <div className="auth">
           <div className="welcome">
@@ -274,13 +298,15 @@ function Screen({ theme }) {
                   ? "Create account"
                   : "Already registered? Log in"}
               </Link>
-              <Link href="/demo">Try demo</Link>
+              <Link href="/demo">Try live demo</Link>
             </div>
           </Card>
         </div>
-      ) : userQuery.isPending || (user && id && flatQuery.isFetching && !flat) ? (
+      ) : user && id && flatQuery.isFetching && !flat ? (
+        <DashboardSkeleton />
+      ) : userQuery.isPending ? (
         <div className="center-loader">
-          <m3e-loading-indicator aria-label="Loading" />
+          <MorphLoader label="Opening SplitStay…" contained />
         </div>
       ) : !user ? (
         <div className="auth">
@@ -299,7 +325,7 @@ function Screen({ theme }) {
             <Account key="fallback-login" register={false} {...props} />
             <div className="line auth-links">
               <Link href="/register">Create account</Link>
-              <Link href="/demo">Try demo</Link>
+              <Link href="/demo">Try live demo</Link>
             </div>
           </Card>
         </div>

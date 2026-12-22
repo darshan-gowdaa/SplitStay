@@ -11,7 +11,7 @@ Flatmates can split INR expenses, confirm repayments, share a shopping list and 
 - **Shared chores & shopping**: Daily, weekly, fortnightly, and monthly rotations in joining order; friendly relative dates (`Today`, `Tomorrow`, `Overdue`); filter chips (`All`, `Mine`, `Overdue`); shared shopping list with one-tap equal split or removal.
 - **Expenses & disputes**: Search and filter chips (`All`, `You paid`, `Disputed`, `Monthly`), curated Indian flat categories, duplicate expense, discussion/dispute threads, monthly recurring bills with idempotent posting.
 - **Reports & move-out**: Monthly category trends with previous-month comparison, safe CSV export (formula-injection protected), and printable move-out statement.
-- **Personalization (M3E + Orion Store-inspired)**: System, Light, Dark, Dusk, and OLED black modes; 8 curated seed palettes + custom seed; all 9 MCU scheme variants; contrast levels; density; typeface & scale (`90%–135%`); home section visibility; global discreet privacy mode; motion mode (`Expressive`, `Smooth`, `Off`); optional Web Audio confirmation cues (disabled by default, server-confirmed only).
+- **Personalization (M3E + Orion Store-inspired)**: Blue tonal default (`Ocean` `#255cba`, `tonal-spot`); System, Light, Dark, Dusk, and OLED black modes remembered via `splitstay_mode` cookie + `localStorage` (zero flash across SSR routes); 8 curated seed palettes + custom seed; all 9 MCU scheme variants; contrast levels; density; typeface & scale (`90%–135%`); home section visibility; global discreet privacy mode; motion mode (`Expressive`, `Smooth`, `Off`); optional Web Audio confirmation cues (disabled by default, server-confirmed only).
 
 ## Run locally
 
@@ -24,14 +24,19 @@ npm run dev
 
 Open `http://localhost:3000`. First launch downloads MongoDB via `mongodb-memory-server-core`. Local records persist in `.local-db`.
 
-### Populated Demo (Gulmohar House, Bengaluru)
+### Live & Populated Demo (Gulmohar House, Bengaluru)
+
+- **Live deployment**: https://splitstay-rouge.vercel.app
+- **Live demo sandbox**: https://splitstay-rouge.vercel.app/demo (enabled via `ENABLE_DEMO=true`, isolated `@demo.splitstay.invalid` accounts)
+
+For local demo:
 
 ```sh
 npm run build
 npm run demo
 ```
 
-Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, 4 months of realistic INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). Runs only on `127.0.0.1` with a disposable database.
+Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, 4 months of realistic INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). Local demo runs only on `127.0.0.1` with a disposable database.
 
 ## Architecture
 

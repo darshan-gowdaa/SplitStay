@@ -11,5 +11,5 @@ Aligned with OWASP Cheat Sheets (verified 2026-12-22):
 - **Rate Limiting**: Strict 20 req / 10 min on auth/demo/join/invites, 120 req / min on household writes, 30 req / 10 min on CSV exports. Configurable `TRUST_PROXY=1` for single reverse proxies.
 - **CSV Injection**: Neutralizes leading `= + - @ \t \r \n` and full-width equivalents after whitespace, escapes quotes, strips newlines.
 - **Invites**: 72-bit `base64url` random codes stored only as SHA-256 digests, valid 24 hours, revoked on member removal or explicit `DELETE /api/households/:id/invites`.
-- **Demo Isolation**: `--local --demo` refused when `NODE_ENV === "production"`, bound strictly to `127.0.0.1`, uses disposable in-memory MongoDB with random UUID passwords.
+- **Demo Isolation**: Local `--local --demo` is refused when `NODE_ENV === "production"`, bound strictly to `127.0.0.1`, uses disposable in-memory MongoDB. Hosted live demo requires explicit `ENABLE_DEMO=true` and restricts access to isolated `@demo.splitstay.invalid` accounts and `demo: true` households (random salted hashes, never mixed with real users).
 - **Financial Integrity**: Integer paise + `BigInt` proportional weights; settlement confirmation re-verifies `ledger(flat).transfers` (blocks stale/double confirmations with `409`); `flat.activity` capped at 500 entries; record cap enforced only on creates.

@@ -1,6 +1,12 @@
 # Demo Guide
 
-Run locally (never available in production):
+## Live Demo Sandbox
+
+- URL: https://splitstay-rouge.vercel.app/demo
+- Controlled by `ENABLE_DEMO=true` (disabled by default).
+- Uses isolated `@demo.splitstay.invalid` accounts and `demo: true` flats. Concurrent reviewers share each demo user's stable session UUID so selecting Ananya never kicks another visitor.
+
+## Local Demo
 
 ```sh
 npm run build

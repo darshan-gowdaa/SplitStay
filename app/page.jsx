@@ -61,7 +61,7 @@ export default function Home() {
               Create account
             </Link>
             <Link href="/households">My households</Link>
-            <Link href="/demo">Local demo</Link>
+            <Link href="/demo">Try live demo</Link>
           </div>
         </div>
         <HouseArt />

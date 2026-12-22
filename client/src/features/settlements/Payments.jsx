@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Button,
+  CalloutBanner,
   Card,
   Avatar,
   Empty,
@@ -9,13 +10,26 @@ import {
   StatusBadge,
   ConfirmDialog,
 } from "../../design-system/components/Button.jsx";
-import { paise } from "../../lib/format.js";
+import { copyText, paise, rupees } from "../../lib/format.js";
 
 export function Payments({ flat, user, name, save, busy, amount }) {
   const [review, setReview] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
   const [amountError, setAmountError] = useState("");
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  function copyTransfers() {
+    const text = flat.transfers.length
+      ? [
+          `SplitStay — ${flat.name} suggested transfers:`,
+          ...flat.transfers.map(
+            (t) => `• ${name(t.payer)} → ${name(t.receiver)}: ${rupees(t.total)}`,
+          ),
+        ].join("\n")
+      : `SplitStay — ${flat.name}: Everyone is all settled!`;
+    copyText(text, setCopied);
+  }
 
   const notes = {
     confirmed: "Receiver confirmed. Included in balances.",
@@ -52,11 +66,20 @@ export function Payments({ flat, user, name, save, busy, amount }) {
   return (
     <div className="grid">
       <Card>
-        <h2>Suggested transfers</h2>
-        <small>
+        <div className="line">
+          <h2>Suggested transfers</h2>
+          <Button
+            variant="text"
+            icon={copied ? "check" : "content_copy"}
+            onClick={copyTransfers}
+          >
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        </div>
+        <CalloutBanner variant="secondary" icon="info">
           SplitStay records payments made outside the app. Record it once, then
           wait for the receiver to confirm.
-        </small>
+        </CalloutBanner>
         {!flat.transfers.length && <Empty>All settled</Empty>}
         {flat.transfers.map((t) => {
           const waiting = flat.pendingPairs.includes(

@@ -1,10 +1,33 @@
+import { useState } from "react";
 import "@m3e/web/expansion-panel";
 import { Button, Icon } from "../../design-system/components/Button.jsx";
-import { today, monthLabel } from "../../lib/format.js";
+import {
+  balanceLabel,
+  copyText,
+  today,
+  monthLabel,
+  rupees,
+} from "../../lib/format.js";
 export function Statement({ flat, name, path, hidden, amount }) {
+  const [copied, setCopied] = useState(false);
   const { months = {}, pending = 0, disputed = 0 } = flat.report || {};
   const keys = Object.keys(months).sort().reverse();
   const max = Math.max(1, ...Object.values(months));
+  function copySummary() {
+    const lines = [
+      `SplitStay — ${flat.name} (${today()})`,
+      ...flat.members.map(
+        (m) => `${m.name}: ${balanceLabel(flat.balances?.[m.uid] ?? 0, rupees)}`,
+      ),
+    ];
+    if (flat.transfers.length) {
+      lines.push("", "Suggested transfers:");
+      for (const t of flat.transfers) {
+        lines.push(`• ${name(t.payer)} → ${name(t.receiver)}: ${rupees(t.total)}`);
+      }
+    }
+    copyText(lines.join("\n"), setCopied);
+  }
   return (
     <m3e-expansion-panel className="statement-panel">
       <div slot="header">
@@ -33,6 +56,7 @@ export function Statement({ flat, name, path, hidden, amount }) {
         })}
         {flat.transfers.length > 0 && (
           <>
+            <m3e-divider />
             <h3>Final transfers</h3>
             {flat.transfers.map((t) => (
               <div className="line" key={t.payer + t.receiver}>
@@ -44,6 +68,7 @@ export function Statement({ flat, name, path, hidden, amount }) {
             ))}
           </>
         )}
+        <m3e-divider />
         <h3>Shared spending by month</h3>
         {!keys.length ? (
           <small>No expenses recorded yet.</small>
@@ -72,6 +97,13 @@ export function Statement({ flat, name, path, hidden, amount }) {
             <Icon name="download" />
             Download CSV
           </a>
+          <Button
+            variant="outlined"
+            icon={copied ? "check" : "content_copy"}
+            onClick={copySummary}
+          >
+            {copied ? "Copied" : "Copy summary"}
+          </Button>
           <Button variant="tonal" icon="print" onClick={() => window.print()}>
             Print statement
           </Button>

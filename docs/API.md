@@ -10,7 +10,7 @@ Next.js route handlers under `app/api` run behind Express 5 security middleware.
 | GET | `/auth/session` | `null` or `{ id, name, flats: [{ _id, name }] }` |
 | POST | `/households` | `name` |
 | POST | `/households/join` | `code` (12-char `[A-Za-z0-9_-]`) |
-| GET, POST | `/demo/flatmates` | Local demo only (`127.0.0.1`, non-prod). Read names or select `{ name }`. |
+| GET, POST | `/demo/flatmates` | Local `--demo` or hosted when `ENABLE_DEMO=true`. Read names or select `{ name }`. |
 
 Remaining paths follow `/households/{householdId}`. Every request checks authentication and `{ _id: householdId, "members.uid": user.id }`. Non-members receive `404`, including CSV export.
 

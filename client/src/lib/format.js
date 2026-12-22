@@ -79,3 +79,20 @@ export const CATEGORY_ICONS = {
 export function categoryIcon(category) {
   return CATEGORY_ICONS[category] || "receipt_long";
 }
+/** Single source of truth for human-readable net balance text. */
+export function balanceLabel(value, format = rupees) {
+  if (!value) return "All settled";
+  return value > 0
+    ? "Gets back " + format(value)
+    : "Owes " + format(Math.abs(value));
+}
+/** Copy text to clipboard safely and trigger temporary confirmation state. */
+export async function copyText(text, onCopied) {
+  try {
+    await navigator.clipboard.writeText(text);
+    onCopied(true);
+    setTimeout(() => onCopied(false), 2000);
+  } catch {
+    onCopied(false);
+  }
+}
