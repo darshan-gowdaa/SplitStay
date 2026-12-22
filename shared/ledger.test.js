@@ -25,3 +25,34 @@ it("cancels chains and ignores pending payments", () => {
   flat.payments[0].status = "confirmed";
   expect(ledger(flat).transfers).toEqual([]);
 });
+it("preserves zero-sum invariant and exact net balances after debt simplification", () => {
+  const members = ["a", "b", "c", "d", "e"].map((uid) => ({ uid }));
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed;
+  };
+  for (let round = 0; round < 50; round++) {
+    const expenses = Array.from({ length: 12 }, () => {
+      const total = 100 + (rand() % 50000);
+      const payer = members[rand() % members.length].uid;
+      const parts = split(
+        total,
+        "equal",
+        members.map((m) => ({ id: m.uid, weight: 1 })),
+      );
+      return { payer, total, parts };
+    });
+    const { balances, transfers } = ledger({ members, expenses, payments: [] });
+    const sum = Object.values(balances).reduce((a, b) => a + b, 0);
+    expect(sum).toBe(0);
+    const settled = Object.fromEntries(members.map((m) => [m.uid, 0]));
+    for (const t of transfers) {
+      settled[t.payer] += t.total;
+      settled[t.receiver] -= t.total;
+    }
+    for (const m of members) {
+      expect(balances[m.uid] + settled[m.uid]).toBe(0);
+    }
+  }
+});

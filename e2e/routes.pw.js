@@ -22,6 +22,7 @@ test("public HTML and crawler endpoints expose only the homepage", async ({
     "content",
     /SplitStay/,
   );
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
   expect(await (await request.get("/robots.txt")).text()).toContain(
     baseURL + "/sitemap.xml",
   );

@@ -3,6 +3,8 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   page,
   context,
 }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/register");
@@ -11,8 +13,8 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   await open();
   await page.getByText("OLED", { exact: true }).click();
   await page.getByLabel("Iris", { exact: true }).click();
-  await page.getByLabel("Completion sound").click();
-  await page.getByText("Preview sound").click();
+  await page.getByLabel("Completion sounds").click();
+  await page.getByText("Preview settled").click();
   await page.keyboard.press("Escape");
   await expect(page.locator("m3e-dialog")).toHaveCount(0);
   await page.reload();
@@ -20,7 +22,7 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   await expect(theme).toHaveAttribute("data-mode", "oled");
   await expect(theme).toHaveAttribute("data-motion", "off");
   await open();
-  await expect(page.getByLabel("Completion sound")).toHaveJSProperty(
+  await expect(page.getByLabel("Completion sounds")).toHaveJSProperty(
     "checked",
     true,
   );
@@ -34,4 +36,5 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   await expect(page.getByRole("button", { name: "Register" })).toBeDisabled();
   await context.setOffline(false);
   await expect(page.getByRole("button", { name: "Register" })).toBeEnabled();
+  expect(errors).toEqual([]);
 });
