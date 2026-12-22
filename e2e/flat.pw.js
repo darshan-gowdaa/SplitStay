@@ -76,6 +76,14 @@ for (const [width, colorScheme] of [
     await a.getByText(/Bandra/).click();
     await click(a, "Flat");
     await expect(a.locator("code")).toHaveCount(0);
+    await a.getByText("Monthly spending & move-out statement").click();
+    await expect(a.locator("meter")).toHaveAttribute("value", "9000");
+    const download = a.waitForEvent("download");
+    await a.getByText("Download expense CSV").click();
+    expect((await download).suggestedFilename()).toBe("splitstay.csv");
+    await a.emulateMedia({ media: "print" });
+    await expect(a.locator("nav")).toBeHidden();
+    await expect(a.getByText(/Move-out ·/)).toBeVisible();
     await click(b, "Log out");
     await expect(b.getByText("Register", { exact: true })).toBeVisible();
   });

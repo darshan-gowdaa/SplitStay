@@ -1,3 +1,7 @@
+import { csv } from "../expenses/reports.js";
+export function download(req, res) {
+  res.attachment("splitstay.csv").send(csv(req.flat));
+}
 import { list, open, member, invite } from "./service.js";
 export async function me(req, res) {
   res.json(await list(req.user));

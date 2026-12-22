@@ -26,3 +26,5 @@ Remaining paths follow /households/:id and require membership.
 | PATCH | /chores/:item | empty object to complete |
 
 Dates use YYYY-MM-DD. Totals are paise. For equal use unit weights, exact uses paise, percentage uses basis points and shares uses integer counts. Match weights to participant IDs in order.
+
+Bills also support POST /shopping with title, PATCH /shopping/:item with total, PATCH /discussion/:expense with message and resolve, and PATCH /monthly/:expense with action start, stop or generate. Generate requires the displayed due date as due. GET /expenses.csv exports every expense. Household GET includes report totals, pending count and dispute count.

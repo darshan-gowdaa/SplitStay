@@ -23,3 +23,6 @@ Thumbs.db
 playwright/.auth/
 blob-report/
 playwright/.cache/
+# Downloaded financial reports
+splitstay*.csv
+splitstay*.pdf

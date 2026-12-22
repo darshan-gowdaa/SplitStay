@@ -275,3 +275,38 @@ input[type="checkbox"] {
     grid-column: 2;
   }
 }
+.statement {
+  padding: var(--space-2);
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+  border-radius: var(--shape-large);
+}
+.statement a {
+  color: inherit;
+}
+.statement summary {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+.statement summary::before {
+  content: "＋";
+  margin-right: var(--space-1);
+}
+.statement[open] summary::before {
+  content: "−";
+}
+meter {
+  width: 100%;
+  height: 24px;
+  margin-bottom: var(--space-2);
+}
+@media print {
+  .shell:has(.statement[open]) > :not(h1, .statement),
+  .statement :is(summary, a, button) {
+    display: none;
+  }
+  body:has(nav) {
+    padding: 0;
+  }
+}

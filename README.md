@@ -51,4 +51,4 @@ Browser tests use a temporary database on port 3150 and write screenshots to tes
 
 ## Limits
 
-One active session per account. Up to 30 current members and 2,000 combined expenses, payments and chores per flat. Lists share 20-row pages. Only the latest 100 households are shown. Expenses involving departed participants are locked. No automatic bank transfers. Rotation follows joining order. This build covers core household workflows. Recurring bills, disputes, shopping, charts, CSV, printable statements, sockets and notifications are outstanding.
+One active session per account. Up to 30 current members and 2,000 combined expenses, payments and chores per flat. Lists share 20-row pages. Only the latest 100 households are shown. Expenses involving departed participants are locked. No automatic bank transfers. Rotation follows joining order. Bills includes shopping, disputes and monthly repeats. Post each due occurrence manually. Flat includes a monthly chart, expense CSV and printable statement. Live sockets and notifications are outstanding.

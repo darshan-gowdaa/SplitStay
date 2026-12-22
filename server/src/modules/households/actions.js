@@ -1,3 +1,4 @@
+import { report } from "../expenses/reports.js";
 import { extra } from "../expenses/extras.js";
 import { chore } from "../chores/service.js";
 import { admin } from "./service.js";
@@ -58,6 +59,7 @@ export function summary(flat, query) {
   const { members, name, expenses, payments, activity } = flat;
   const slice = (items) => items.slice(page * 20, page * 20 + 20);
   return {
+    report: report(flat),
     shopping: flat.shopping,
     chores: slice(flat.chores),
     members,

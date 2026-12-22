@@ -1,3 +1,4 @@
+import { Statement } from "../features/dashboard/Statement.jsx";
 import { Button } from "../design-system/components/Button.jsx";
 import { Chores } from "../features/chores/Chores.jsx";
 import { Expenses } from "../features/expenses/Expenses.jsx";
@@ -85,6 +86,7 @@ export function Flat({ flat, user, path, run, busy, code }) {
       {tab === "Settle" && <Payments {...props} />}
       {tab === "Flat" && (
         <>
+          <Statement flat={flat} name={name} path={path} />
           {flat.members.map((m) => (
             <section key={m.uid}>
               {m.name} · {m.role} · {rupees(flat.balances[m.uid])}
