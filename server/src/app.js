@@ -6,7 +6,7 @@ import { identify } from "./modules/auth/controller.js";
 import { flats } from "./modules/households/routes.js";
 import { me } from "./modules/households/controller.js";
 import { check, errors } from "./middleware/errors.js";
-export function createApp(origin, key) {
+export function createApp(origin, key, demo = false) {
   const app = express();
   Object.assign(app.locals, { key, secure: origin.startsWith("https:") });
   app.use(
@@ -33,6 +33,8 @@ export function createApp(origin, key) {
     cookies(),
     identify,
   );
+  if (demo)
+    app.use("/api/demo", (req, res, next) => app.locals.demo(req, res, next));
   app.use("/api/auth", auth);
   app.get("/api/auth/me", me);
   app.use(

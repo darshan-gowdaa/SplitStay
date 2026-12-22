@@ -60,6 +60,9 @@ export function summary(flat, query) {
   const slice = (items) => items.slice(page * 20, page * 20 + 20);
   return {
     report: report(flat),
+    pendingPairs: payments
+      .filter((p) => p.status === "pending")
+      .map((p) => p.payer + "/" + p.receiver),
     shopping: flat.shopping,
     chores: slice(flat.chores),
     members,

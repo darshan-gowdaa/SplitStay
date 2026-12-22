@@ -16,7 +16,9 @@ for (const [width, colorScheme] of [
       p.on("pageerror", (e) => console.log(e.message));
       await p.goto("/");
       await p.getByLabel("Name").fill(name, { timeout: 5000 });
-      await p.getByLabel("Email").fill(name + Date.now() + "@example.org");
+      await p
+        .getByLabel("Email")
+        .fill(name + crypto.randomUUID() + "@example.org");
       await p.getByLabel("Password").fill("LongPassword123");
       await p.getByText("Register", { exact: true }).click();
       await expect(p.getByText("Hi, " + name)).toBeVisible();
@@ -45,18 +47,30 @@ for (const [width, colorScheme] of [
     await b.reload();
     await click(b, "Settle");
     await click(b, "Record payment");
+    await expect(b.getByText(/does not transfer money/)).toBeVisible();
+    await click(b, "I already paid");
     await expect(b.getByText(/pending/)).toBeVisible();
     await a.reload();
     await click(a, "Settle");
     await click(a, "Confirm");
+    await click(a, "I received it");
     await expect(a.getByText("All settled")).toBeVisible();
     await click(a, "Chores");
     await a.getByLabel("Chore name").fill("Sweep");
     await a.getByLabel("Rotation").selectOption("7");
     await click(a, "Assign chore");
     await click(a, "Mark done");
-    await expect(a.getByText(/Sweep · Ben/)).toBeVisible();
+    await expect(
+      a
+        .locator(".task")
+        .filter({ hasText: "Sweep" })
+        .getByText(/Ben · Weekly/),
+    ).toBeVisible();
     await click(a, "Home");
+    await click(a, "Hide dashboard amounts");
+    await expect(a.getByText(/₹/)).toHaveCount(0);
+    await click(a, "Show dashboard amounts");
+    await expect(a.getByText("₹0.00", { exact: true })).toBeVisible();
     await a.screenshot({
       path: "test-results/home-" + width + colorScheme + ".png",
       fullPage: false,
@@ -65,6 +79,8 @@ for (const [width, colorScheme] of [
       width,
     );
     const result = await new AxeBuilder({ page: a }).analyze();
+    for (const v of result.violations)
+      console.log(v.nodes.map((n) => [n.target, n.failureSummary]));
     expect(result.violations.map((v) => v.id)).toEqual([]);
     await a.getByRole("link", { name: "SplitStay" }).click();
     await a.getByLabel("Household name").fill("Colaba");

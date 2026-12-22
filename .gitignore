@@ -26,3 +26,10 @@ playwright/.cache/
 # Downloaded financial reports
 splitstay*.csv
 splitstay*.pdf
+
+# Framework caches and test traces
+.next/
+out/
+*.tsbuildinfo
+.lighthouseci/
+*.trace.zip

@@ -1,4 +1,4 @@
-import { Button } from "../../design-system/components/Button.jsx";
+import { Button, Field } from "../../design-system/components/Button.jsx";
 export function Account({ register, run, busy }) {
   return (
     <form
@@ -12,16 +12,16 @@ export function Account({ register, run, busy }) {
     >
       <h2>{register ? "Create account" : "Welcome back"}</h2>
       {register && (
-        <label>
+        <Field>
           Name
           <input name="name" required maxLength="48" autoComplete="name" />
-        </label>
+        </Field>
       )}
-      <label>
+      <Field>
         Email
         <input type="email" name="email" required autoComplete="email" />
-      </label>
-      <label>
+      </Field>
+      <Field>
         Password
         <input
           type="password"
@@ -32,7 +32,7 @@ export function Account({ register, run, busy }) {
           placeholder="At least 10 characters"
           autoComplete={register ? "new-password" : "current-password"}
         />
-      </label>
+      </Field>
       <Button disabled={busy}>{register ? "Register" : "Log in"}</Button>
     </form>
   );

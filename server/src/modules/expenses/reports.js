@@ -17,13 +17,22 @@ export function csv(flat) {
     .join("\r\n");
 }
 export function report(flat) {
-  const months = {};
+  const months = {},
+    categories = {};
   for (const e of flat.expenses) {
     const month = e.date.slice(0, 7);
+    const group = (categories[month] ??= new Map());
+    group.set(e.category, (group.get(e.category) || 0) + e.total);
     months[month] = (months[month] || 0) + e.total;
   }
   return {
     months,
+    categories: Object.fromEntries(
+      Object.entries(categories).map(([month, group]) => [
+        month,
+        [...group].sort((a, b) => b[1] - a[1]),
+      ]),
+    ),
     pending: flat.payments.filter((p) => p.status === "pending").length,
     disputed: flat.expenses.filter((e) => e.disputed).length,
   };

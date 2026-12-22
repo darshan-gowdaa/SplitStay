@@ -5,12 +5,13 @@ import { mkdirSync } from "node:fs";
 import { z } from "zod";
 const local =
   process.argv.includes("--local") && process.env.NODE_ENV !== "production";
+const demo = local && process.argv.includes("--demo");
 const port = z.coerce
   .number()
   .int()
   .min(1)
   .max(65535)
-  .parse(process.env.PORT ?? 3000);
+  .parse(process.env.PORT ?? (demo ? 3100 : 3000));
 let uri = process.env.MONGO_URI;
 const origin = z
   .url({ protocol: /^https?$/ })
@@ -21,7 +22,7 @@ const key = z
   .parse(local ? randomBytes(32).toString("hex") : process.env.JWT_SECRET);
 if (local) {
   const { MongoMemoryServer } = await import("mongodb-memory-server-core");
-  const persistent = !process.argv.includes("--temporary");
+  const persistent = !demo && !process.argv.includes("--temporary");
   if (persistent) mkdirSync(".local-db", { recursive: true });
   const db = await MongoMemoryServer.create({
     instance: {
@@ -37,6 +38,9 @@ await mongoose.connect(
     .regex(/^mongodb(\+srv)?:\/\//)
     .parse(uri),
 );
-createApp(origin, key).listen(port, local ? "127.0.0.1" : "0.0.0.0", () =>
-  console.log(origin),
-);
+const app = createApp(origin, key, demo);
+if (demo) {
+  const { seed } = await import("../scripts/seed.js");
+  await seed(app);
+}
+app.listen(port, local ? "127.0.0.1" : "0.0.0.0", () => console.log(origin));

@@ -18,5 +18,8 @@ it("neutralizes formulas, quotes and embedded newlines across the export", () =>
     '"Date","Expense","Category","Paid by","Paise"',
     `"2026-12-31","' =SUM(1,2)",""" +1","'@attack","20"`,
   ]);
+  expect(report(flat).categories["2026-12"]).toEqual([
+    [flat.expenses[0].category, 20],
+  ]);
   expect(report(flat).months).toEqual({ "2026-12": 20 });
 });

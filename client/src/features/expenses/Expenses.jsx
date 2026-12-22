@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button } from "../../design-system/components/Button.jsx";
+import "@m3e/web/expansion-panel";
+import { Button, Field, Icon } from "../../design-system/components/Button.jsx";
 import { today, rupees, paise } from "../../lib/format.js";
 function Editor({ item = {}, flat, user, save, cancel, busy }) {
   const [mode, set] = useState(item.mode || "equal");
@@ -25,11 +26,11 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
   return (
     <form onSubmit={submit}>
       <h2>{item._id ? "Edit expense" : "Add expense"}</h2>
-      <label>
+      <Field>
         Description
         <input required name="title" defaultValue={item.title} />
-      </label>
-      <label>
+      </Field>
+      <Field>
         Amount (₹)
         <input
           name="total"
@@ -38,16 +39,16 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
           pattern="[0-9]+([.][0-9]{1,2})?"
           defaultValue={item.total ? item.total / 100 : ""}
         />
-      </label>
-      <label>
+      </Field>
+      <Field>
         Category
         <input
           required
           name="category"
           defaultValue={item.category || "Groceries"}
         />
-      </label>
-      <label>
+      </Field>
+      <Field>
         Date
         <input
           name="date"
@@ -55,8 +56,8 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
           required
           defaultValue={item.date || today()}
         />
-      </label>
-      <label>
+      </Field>
+      <Field>
         Paid by
         <select name="payer" defaultValue={item.payer || user.id}>
           {flat.members.map((m) => (
@@ -65,15 +66,15 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
             </option>
           ))}
         </select>
-      </label>
-      <label>
+      </Field>
+      <Field>
         Split
         <select value={mode} onChange={(e) => set(e.target.value)}>
           {["equal", "exact", "percentage", "shares"].map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
-      </label>
+      </Field>
       <p>
         {
           {
@@ -87,13 +88,12 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
       {flat.members.map(({ uid, name }) => {
         const weight = item.weights?.[item.ids.indexOf(uid)];
         return (
-          <label key={uid + mode}>
+          <label className="line" key={uid + mode}>
             {name}
             {mode === "equal" ? (
-              <input
-                type="checkbox"
+              <m3e-checkbox
                 name={uid}
-                defaultChecked={!item.ids || item.ids.includes(uid)}
+                checked={!item.ids || item.ids.includes(uid)}
               />
             ) : (
               <input
@@ -121,13 +121,26 @@ function Editor({ item = {}, flat, user, save, cancel, busy }) {
   );
 }
 export function Expenses(props) {
-  const [item, set] = useState(null);
+  const [item, set] = useState(props.add ? {} : null);
   const { flat, name, user, admin, save } = props;
-  if (item) return <Editor {...props} item={item} cancel={() => set(null)} />;
+  if (item)
+    return (
+      <Editor
+        {...props}
+        item={item}
+        cancel={() => {
+          set(null);
+          props.close();
+        }}
+      />
+    );
   return (
     <>
-      <details>
-        <summary>Shopping list ({flat.shopping.length})</summary>
+      <m3e-expansion-panel className="shopping">
+        <div slot="header">
+          <Icon name="shopping_cart" /> Shopping list ({flat.shopping.length})
+        </div>
+        {!flat.shopping.length && <p>Nothing to buy yet.</p>}
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -137,10 +150,10 @@ export function Expenses(props) {
             );
           }}
         >
-          <label>
+          <Field>
             Shopping item
             <input name="item" required maxLength="80" />
-          </label>
+          </Field>
           <Button>Add item</Button>
         </form>
         {flat.shopping.map((item) => (
@@ -155,7 +168,7 @@ export function Expenses(props) {
               );
             }}
           >
-            <label>
+            <Field>
               {item.title} · amount paid (₹)
               <input
                 required
@@ -163,98 +176,141 @@ export function Expenses(props) {
                 inputMode="decimal"
                 pattern="[0-9]+([.][0-9]{1,2})?"
               />
-            </label>
+            </Field>
             <Button>I paid · split equally</Button>
           </form>
         ))}
-      </details>
-      <Button onClick={() => set({})}>＋ Add expense</Button>
+      </m3e-expansion-panel>
+      <div className="line">
+        <h2>Shared bills</h2>
+        <Button icon="add" onClick={() => set({})}>
+          Add expense
+        </Button>
+      </div>
+      {!flat.expenses.length && (
+        <p>No expenses here yet. Add a bill to start splitting.</p>
+      )}
       {flat.expenses.map((e) => (
-        <section key={e._id}>
-          <strong>
-            {e.title} · {rupees(e.total)}
-          </strong>
-          {e.category} · {e.date} · Paid by {name(e.payer)}
-          <details>
-            <summary>Split · {e.mode}</summary>
-            {e.parts.map((p) => (
-              <p key={p.id}>
-                {name(p.id)} {rupees(p.amount)}
-              </p>
-            ))}
-          </details>
-          <details>
-            <summary>
-              {e.disputed ? "Disputed" : "Discuss expense"} ·{" "}
-              {e.comments.length}
-            </summary>
-            {e.comments.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = event.currentTarget;
-                save(
-                  "discussion",
-                  {
-                    message: form.elements.message.value,
-                    resolve: event.nativeEvent.submitter.value === "resolve",
-                  },
-                  e._id,
-                  () => form.reset(),
-                );
-              }}
-            >
-              <label>
-                Comment
-                <input name="message" required maxLength="80" />
-              </label>
-              <Button>{e.disputed ? "Reply" : "Open dispute"}</Button>
-              {e.disputed && (admin || e.creator === user.id) && (
-                <Button value="resolve">Resolve with comment</Button>
-              )}
-            </form>
-          </details>
-          {(admin || e.creator === user.id) && (
-            <article>
-              <Button
-                variant="outlined"
-                onClick={() =>
-                  save("monthly", { action: e.next ? "stop" : "start" }, e._id)
-                }
+        <m3e-expansion-panel key={e._id}>
+          <div slot="header">
+            <div className="row">
+              <span className="tile">
+                <Icon
+                  name={
+                    e.disputed
+                      ? "chat"
+                      : e.next
+                        ? "event_repeat"
+                        : "receipt_long"
+                  }
+                />
+              </span>
+              <div>
+                <b>
+                  {e.title} · {rupees(e.total)}
+                </b>
+                <small>
+                  {e.disputed ? "Disputed · " : e.next ? "Monthly · " : ""}
+                  {name(e.payer)} paid ·{" "}
+                  {new Date(e.date).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </small>
+              </div>
+            </div>
+          </div>
+          <div className="pad">
+            {e.category}
+            <details>
+              <summary>Split · {e.mode}</summary>
+              {e.parts.map((p) => (
+                <p key={p.id}>
+                  {name(p.id)} {rupees(p.amount)}
+                </p>
+              ))}
+            </details>
+            <details>
+              <summary>
+                {e.disputed ? "Disputed" : "Discuss expense"} ·{" "}
+                {e.comments.length}
+              </summary>
+              {e.comments.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  save(
+                    "discussion",
+                    {
+                      message: form.elements.message.value,
+                      resolve: event.nativeEvent.submitter.value === "resolve",
+                    },
+                    e._id,
+                    () => form.reset(),
+                  );
+                }}
               >
-                {e.next ? "Stop monthly" : "Repeat monthly"}
-              </Button>
-              {e.next && (
+                <Field>
+                  Comment
+                  <input name="message" required maxLength="80" />
+                </Field>
+                <Button>{e.disputed ? "Reply" : "Open dispute"}</Button>
+                {e.disputed && (admin || e.creator === user.id) && (
+                  <Button value="resolve">Resolve with comment</Button>
+                )}
+              </form>
+            </details>
+            {(admin || e.creator === user.id) && (
+              <article>
                 <Button
-                  disabled={e.next > today() || props.busy}
+                  variant="outlined"
                   onClick={() =>
-                    save("monthly", { action: "generate", due: e.next }, e._id)
+                    save(
+                      "monthly",
+                      { action: e.next ? "stop" : "start" },
+                      e._id,
+                    )
                   }
                 >
-                  Post {e.next}
+                  {e.next ? "Stop monthly" : "Repeat monthly"}
                 </Button>
-              )}
-            </article>
-          )}
-          {(admin || e.creator === user.id) && (
-            <article>
-              <Button variant="outlined" onClick={() => set(e)}>
-                Edit
-              </Button>
-              <Button
-                variant="tonal"
-                onClick={() =>
-                  confirm("Delete this expense?") &&
-                  save("expenses", undefined, e._id)
-                }
-              >
-                Delete
-              </Button>
-            </article>
-          )}
-        </section>
+                {e.next && (
+                  <Button
+                    disabled={e.next > today() || props.busy}
+                    onClick={() =>
+                      save(
+                        "monthly",
+                        { action: "generate", due: e.next },
+                        e._id,
+                      )
+                    }
+                  >
+                    Post {e.next}
+                  </Button>
+                )}
+              </article>
+            )}
+            {(admin || e.creator === user.id) && (
+              <article>
+                <Button variant="outlined" onClick={() => set(e)}>
+                  Edit
+                </Button>
+                <Button
+                  variant="tonal"
+                  onClick={() =>
+                    confirm("Delete this expense?") &&
+                    save("expenses", undefined, e._id)
+                  }
+                >
+                  Delete
+                </Button>
+              </article>
+            )}
+          </div>
+        </m3e-expansion-panel>
       ))}
     </>
   );
