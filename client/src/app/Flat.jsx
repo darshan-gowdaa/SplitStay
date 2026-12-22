@@ -1,4 +1,5 @@
 import {Button} from '../design-system/components/Button.jsx'
+import {Chores} from '../features/chores/Chores.jsx'
 import {Expenses} from '../features/expenses/Expenses.jsx'
 import {Payments} from '../features/settlements/Payments.jsx'
 import {rupees} from '../lib/format.js'
@@ -13,9 +14,10 @@ const save=(kind,data,id,done)=>run({path:path+'/'+kind+(id?'/'+id:''),data,meth
 const props={flat,user,name,save,busy,admin}
 const balance=flat.balances[user.id]
 return <><h1>{flat.name}</h1>
-<nav>{['Home','Bills','Settle','Flat'].map(t=><Button key={t} aria-pressed={tab===t} variant={t===tab?'filled':'tonal'} onClick={()=>go({tab:t})}>{t}</Button>)}</nav>
+<nav>{['Home','Bills','Settle','Chores','Flat'].map(t=><Button key={t} aria-pressed={tab===t} variant={t===tab?'filled':'tonal'} onClick={()=>go({tab:t})}>{t}</Button>)}</nav>
 {tab==='Home'&&<><section className="balance">{balance<0?'You owe':balance?'You get back':'All settled'}<strong>{rupees(Math.abs(balance))}</strong><Button variant="tonal" onClick={()=>go({tab:'Bills'})}>View expenses</Button></section>
-<h2>Recent activity</h2>{flat.activity.map((a,i)=><p key={i}>{a}</p>)}</>}
+<h2>My chores</h2>{flat.chores.filter(c=>!c.done&&c.uid===user.id).map(c=><p key={c._id}>{c.title} · {c.due}</p>)}<h2>Recent activity</h2>{flat.activity.map((a,i)=><p key={i}>{a}</p>)}</>}
+{tab==='Chores'&&<Chores {...props}/>}
 {tab==='Bills'&&<Expenses {...props}/>}
 {tab==='Settle'&&<Payments {...props}/>}
 {tab==='Flat'&&<>{flat.members.map(m=><section key={m.uid}>{m.name} · {m.role} · {rupees(flat.balances[m.uid])}

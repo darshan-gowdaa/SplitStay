@@ -1,0 +1,21 @@
+import {z} from 'zod'
+import {check} from '../../middleware/errors.js'
+export function complete(task,members){
+if(!task.days){task.done=true;return}
+task.uid=members[(members.findIndex(m=>m.uid===task.uid)+1)%members.length].uid
+const date=new Date(task.due)
+date.setUTCDate(date.getUTCDate()+task.days)
+task.due=date.toISOString().slice(0,10)
+}
+export function chore(flat,user,input,id,owner){
+if(id){
+const task=flat.chores.id(id)
+check(task&&!task.done&&(owner||task.uid===user.id),'Assigned member or admin only',403)
+complete(task,flat.members)
+return 'completed '+task.title
+}
+const data=z.strictObject({title:z.string().trim().min(1).max(80),due:z.iso.date(),uid:z.string(),days:z.union([z.literal(0),z.literal(1),z.literal(7)])}).parse(input)
+check(flat.members.some(m=>m.uid===data.uid),'Choose a member')
+flat.chores.unshift(data)
+return 'assigned '+data.title
+}
