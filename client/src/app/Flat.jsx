@@ -1,0 +1,26 @@
+import {Button} from '../design-system/components/Button.jsx'
+import {Expenses} from '../features/expenses/Expenses.jsx'
+import {Payments} from '../features/settlements/Payments.jsx'
+import {rupees} from '../lib/format.js'
+import {useSearchParams} from 'react-router'
+export function Flat({flat,user,path,run,busy,code}){
+const [params,go]=useSearchParams()
+const tab=params.get('tab')||'Home'
+const page=Number(params.get('page')||0)
+const admin=flat.members[0].uid===user.id
+const name=id=>flat.members.find(m=>m.uid===id)?.name||'Former member'
+const save=(kind,data,id,done)=>run({path:path+'/'+kind+(id?'/'+id:''),data,method:id?data?'PATCH':'DELETE':'POST',done})
+const props={flat,user,name,save,busy,admin}
+const balance=flat.balances[user.id]
+return <><h1>{flat.name}</h1>
+<nav>{['Home','Bills','Settle','Flat'].map(t=><Button key={t} aria-pressed={tab===t} variant={t===tab?'filled':'tonal'} onClick={()=>go({tab:t})}>{t}</Button>)}</nav>
+{tab==='Home'&&<><section className="balance">{balance<0?'You owe':balance?'You get back':'All settled'}<strong>{rupees(Math.abs(balance))}</strong><Button variant="tonal" onClick={()=>go({tab:'Bills'})}>View expenses</Button></section>
+<h2>Recent activity</h2>{flat.activity.map((a,i)=><p key={i}>{a}</p>)}</>}
+{tab==='Bills'&&<Expenses {...props}/>}
+{tab==='Settle'&&<Payments {...props}/>}
+{tab==='Flat'&&<>{flat.members.map(m=><section key={m.uid}>{m.name} · {m.role} · {rupees(flat.balances[m.uid])}
+{admin&&m.uid!==user.id&&<Button variant="outlined" onClick={()=>confirm('Remove member?')&&save('members',undefined,m.uid)}>Remove</Button>}</section>)}
+{admin&&<Button onClick={()=>save('invites',{})}>New invite</Button>}
+{code&&<p>Valid for 24 hours <code>{code}</code></p>}</>}
+{tab!=='Flat'&&<article>{page>0&&<Button onClick={()=>go({tab,page:page-1})}>Previous</Button>}{flat.more&&<Button onClick={()=>go({tab,page:page+1})}>Next</Button>}</article>}
+</>}
