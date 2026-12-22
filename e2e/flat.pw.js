@@ -1,12 +1,16 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-for (const width of [360, 1280])
-  test("shared flat " + width, async ({ browser, baseURL }) => {
+for (const [width, colorScheme] of [
+  [360, "dark"],
+  [360, "light"],
+  [1280, "light"],
+])
+  test("shared flat " + width + colorScheme, async ({ browser, baseURL }) => {
     async function register(name) {
       const context = await browser.newContext({
         baseURL,
         viewport: { width, height: 850 },
-        colorScheme: width === 360 ? "dark" : "light",
+        colorScheme,
       });
       const p = await context.newPage();
       p.on("pageerror", (e) => console.log(e.message));
@@ -53,10 +57,25 @@ for (const width of [360, 1280])
     await click(a, "Mark done");
     await expect(a.getByText(/Sweep · Ben/)).toBeVisible();
     await click(a, "Home");
-    await a.screenshot({ path: "docs/home-" + width + ".png", fullPage: false });
+    await a.screenshot({
+      path: "test-results/home-" + width + colorScheme + ".png",
+      fullPage: false,
+    });
     expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBe(
       width,
     );
     const result = await new AxeBuilder({ page: a }).analyze();
     expect(result.violations.map((v) => v.id)).toEqual([]);
+    await a.getByRole("link", { name: "SplitStay" }).click();
+    await a.getByLabel("Household name").fill("Colaba");
+    await click(a, "Create household");
+    await click(a, "Flat");
+    await click(a, "New invite");
+    await expect(a.locator("code")).toBeVisible();
+    await a.getByRole("link", { name: "SplitStay" }).click();
+    await a.getByText(/Bandra/).click();
+    await click(a, "Flat");
+    await expect(a.locator("code")).toHaveCount(0);
+    await click(b, "Log out");
+    await expect(b.getByText("Register", { exact: true })).toBeVisible();
   });

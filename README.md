@@ -45,7 +45,7 @@ npx playwright test
 npm audit
 ```
 
-Browser tests use a temporary database on port 3150 and refresh sample screenshots. API tests start an isolated MongoDB instance.
+Browser tests use a temporary database on port 3150 and write screenshots to test-results. API tests start an isolated MongoDB instance.
 
 [Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [API](docs/API.md) · [Interview guide](docs/EXPLAIN.md) · [Deployment](docs/DEPLOY.md)
 
