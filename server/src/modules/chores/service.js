@@ -25,6 +25,21 @@ export function chore(flat, user, input, id, owner, method = "PATCH") {
       task.deleteOne();
       return "deleted chore " + task.title;
     }
+    if (input && typeof input === "object" && "uid" in input) {
+      check(task && !task.done, "Chore unavailable or already completed", 404);
+      const { uid } = z.strictObject({ uid: z.string() }).parse(input);
+      check(
+        flat.members.some((m) => m.uid === uid),
+        "Choose a current member",
+      );
+      check(
+        owner || uid === user.id,
+        "Members can claim chores for themselves; admins can reassign to anyone",
+        403,
+      );
+      task.uid = uid;
+      return (uid === user.id ? "claimed " : "reassigned ") + task.title;
+    }
     check(
       task && !task.done && (owner || task.uid === user.id),
       "Assigned member or admin only",

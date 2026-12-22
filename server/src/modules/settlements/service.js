@@ -2,7 +2,16 @@ import { z } from "zod";
 import { check } from "../../middleware/errors.js";
 import { ledger } from "../../../../shared/ledger.js";
 import { money } from "../expenses/service.js";
-export function settle(flat, user, input, id, method = "POST") {
+export const utrSchema = z
+  .string()
+  .trim()
+  .max(32)
+  .transform((v) => v.toUpperCase())
+  .refine(
+    (v) => v === "" || /^[A-Z0-9]{6,32}$/.test(v),
+    "UTR must be 6–32 letters or digits",
+  );
+export function settle(flat, user, input, id, method = "POST", hasProof = false) {
   if (id) {
     const payment = flat.payments.id(id);
     if (method === "DELETE") {
@@ -38,8 +47,12 @@ export function settle(flat, user, input, id, method = "POST") {
     payment.status = status;
     return payment.status + " payment";
   }
-  const { receiver, total } = z
-    .strictObject({ receiver: z.string(), total: money })
+  const { receiver, total, utr } = z
+    .strictObject({
+      receiver: z.string(),
+      total: money,
+      utr: utrSchema.optional(),
+    })
     .parse(input);
   const payer = user.id;
   check(payer !== receiver, "Choose another flatmate");
@@ -56,12 +69,23 @@ export function settle(flat, user, input, id, method = "POST") {
     ),
     "Already awaiting confirmation",
   );
+  if (utr) {
+    check(
+      !flat.payments.some(
+        (p) => p.status !== "rejected" && p.utr && p.utr === utr,
+      ),
+      "This UTR reference was already used in this household",
+      409,
+    );
+  }
   flat.payments.unshift({
     payer,
     receiver,
     total,
     status: "pending",
     at: new Date().toISOString(),
+    ...(utr ? { utr } : {}),
+    ...(hasProof ? { hasProof: true } : {}),
   });
-  return "recorded payment";
+  return hasProof ? "recorded payment with screenshot" : "recorded payment";
 }

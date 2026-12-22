@@ -2,6 +2,10 @@ import express from "express";
 import helmet from "helmet";
 import { randomBytes } from "node:crypto";
 import { limit } from "./middleware/limit.js";
+import {
+  isProofUploadPath,
+  MAX_PROOF_REQUEST_BYTES,
+} from "./modules/settlements/proof.js";
 
 /** One HTTP origin for Next pages, assets and route handlers. */
 export function createApp(origin, handle, dev) {
@@ -40,7 +44,11 @@ export function createApp(origin, handle, dev) {
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     if (!["GET", "HEAD"].includes(req.method)) {
-      if (Number(req.get("content-length")) > 16384)
+      const cap =
+        req.method === "POST" && isProofUploadPath("/api" + req.path)
+          ? MAX_PROOF_REQUEST_BYTES
+          : 16384;
+      if (Number(req.get("content-length")) > cap)
         return res.status(413).json({ error: "Request too large" });
     }
     next();

@@ -7,6 +7,7 @@ import {
   Empty,
   Field,
   Icon,
+  M3eSegmentedChoices,
   M3eSelect,
   StatusBadge,
 } from "../../design-system/components/Button.jsx";
@@ -18,6 +19,22 @@ import {
   tryPaise,
   today,
 } from "../../lib/format.js";
+import { Itemizer } from "./Itemizer.jsx";
+
+const SHOPPING_QUICK_ADD = [
+  "Milk",
+  "Bread",
+  "Eggs",
+  "Onions",
+  "Tomatoes",
+  "Atta",
+  "Dal",
+  "Oil",
+  "Water can",
+  "Dish soap",
+  "Garbage bags",
+  "Tissue",
+];
 
 const QUICK_TEMPLATES = [
   ["Milk", "Groceries"],
@@ -31,6 +48,7 @@ const QUICK_TEMPLATES = [
 
 function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
   const [title, setTitle] = useState(item.title || "");
+  const [note, setNote] = useState(item.note || "");
   const [category, setCategory] = useState(
     EXPENSE_CATEGORIES.includes(item.category) ? item.category : "Groceries",
   );
@@ -136,6 +154,7 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
       "expenses",
       {
         title,
+        ...(note.trim() ? { note: note.trim() } : {}),
         category,
         date: data.date,
         payer,
@@ -197,6 +216,37 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           onChange={(e) => setTotalStr(e.target.value)}
         />
       </Field>
+      <Field>
+        Note / memo (optional)
+        <input
+          name="note"
+          maxLength="180"
+          placeholder="e.g. Swiggy ₹120 coupon applied"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </Field>
+      {!item._id && (
+        <Itemizer
+          members={flat.members}
+          amount={amount}
+          onApply={(res) => {
+            setMode("exact");
+            setTotalStr(String(res.grandTotal / 100));
+            setWeightsMap(
+              Object.fromEntries(
+                flat.members.map((m) => [
+                  m.uid,
+                  res.perMember[m.uid] > 0
+                    ? String(res.perMember[m.uid] / 100)
+                    : "",
+                ]),
+              ),
+            );
+            setFormError("");
+          }}
+        />
+      )}
       <M3eSelect
         label="Category"
         name="category"
@@ -222,26 +272,20 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
       />
       <div className="setting-group">
         <h3>Split method</h3>
-        <div className="choices">
-          {[
+        <M3eSegmentedChoices
+          label="Split method"
+          value={mode}
+          options={[
             ["equal", "Equal"],
             ["exact", "Exact ₹"],
             ["percentage", "Percent %"],
             ["shares", "Shares"],
-          ].map(([key, label]) => (
-            <m3e-filter-chip
-              key={key}
-              selected={mode === key}
-              aria-pressed={mode === key}
-              onClick={() => {
-                setMode(key);
-                setFormError("");
-              }}
-            >
-              {label}
-            </m3e-filter-chip>
-          ))}
-        </div>
+          ]}
+          onChange={(key) => {
+            setMode(key);
+            setFormError("");
+          }}
+        />
       </div>
       {parsedTotal > 0 && (
         <div className="split-preview">
@@ -278,6 +322,32 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
                 : "Enter whole shares per person"}
             </span>
           )}
+        </div>
+      )}
+      {mode === "equal" && (
+        <div className="choices">
+          <Button
+            type="button"
+            variant="text"
+            onClick={() =>
+              setChecked(Object.fromEntries(flat.members.map((m) => [m.uid, true])))
+            }
+          >
+            Select all
+          </Button>
+          <Button
+            type="button"
+            variant="text"
+            onClick={() =>
+              setChecked(
+                Object.fromEntries(
+                  flat.members.map((m) => [m.uid, m.uid === user.id]),
+                ),
+              )
+            }
+          >
+            Just me
+          </Button>
         </div>
       )}
       <div className="split-list">
@@ -362,17 +432,18 @@ function DiscussionForm({ expenseId, disputed, canResolve, save, busy }) {
 
 export function Expenses(props) {
   const { flat, name, user, admin, save, busy, amount } = props;
-  const [item, setItem] = useState(props.add ? {} : null);
+  const [item, setItem] = useState(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteShop, setDeleteShop] = useState(null);
+  const activeItem = item || (props.add ? {} : null);
 
-  if (item)
+  if (activeItem)
     return (
       <Editor
         {...props}
-        item={item}
+        item={activeItem}
         cancel={() => {
           setItem(null);
           props.close();
@@ -390,6 +461,7 @@ export function Expenses(props) {
       !(
         e.title.toLowerCase().includes(q) ||
         e.category.toLowerCase().includes(q) ||
+        (e.note || "").toLowerCase().includes(q) ||
         name(e.payer).toLowerCase().includes(q)
       )
     )
@@ -429,6 +501,26 @@ export function Expenses(props) {
               </Button>
             </div>
           </form>
+          <div className="setting-group">
+            <small>Quick-add staples</small>
+            <div className="choices">
+              {SHOPPING_QUICK_ADD.map((staple) => {
+                const already = flat.shopping.some(
+                  (s) => s.title.toLowerCase() === staple.toLowerCase(),
+                );
+                return (
+                  <m3e-filter-chip
+                    key={staple}
+                    disabled={busy || already}
+                    selected={already}
+                    onClick={() => save("shopping", { title: staple })}
+                  >
+                    {staple}
+                  </m3e-filter-chip>
+                );
+              })}
+            </div>
+          </div>
           {flat.shopping.map((shopItem) => (
             <form
               className="shop-row"
@@ -474,22 +566,32 @@ export function Expenses(props) {
 
       <div className="line">
         <h2>Shared bills</h2>
-        <Button icon="add" onClick={() => setItem({})}>
+        <Button
+          className="desktop-only"
+          icon="add"
+          onClick={() => setItem({})}
+        >
           Add expense
         </Button>
       </div>
 
       <div className="filter-bar">
-        <Field>
-          Search expenses
+        <m3e-search-bar
+          clearable
+          clear-label="Clear search"
+          onclear={() => setSearch("")}
+        >
+          <Icon name="search" slot="leading" />
           <input
+            slot="input"
             type="search"
+            aria-label="Search expenses"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Title, category, or payer"
+            placeholder="Search title, category, or payer"
             data-search-input="true"
           />
-        </Field>
+        </m3e-search-bar>
         <div className="choices">
           {[
             ["all", "All (" + flat.expenses.length + ")"],
@@ -589,6 +691,7 @@ export function Expenses(props) {
                   </StatusBadge>
                 )}
               </div>
+              {e.note && <p className="comment-line">{e.note}</p>}
               <div className="split-breakdown">
                 {e.parts.map((p) => (
                   <div className="line" key={p.id}>

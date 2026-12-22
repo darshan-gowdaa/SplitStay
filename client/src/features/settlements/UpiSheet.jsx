@@ -7,7 +7,8 @@ import {
   Field,
   Icon,
 } from "../../design-system/components/Button.jsx";
-import { copyText, paise, rupees } from "../../lib/format.js";
+import { ProofPicker } from "./ProofPicker.jsx";
+import { copyText, paise, rupees, whatsappUrl } from "../../lib/format.js";
 
 const UPI_APPS = [
   { id: "any", label: "Any UPI app", scheme: "upi://pay?" },
@@ -40,6 +41,8 @@ export function UpiSheet({
   const [amountStr, setAmountStr] = useState(() =>
     transfer ? String(transfer.total / 100) : "",
   );
+  const [utr, setUtr] = useState("");
+  const [proof, setProof] = useState(null);
   const [qrState, setQrState] = useState({ query: "", url: "" });
   const [copied, setCopied] = useState(false);
 
@@ -142,7 +145,12 @@ export function UpiSheet({
                   alt={"UPI QR code to pay " + rupees(validPaise) + " to " + receiver.name}
                 />
               ) : (
-                <div className="upi-qr-placeholder" aria-hidden="true" />
+                <m3e-skeleton
+                  animation="wave"
+                  shape="rounded"
+                  className="upi-qr-placeholder"
+                  aria-label="Generating QR code"
+                />
               )}
               <small className="num">
                 Scan with any UPI app · {rupees(validPaise)}
@@ -152,24 +160,51 @@ export function UpiSheet({
               <h3>Open a UPI app</h3>
               <div className="upi-apps">
                 {UPI_APPS.map((app) => (
-                  <a
+                  <m3e-button
                     key={app.id}
-                    className="upi-app-link"
+                    variant="outlined"
                     href={query ? app.scheme + query : undefined}
-                    aria-disabled={!query}
+                    disabled={!query}
                   >
-                    <Icon name="open_in_new" />
-                    <span>{app.label}</span>
-                  </a>
+                    <Icon slot="icon" name="open_in_new" />
+                    {app.label}
+                  </m3e-button>
                 ))}
               </div>
             </div>
           </>
         )}
 
+        <Field>
+          UTR / UPI Ref No. (optional)
+          <input
+            value={utr}
+            maxLength={32}
+            onChange={(e) => setUtr(e.target.value.toUpperCase())}
+            placeholder="e.g. 435612345678"
+            className="num"
+          />
+        </Field>
+
+        <ProofPicker proof={proof} onChange={setProof} disabled={busy} />
+
+        {upiId && !amountErr && validPaise > 0 && (
+          <m3e-button
+            variant="text"
+            href={whatsappUrl(
+              `Hi ${receiver?.name || ""}, I paid ${rupees(validPaise)} on UPI for ${flatName}${utr.trim() ? ` (UTR: ${utr.trim()})` : ""}. Please confirm on SplitStay!`,
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon slot="icon" name="share" />
+            Share update on WhatsApp
+          </m3e-button>
+        )}
+
         <CalloutBanner variant="secondary" icon="info">
-          Opens your UPI app directly. SplitStay does not verify bank transfers
-          — come back and tap “I already paid” so {receiver?.name || "the receiver"} can confirm.
+          Opens your UPI app directly. Attached screenshots and UTRs help your
+          flatmate verify manually — SplitStay does not verify bank transfers.
         </CalloutBanner>
       </div>
       <div slot="actions" className="actions">
@@ -180,7 +215,12 @@ export function UpiSheet({
           disabled={busy || Boolean(amountErr) || validPaise <= 0}
           icon="check"
           onClick={() => {
-            onMarkPaid(transfer.receiver, validPaise);
+            onMarkPaid(transfer.receiver, validPaise, {
+              utr: utr.trim() || undefined,
+              proof: proof
+                ? { mimeType: proof.mimeType, base64: proof.base64 }
+                : undefined,
+            });
             onClose();
           }}
         >

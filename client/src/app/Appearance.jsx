@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Field,
+  M3eConnectedChoices,
   M3eSelect,
   M3eSlider,
   StatusBadge,
@@ -84,18 +85,12 @@ export function SettingsPanel({ theme, fullPage = false, onDone }) {
     return (
       <div className="setting-group">
         <h3>{label}</h3>
-        <div className="choices">
-          {Object.entries(options).map(([id, name]) => (
-            <m3e-filter-chip
-              key={id}
-              selected={p[key] === id}
-              aria-pressed={p[key] === id}
-              onClick={() => update({ [key]: id })}
-            >
-              {name}
-            </m3e-filter-chip>
-          ))}
-        </div>
+        <M3eConnectedChoices
+          label={label}
+          value={p[key]}
+          options={options}
+          onChange={(val) => update({ [key]: val })}
+        />
       </div>
     );
   }
@@ -103,19 +98,17 @@ export function SettingsPanel({ theme, fullPage = false, onDone }) {
   return (
     <div className={fullPage ? "settings-page" : "settings"}>
       <div className="settings-tabs">
-        <div className="choices" role="tablist" aria-label="Settings sections">
+        <m3e-tabs variant="primary" aria-label="Settings sections">
           {SECTIONS.map(([id, label]) => (
-            <m3e-filter-chip
+            <m3e-tab
               key={id}
-              role="tab"
-              aria-selected={tab === id}
               selected={tab === id}
               onClick={() => setTab(id)}
             >
               {label}
-            </m3e-filter-chip>
+            </m3e-tab>
           ))}
-        </div>
+        </m3e-tabs>
       </div>
 
       <motion.div

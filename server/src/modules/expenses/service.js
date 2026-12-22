@@ -5,6 +5,7 @@ export const money = z.int().positive().max(10000000000);
 const label = z.string().trim().min(1).max(80);
 const schema = z.strictObject({
   title: label,
+  note: z.string().trim().max(180).optional(),
   category: label,
   date: z.iso.date(),
   payer: label,

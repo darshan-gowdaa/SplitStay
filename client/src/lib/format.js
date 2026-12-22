@@ -96,3 +96,7 @@ export async function copyText(text, onCopied) {
     onCopied(false);
   }
 }
+/** Build a safe pre-filled WhatsApp share URL (opens WhatsApp directly). */
+export function whatsappUrl(text) {
+  return "https://wa.me/?text=" + encodeURIComponent(String(text || ""));
+}

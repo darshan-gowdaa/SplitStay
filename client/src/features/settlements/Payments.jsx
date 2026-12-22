@@ -11,12 +11,18 @@ import {
   ConfirmDialog,
 } from "../../design-system/components/Button.jsx";
 import { UpiSheet } from "./UpiSheet.jsx";
-import { copyText, paise, rupees } from "../../lib/format.js";
+import { ProofPicker } from "./ProofPicker.jsx";
+import { copyText, paise, rupees, whatsappUrl } from "../../lib/format.js";
 
-export function Payments({ flat, user, name, save, busy, amount }) {
+export function Payments({ flat, path, user, name, save, busy, amount }) {
   const [review, setReview] = useState(null);
   const [upiTransfer, setUpiTransfer] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
+  const [utr, setUtr] = useState("");
+  const [proof, setProof] = useState(null);
+  const [attachTarget, setAttachTarget] = useState(null);
+  const [attachProof, setAttachProof] = useState(null);
+  const [viewProof, setViewProof] = useState(null);
   const [amountError, setAmountError] = useState("");
   const [cancelTarget, setCancelTarget] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -41,6 +47,8 @@ export function Payments({ flat, user, name, save, busy, amount }) {
 
   function openRecord(t) {
     setCustomAmount(String(t.total / 100));
+    setUtr("");
+    setProof(null);
     setAmountError("");
     setReview({ payment: t, status: null });
   }
@@ -61,13 +69,37 @@ export function Payments({ flat, user, name, save, busy, amount }) {
       setAmountError(err.message);
       return;
     }
-    save("payments", { receiver: p.receiver, total: val });
+    const cleanUtr = utr.trim().toUpperCase();
+    if (cleanUtr && !/^[A-Z0-9]{6,32}$/.test(cleanUtr)) {
+      setAmountError("UTR must be 6–32 letters or digits");
+      return;
+    }
+    save("payments", {
+      receiver: p.receiver,
+      total: val,
+      ...(cleanUtr ? { utr: cleanUtr } : {}),
+      ...(proof
+        ? { proof: { mimeType: proof.mimeType, base64: proof.base64 } }
+        : {}),
+    });
     setReview(null);
   }
 
   const upiReceiver = upiTransfer
     ? flat.members.find((m) => m.uid === upiTransfer.receiver)
     : null;
+
+  // Compute raw unsimplified pairwise IOU count to show graph simplification savings
+  const rawEdges = new Set();
+  for (const e of flat.expenses || []) {
+    for (const part of e.parts || []) {
+      if (part.id !== e.payer && part.amount > 0) {
+        const key = [part.id, e.payer].sort().join("/");
+        rawEdges.add(key);
+      }
+    }
+  }
+  const savedTransfers = Math.max(0, rawEdges.size - flat.transfers.length);
 
   return (
     <div className="grid">
@@ -86,126 +118,193 @@ export function Payments({ flat, user, name, save, busy, amount }) {
           SplitStay records payments made outside the app. Pay via UPI or cash,
           then wait for the receiver to confirm.
         </CalloutBanner>
+        {savedTransfers > 0 && (
+          <div className="split-preview num">
+            Debt simplifier collapsed {rawEdges.size} pairwise IOUs into{" "}
+            {flat.transfers.length} transfer{flat.transfers.length === 1 ? "" : "s"}{" "}
+            ({savedTransfers} fewer payment{savedTransfers === 1 ? "" : "s"} needed).
+          </div>
+        )}
         {!flat.transfers.length && <Empty>All settled</Empty>}
-        {flat.transfers.map((t) => {
-          const waiting = flat.pendingPairs.includes(
-            t.payer + "/" + t.receiver,
-          );
-          return (
-            <div className="task" key={t.payer + t.receiver}>
-              <div className="row">
-                <Avatar name={name(t.payer)} />
-                <div className="row-main">
-                  <b>{name(t.payer)}</b>
-                  <small>owes {name(t.receiver)}</small>
-                </div>
-                <b className="num">{amount(t.total)}</b>
-              </div>
-              {waiting ? (
-                <small className="actions">
-                  <Icon name="schedule" />
-                  Awaiting {name(t.receiver)}’s review
-                </small>
-              ) : (
-                t.payer === user.id && (
-                  <div className="choices">
-                    <Button
-                      disabled={busy}
-                      icon="qr_code_2"
-                      onClick={() => setUpiTransfer(t)}
-                    >
-                      Pay via UPI
-                    </Button>
-                    <Button
-                      variant="tonal"
-                      disabled={busy}
-                      icon="payments"
-                      onClick={() => openRecord(t)}
-                    >
-                      Record payment
-                    </Button>
-                  </div>
-                )
-              )}
-            </div>
-          );
-        })}
+        {flat.transfers.length > 0 && (
+          <m3e-list variant="segmented" className="seg-list">
+            {flat.transfers.map((t) => {
+              const waiting = flat.pendingPairs.includes(
+                t.payer + "/" + t.receiver,
+              );
+              return (
+                <m3e-list-item key={t.payer + t.receiver}>
+                  <Avatar slot="leading" name={name(t.payer)} />
+                  <b>
+                    {name(t.payer)} owes {name(t.receiver)}
+                  </b>
+                  <span slot="supporting-text">
+                    {waiting ? (
+                      <span className="actions">
+                        <Icon name="schedule" />
+                        Awaiting {name(t.receiver)}’s review
+                      </span>
+                    ) : t.payer === user.id ? (
+                      <div className="choices seg-actions">
+                        <Button
+                          disabled={busy}
+                          icon="qr_code_2"
+                          onClick={() => setUpiTransfer(t)}
+                        >
+                          Pay via UPI
+                        </Button>
+                        <Button
+                          variant="tonal"
+                          disabled={busy}
+                          icon="payments"
+                          onClick={() => openRecord(t)}
+                        >
+                          Record payment
+                        </Button>
+                      </div>
+                    ) : t.receiver === user.id ? (
+                      <div className="choices seg-actions">
+                        <m3e-button
+                          variant="outlined"
+                          href={whatsappUrl(
+                            `Hey ${name(t.payer)}, friendly reminder from ${flat.name} on SplitStay: ${rupees(t.total)} is due whenever you get a chance${flat.members.find((m) => m.uid === user.id)?.upiId ? ` (UPI: ${flat.members.find((m) => m.uid === user.id).upiId})` : ""}. Thanks!`,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Icon slot="icon" name="notifications_active" />
+                          Remind on WhatsApp
+                        </m3e-button>
+                      </div>
+                    ) : (
+                      "Suggested transfer"
+                    )}
+                  </span>
+                  <b slot="trailing" className="num">
+                    {amount(t.total)}
+                  </b>
+                </m3e-list-item>
+              );
+            })}
+          </m3e-list>
+        )}
       </Card>
       <Card>
         <h2>Payment history</h2>
         {!flat.payments.length && (
           <Empty icon="payments">No payments recorded yet.</Empty>
         )}
-        {flat.payments.map((p) => {
-          const tone =
-            p.status === "confirmed"
-              ? "pos"
-              : p.status === "rejected"
-                ? "neg"
-                : "warn";
-          const icon =
-            p.status === "confirmed"
-              ? "check_circle"
-              : p.status === "rejected"
-                ? "cancel"
-                : "schedule";
-          const label =
-            p.status === "confirmed"
-              ? "Confirmed"
-              : p.status === "rejected"
-                ? "Rejected"
-                : "Pending";
-          return (
-            <div className="task" key={p._id}>
-              <div className="row">
-                <Avatar name={name(p.payer)} />
-                <div className="row-main">
-                  <b>
-                    {name(p.payer)} to {name(p.receiver)}
+        {flat.payments.length > 0 && (
+          <m3e-list variant="segmented" className="seg-list">
+            {flat.payments.map((p) => {
+              const tone =
+                p.status === "confirmed"
+                  ? "pos"
+                  : p.status === "rejected"
+                    ? "neg"
+                    : "warn";
+              const icon =
+                p.status === "confirmed"
+                  ? "check_circle"
+                  : p.status === "rejected"
+                    ? "cancel"
+                    : "schedule";
+              const label =
+                p.status === "confirmed"
+                  ? "Confirmed"
+                  : p.status === "rejected"
+                    ? "Rejected"
+                    : "Pending";
+              return (
+                <m3e-list-item key={p._id}>
+                  <Avatar slot="leading" name={name(p.payer)} />
+                  <span className="actions">
+                    <b>
+                      {name(p.payer)} to {name(p.receiver)}
+                    </b>
+                    <StatusBadge tone={tone} icon={icon}>
+                      {label}
+                    </StatusBadge>
+                  </span>
+                  <span slot="supporting-text" className="seg-support">
+                    <small className="status">
+                      {notes[p.status] ||
+                        "Waiting for " +
+                          name(p.receiver) +
+                          ". Balances have not changed."}
+                    </small>
+                    {(p.utr || p.hasProof) && (
+                      <div className="choices">
+                        {p.utr && (
+                          <StatusBadge tone="neutral" icon="tag">
+                            UTR: {p.utr}
+                          </StatusBadge>
+                        )}
+                        {p.hasProof && (
+                          <Button
+                            variant="outlined"
+                            icon="image"
+                            onClick={() => setViewProof(p)}
+                          >
+                            View screenshot
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    {p.receiver === user.id && p.status === "pending" && (
+                      <div className="choices seg-actions">
+                        <Button
+                          disabled={busy}
+                          icon="check"
+                          onClick={() =>
+                            setReview({ payment: p, status: "confirmed" })
+                          }
+                        >
+                          Confirm
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          disabled={busy}
+                          icon="close"
+                          onClick={() =>
+                            setReview({ payment: p, status: "rejected" })
+                          }
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    )}
+                    {p.payer === user.id && p.status === "pending" && (
+                      <div className="choices">
+                        <Button
+                          variant="tonal"
+                          icon="add_photo_alternate"
+                          disabled={busy}
+                          onClick={() => {
+                            setAttachProof(null);
+                            setAttachTarget(p);
+                          }}
+                        >
+                          {p.hasProof ? "Replace screenshot" : "Attach screenshot"}
+                        </Button>
+                        <Button
+                          variant="text"
+                          disabled={busy}
+                          onClick={() => setCancelTarget(p)}
+                        >
+                          Cancel pending record
+                        </Button>
+                      </div>
+                    )}
+                  </span>
+                  <b slot="trailing" className="num">
+                    {amount(p.total)}
                   </b>
-                  <StatusBadge tone={tone} icon={icon}>
-                    {label}
-                  </StatusBadge>
-                </div>
-                <b className="num">{amount(p.total)}</b>
-              </div>
-              <small className="status">
-                {notes[p.status] ||
-                  "Waiting for " +
-                    name(p.receiver) +
-                    ". Balances have not changed."}
-              </small>
-              {p.receiver === user.id && p.status === "pending" && (
-                <div className="choices">
-                  <Button
-                    disabled={busy}
-                    icon="check"
-                    onClick={() => setReview({ payment: p, status: "confirmed" })}
-                  >
-                    Confirm
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    disabled={busy}
-                    icon="close"
-                    onClick={() => setReview({ payment: p, status: "rejected" })}
-                  >
-                    Reject
-                  </Button>
-                </div>
-              )}
-              {p.payer === user.id && p.status === "pending" && (
-                <Button
-                  variant="text"
-                  disabled={busy}
-                  onClick={() => setCancelTarget(p)}
-                >
-                  Cancel pending record
-                </Button>
-              )}
-            </div>
-          );
-        })}
+                </m3e-list-item>
+              );
+            })}
+          </m3e-list>
+        )}
       </Card>
       <UpiSheet
         key={
@@ -219,10 +318,92 @@ export function Payments({ flat, user, name, save, busy, amount }) {
         flatName={flat.name}
         busy={busy}
         onClose={() => setUpiTransfer(null)}
-        onMarkPaid={(receiver, total) =>
-          save("payments", { receiver, total })
+        onMarkPaid={(receiver, total, extra) =>
+          save("payments", {
+            receiver,
+            total,
+            ...(extra?.utr ? { utr: extra.utr } : {}),
+            ...(extra?.proof ? { proof: extra.proof } : {}),
+          })
         }
       />
+      {viewProof && (
+        <m3e-dialog
+          open
+          dismissible
+          close-label="Close screenshot"
+          onclosed={() => setViewProof(null)}
+          aria-label="Payment screenshot proof"
+        >
+          <h2 slot="header">Payment proof · {amount(viewProof.total)}</h2>
+          <div className="upi-sheet">
+            <small>
+              {name(viewProof.payer)} to {name(viewProof.receiver)}
+              {viewProof.utr ? " · UTR: " + viewProof.utr : ""}
+            </small>
+            <img
+              src={"/api/" + path + "/settlements/" + viewProof._id + "/proof"}
+              alt={"Payment screenshot from " + name(viewProof.payer)}
+              className="proof-full"
+            />
+            <CalloutBanner variant="secondary" icon="info">
+              Verify this transfer directly in your bank or UPI app before confirming.
+            </CalloutBanner>
+          </div>
+          <div slot="actions" className="actions">
+            <Button variant="text" onClick={() => setViewProof(null)}>
+              Close
+            </Button>
+          </div>
+        </m3e-dialog>
+      )}
+      {attachTarget && (
+        <m3e-dialog
+          open
+          dismissible
+          close-label="Close attach dialog"
+          onclosed={() => setAttachTarget(null)}
+          aria-label="Attach UPI screenshot"
+        >
+          <h2 slot="header">Attach payment screenshot</h2>
+          <div className="upi-sheet">
+            <small>
+              {name(attachTarget.payer)} to {name(attachTarget.receiver)} ·{" "}
+              {amount(attachTarget.total)}
+            </small>
+            <ProofPicker
+              proof={attachProof}
+              onChange={setAttachProof}
+              disabled={busy}
+            />
+          </div>
+          <div slot="actions" className="actions">
+            <Button variant="text" onClick={() => setAttachTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={busy || !attachProof}
+              icon="upload"
+              onClick={() => {
+                save(
+                  "payments",
+                  {
+                    proof: {
+                      mimeType: attachProof.mimeType,
+                      base64: attachProof.base64,
+                    },
+                  },
+                  attachTarget._id + "/proof",
+                  () => setAttachTarget(null),
+                  "POST",
+                );
+              }}
+            >
+              Save screenshot
+            </Button>
+          </div>
+        </m3e-dialog>
+      )}
       {review && (
         <m3e-dialog
           open
@@ -253,6 +434,17 @@ export function Payments({ flat, user, name, save, busy, amount }) {
                   }}
                 />
               </Field>
+              <Field>
+                UTR / UPI Ref No. (optional)
+                <input
+                  value={utr}
+                  maxLength={32}
+                  onChange={(e) => setUtr(e.target.value.toUpperCase())}
+                  placeholder="e.g. 435612345678"
+                  className="num"
+                />
+              </Field>
+              <ProofPicker proof={proof} onChange={setProof} disabled={busy} />
               {amountError && (
                 <div role="alert" className="inline-error">
                   {amountError}

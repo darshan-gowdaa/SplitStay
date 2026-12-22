@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import {
   Button,
   Field,
@@ -5,8 +6,8 @@ import {
   Icon,
   Empty,
 } from "../../design-system/components/Button.jsx";
-import Link from "next/link";
 export function House({ user, run, busy }) {
+  const router = useRouter();
   return (
     <>
       <h1>Hi, {user.name}</h1>
@@ -21,21 +22,20 @@ export function House({ user, run, busy }) {
           </Empty>
         </Card>
       ) : (
-        <div className="house-list">
+        <m3e-list variant="segmented" className="house-list">
           {user.flats.map((f) => (
-            <Link
-              className="house-tile"
+            <m3e-list-item-button
               key={f._id}
-              href={"/households/" + f._id}
+              onClick={() => router.push("/households/" + f._id)}
             >
-              <span className="tile">
+              <span className="tile" slot="leading">
                 <Icon name="apartment" />
               </span>
               <b>{f.name}</b>
-              <Icon name="arrow_forward" />
-            </Link>
+              <Icon slot="trailing" name="arrow_forward" />
+            </m3e-list-item-button>
           ))}
-        </div>
+        </m3e-list>
       )}
       <div className="grid">
         {["name", "code"].map((field) => (

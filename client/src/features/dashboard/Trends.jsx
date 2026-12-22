@@ -14,6 +14,7 @@ import {
   Card,
   Empty,
   Icon,
+  M3eSegmentedChoices,
   M3eSelect,
 } from "../../design-system/components/Button.jsx";
 import { rupees, monthLabel } from "../../lib/format.js";
@@ -90,22 +91,16 @@ export function Trends({ report, flat, hidden }) {
         <Empty icon="bar_chart">Add expenses to see monthly totals.</Empty>
       ) : (
         <>
-          <div className="choices">
-            {[
-              ["categories", "Categories"],
-              ["monthly", "Monthly"],
-              ["members", "By member"],
-            ].map(([key, label]) => (
-              <m3e-filter-chip
-                key={key}
-                selected={view === key}
-                aria-pressed={view === key}
-                onClick={() => setView(key)}
-              >
-                {label}
-              </m3e-filter-chip>
-            ))}
-          </div>
+          <M3eSegmentedChoices
+            label="Spending view"
+            value={view}
+            options={[
+              { value: "categories", label: "Categories", icon: "pie_chart" },
+              { value: "monthly", label: "Monthly", icon: "bar_chart" },
+              { value: "members", label: "Members", icon: "group" },
+            ]}
+            onChange={setView}
+          />
 
           {view === "categories" && (
             <>

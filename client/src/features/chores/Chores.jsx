@@ -7,6 +7,7 @@ import {
   Card,
   Empty,
   ConfirmDialog,
+  M3eSegmentedChoices,
   M3eSelect,
   StatusBadge,
 } from "../../design-system/components/Button.jsx";
@@ -34,6 +35,14 @@ export function Chores({ flat, user, admin, name, save, busy }) {
       (m) => activeChores.filter((c) => c.uid === m.uid).length,
     ),
   );
+  function suggestFairest() {
+    const pick = [...flat.members].sort((a, b) => {
+      const ca = activeChores.filter((c) => c.uid === a.uid).length;
+      const cb = activeChores.filter((c) => c.uid === b.uid).length;
+      return ca - cb || a.name.localeCompare(b.name);
+    })[0];
+    if (pick) setAssignee(pick.uid);
+  }
   const visible = flat.chores.filter((c) => {
     if (filter === "mine") return c.uid === user.id;
     if (filter === "overdue") return !c.done && c.due < now;
@@ -55,22 +64,16 @@ export function Chores({ flat, user, admin, name, save, busy }) {
             value={(100 * doneCount) / flat.chores.length}
           />
         )}
-        <div className="choices">
-          {[
+        <M3eSegmentedChoices
+          label="Filter chores"
+          value={filter}
+          options={[
             ["all", "All"],
             ["mine", "Mine"],
             ["overdue", "Overdue"],
-          ].map(([key, label]) => (
-            <m3e-filter-chip
-              key={key}
-              selected={filter === key}
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-            >
-              {label}
-            </m3e-filter-chip>
-          ))}
-        </div>
+          ]}
+          onChange={setFilter}
+        />
         {!visible.length && (
           <Empty icon="task_alt">
             {flat.chores.length
@@ -114,15 +117,31 @@ export function Chores({ flat, user, admin, name, save, busy }) {
                     {friendlyDate(c.due)}
                   </StatusBadge>
                 )}
-                {!c.done && canAct && (
-                  <Button
-                    icon="check"
-                    variant={c.uid === user.id ? "filled" : "tonal"}
-                    disabled={busy}
-                    onClick={() => save("chores", {}, c._id)}
-                  >
-                    Mark done
-                  </Button>
+                {!c.done && (
+                  <div className="choices">
+                    {canAct && (
+                      <Button
+                        icon="check"
+                        variant={c.uid === user.id ? "filled" : "tonal"}
+                        disabled={busy}
+                        onClick={() => save("chores", {}, c._id)}
+                      >
+                        Mark done
+                      </Button>
+                    )}
+                    {c.uid !== user.id && (
+                      <Button
+                        icon="front_hand"
+                        variant="outlined"
+                        disabled={busy}
+                        onClick={() =>
+                          save("chores", { uid: user.id }, c._id, undefined, "PATCH")
+                        }
+                      >
+                        Claim
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -134,30 +153,40 @@ export function Chores({ flat, user, admin, name, save, busy }) {
           <Card>
             <h2>Workload balance</h2>
             <small>Active chores assigned per flatmate</small>
-            {flat.members.map((m) => {
-              const count = activeChores.filter((c) => c.uid === m.uid).length;
-              return (
-                <div className="workload-row" key={m.uid}>
-                  <div className="line">
-                    <span className="actions">
-                      <Avatar name={m.name} size={28} />
-                      <b>{m.name}</b>
+            <m3e-list variant="segmented" className="seg-list">
+              {flat.members.map((m) => {
+                const count = activeChores.filter((c) => c.uid === m.uid).length;
+                return (
+                  <m3e-list-item key={m.uid}>
+                    <Avatar slot="leading" name={m.name} size={32} />
+                    <b>{m.name}</b>
+                    <span slot="supporting-text">
+                      <m3e-linear-progress-indicator
+                        aria-label={m.name + " active chores"}
+                        value={(100 * count) / maxLoad}
+                      />
                     </span>
-                    <small className="num">
+                    <small slot="trailing" className="num">
                       {count} active
                     </small>
-                  </div>
-                  <m3e-linear-progress-indicator
-                    aria-label={m.name + " active chores"}
-                    value={(100 * count) / maxLoad}
-                  />
-                </div>
-              );
-            })}
+                  </m3e-list-item>
+                );
+              })}
+            </m3e-list>
           </Card>
         )}
         <Card>
-          <h2>New chore</h2>
+          <div className="line">
+            <h2>New chore</h2>
+            <Button
+              type="button"
+              variant="text"
+              icon="balance"
+              onClick={suggestFairest}
+            >
+              Suggest fairest
+            </Button>
+          </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();

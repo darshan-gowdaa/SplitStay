@@ -15,7 +15,8 @@ import {
   MorphLoader,
   CalloutBanner,
   DashboardSkeleton,
-  ListSkeleton,
+  DemoGridSkeleton,
+  HouseListSkeleton,
 } from "../design-system/components/Button.jsx";
 import { Appearance } from "./Appearance.jsx";
 import { HouseArt } from "./HouseArt.jsx";
@@ -147,7 +148,7 @@ function Screen({ theme }) {
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
   const error = mutation.error || showUserError || flatQuery.error;
   return (
-    <main className="shell">
+    <main className={user && id ? "shell has-nav" : "shell"}>
       <header>
         <Link href={user ? "/households" : "/"}>
           <Icon name="cottage" />
@@ -245,28 +246,31 @@ function Screen({ theme }) {
             Pick a fictional flatmate at Gulmohar House (Bengaluru). Shared
             demo — please avoid entering real personal or banking details.
           </p>
-          {demo.isPending && <ListSkeleton rows={3} />}
-          <div className="demo-grid">
-            {demo.data?.people.map((name, idx) => (
-              <button
-                type="button"
-                className="demo-person"
-                key={name}
-                disabled={mutation.isPending}
-                onClick={() =>
-                  mutation.mutate({ path: "demo/flatmates", data: { name } })
-                }
-              >
-                <Avatar
-                  name={name}
-                  size={56}
-                  animate={calm ? false : "always"}
-                />
-                <b>{name}</b>
-                <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
-              </button>
-            ))}
-          </div>
+          {demo.isPending && <DemoGridSkeleton count={5} />}
+          {!demo.isPending && demo.data?.people?.length > 0 && (
+            <div className="demo-grid">
+              {demo.data.people.map((name, idx) => (
+                <m3e-card
+                  actionable
+                  variant="outlined"
+                  className="demo-person"
+                  key={name}
+                  disabled={mutation.isPending}
+                  onClick={() =>
+                    mutation.mutate({ path: "demo/flatmates", data: { name } })
+                  }
+                >
+                  <Avatar
+                    name={name}
+                    size={56}
+                    animate={calm ? false : "always"}
+                  />
+                  <b>{name}</b>
+                  <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
+                </m3e-card>
+              ))}
+            </div>
+          )}
           {demo.error && (
             <Empty icon="info">
               Demo mode is disabled on this server (run <code>npm run demo</code>{" "}
@@ -312,9 +316,11 @@ function Screen({ theme }) {
       ) : user && id && flatQuery.isFetching && !flat ? (
         <DashboardSkeleton />
       ) : userQuery.isPending ? (
-        <div className="center-loader">
-          <MorphLoader label="Opening SplitStay…" contained />
-        </div>
+        id ? <DashboardSkeleton /> : pathname === "/households" ? <HouseListSkeleton /> : (
+          <div className="center-loader">
+            <MorphLoader label="Opening SplitStay…" contained />
+          </div>
+        )
       ) : !user ? (
         <div className="auth">
           <div className="welcome">

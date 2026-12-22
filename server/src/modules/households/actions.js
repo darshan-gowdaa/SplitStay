@@ -4,6 +4,8 @@ import { chore } from "../chores/service.js";
 import { admin } from "./service.js";
 import { expense } from "../expenses/service.js";
 import { settle } from "../settlements/service.js";
+import { decodeProof } from "../settlements/proof.js";
+import { SettlementProof } from "../settlements/proof-model.js";
 import { ledger } from "../../../../shared/ledger.js";
 import { check } from "../../middleware/errors.js";
 import { z } from "zod";
@@ -17,9 +19,90 @@ export async function change(flat, user, method, kind, id, input) {
   if (["shopping", "discussion", "monthly"].includes(kind))
     event = extra(flat, user, kind, id, input, owner, method);
   if (kind === "chores") event = chore(flat, user, input, id, owner, method);
+  if (kind === "notes") {
+    flat.notes = flat.notes || [];
+    if (method === "POST") {
+      const { text, pinned = false } = z
+        .strictObject({
+          text: z.string().trim().min(1).max(240),
+          pinned: z.boolean().optional(),
+        })
+        .parse(input);
+      check(flat.notes.length < 50, "Pinboard limit reached (50 notes)");
+      flat.notes.unshift({
+        text,
+        author: user.name,
+        uid: user.id,
+        pinned: Boolean(pinned),
+        at: new Date().toISOString(),
+      });
+      event = "posted a house note";
+    } else {
+      const note = flat.notes.id(id);
+      check(note, "Note not found", 404);
+      if (method === "DELETE") {
+        check(owner || note.uid === user.id, "Author or admin only", 403);
+        note.deleteOne();
+        event = "removed a house note";
+      } else {
+        const { pinned } = z
+          .strictObject({ pinned: z.boolean() })
+          .parse(input);
+        note.pinned = pinned;
+        event = pinned ? "pinned a house note" : "unpinned a house note";
+      }
+    }
+  }
   if (kind === "expenses")
     event = expense(flat, user, method, input, id, owner);
-  if (kind === "payments") event = settle(flat, user, input, id, method);
+  if (kind === "payments") {
+    let proofDoc = null;
+    let body = input;
+    if (method === "POST" && !id && input && typeof input === "object" && "proof" in input) {
+      const { proof, ...rest } = input;
+      if (proof) proofDoc = decodeProof(proof);
+      body = rest;
+    }
+    event = settle(flat, user, body, id, method, Boolean(proofDoc));
+    const createdPaymentId =
+      method === "POST" && !id ? flat.payments[0]?._id?.toString() : null;
+    check(event, "Unknown action");
+    if (method === "POST" && !id) {
+      check(
+        flat.expenses.length + flat.payments.length + flat.chores.length < 2000,
+        "Household record limit reached",
+      );
+    }
+    flat.activity.unshift(
+      user.name +
+        " " +
+        event +
+        " · " +
+        new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }),
+    );
+    if (flat.activity.length > 500) flat.activity = flat.activity.slice(0, 500);
+    await flat.save();
+    if (proofDoc && createdPaymentId) {
+      await SettlementProof.findOneAndUpdate(
+        { householdId: flat._id.toString(), paymentId: createdPaymentId },
+        {
+          householdId: flat._id.toString(),
+          paymentId: createdPaymentId,
+          uploadedBy: user.id,
+          ...proofDoc,
+          createdAt: new Date(),
+        },
+        { upsert: true, new: true },
+      );
+    }
+    if (method === "DELETE" && id) {
+      await SettlementProof.deleteOne({
+        householdId: flat._id.toString(),
+        paymentId: id,
+      });
+    }
+    return { ok: true };
+  }
   if (kind === "members") {
     if (method === "PATCH") {
       check(id === user.id, "You can only update your own UPI ID", 403);
@@ -109,6 +192,9 @@ export function summary(flat, query) {
       .filter((p) => p.status === "pending")
       .map((p) => p.payer + "/" + p.receiver),
     shopping: flat.shopping,
+    notes: [...(flat.notes || [])].sort(
+      (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
+    ),
     chores: slice(flat.chores),
     members,
     name,

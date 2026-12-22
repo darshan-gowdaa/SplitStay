@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Trends } from "../features/dashboard/Trends.jsx";
-import { Harmony } from "../features/dashboard/Harmony.jsx";
+import { Harmony, computeHarmony } from "../features/dashboard/Harmony.jsx";
 import { Statement } from "../features/dashboard/Statement.jsx";
 import { SettingsPanel } from "./Appearance.jsx";
 import { motion } from "motion/react";
@@ -46,6 +46,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const [showKeys, setShowKeys] = useState(false);
   const [upiDraft, setUpiDraft] = useState("");
   const [upiEditing, setUpiEditing] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
   const gPending = useRef(false);
   const tab =
     Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
@@ -105,7 +106,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const admin = currentMember?.role === "admin";
   const name = (uid) =>
     members.find((m) => m.uid === uid)?.name || "Former member";
-  function resource(kind, rid, method) {
+  function resource(kind, rid, method, data) {
     switch (kind) {
       case "discussion":
         return "expenses/" + rid + "/discussion";
@@ -121,10 +122,12 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           : "shopping-items";
       case "chores":
         return rid
-          ? method === "DELETE"
+          ? method === "DELETE" || (method === "PATCH" && data?.uid)
             ? "chores/" + rid
             : "chores/" + rid + "/completion"
           : "chores";
+      case "notes":
+        return rid ? "notes/" + rid : "notes";
       default:
         return kind + (rid ? "/" + rid : "");
     }
@@ -132,7 +135,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const save = (kind, data, rid, done, explicitMethod) => {
     const method = explicitMethod || (rid ? (data ? "PATCH" : "DELETE") : "POST");
     run({
-      path: path + "/" + resource(kind, rid, method),
+      path: path + "/" + resource(kind, rid, method, data),
       data,
       method,
       done,
@@ -140,10 +143,16 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   };
   const hidden = Boolean(theme?.prefs?.hideAmounts);
   const amount = (value) => (hidden ? "••••" : rupees(value));
-  const props = { flat, user, name, save, busy, admin, hidden, amount };
+  const props = { flat, path, user, name, save, busy, admin, hidden, amount };
   const balance = flat.balances?.[user.id] ?? 0;
   const tasks = (flat.chores || []).filter((c) => c.uid === user.id);
   const active = tasks.filter((c) => !c.done);
+  const latestMonth = Object.keys(flat.report?.months || {}).sort().at(-1);
+  const monthSpend = latestMonth ? flat.report.months[latestMonth] || 0 : 0;
+  const overdueChores = (flat.chores || []).filter(
+    (c) => !c.done && c.due < new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }),
+  ).length;
+  const harmonyScore = computeHarmony(flat).score;
   const tabs = {
     Home: "home",
     Bills: "receipt_long",
@@ -153,26 +162,18 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
     Settings: "tune",
   };
   function items() {
-    return Object.entries(tabs).map(([title, icon]) => {
-      const href = "/" + path + sections[title];
-      return (
-        <m3e-nav-item
-          key={title}
-          aria-label={title}
-          href={href}
-          selected={title === tab}
-          onClick={(e) => {
-            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
-              e.preventDefault();
-              go({ tab: title });
-            }
-          }}
-        >
-          <Icon slot="icon" name={icon} />
-          {title}
-        </m3e-nav-item>
-      );
-    });
+    return Object.entries(tabs).map(([title, icon]) => (
+      <m3e-nav-item
+        key={title}
+        aria-label={title}
+        selected={title === tab}
+        onClick={() => go({ tab: title })}
+      >
+        <Icon slot="icon" name={icon} />
+        <Icon slot="selected-icon" name={icon} filled />
+        {title}
+      </m3e-nav-item>
+    ));
   }
   function shareDelta(e) {
     const myPart = e.parts?.find((p) => p.id === user.id)?.amount ?? 0;
@@ -191,6 +192,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const showSpending = theme?.prefs?.showSpending !== false;
   const showChores = theme?.prefs?.showChores !== false;
   const showActivity = theme?.prefs?.showActivity !== false;
+  const pinnedNote = (flat.notes || []).find((n) => n.pinned);
   return (
     <>
       <nav aria-label="Household">
@@ -244,49 +246,139 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           )}
         </div>
         {tab === "Home" && (
-          <>
-            <Card className="hero">
-              <HouseArt />
-              <div className="money">
-                <div className="actions">
-                  <span>
-                    {balance < 0
-                      ? "You owe"
-                      : balance > 0
-                        ? "You get back"
-                        : "All settled"}
-                  </span>
-                  <Action
-                    icon={hidden ? "visibility_off" : "visibility"}
-                    label={hidden ? "Show amounts" : "Hide amounts"}
-                    onClick={() => theme?.update({ hideAmounts: !hidden })}
-                  />
+          <div className="bento-dashboard">
+            {pinnedNote && (
+              <m3e-callout
+                variant="primary"
+                shape="rounded"
+                className="callout-box"
+              >
+                <Icon slot="icon" name="push_pin" />
+                <span slot="label">Pinned by {pinnedNote.author}</span>
+                <span>{pinnedNote.text}</span>
+              </m3e-callout>
+            )}
+            <div className="bento-top">
+              <Card className="hero">
+                <div className="hero-layout">
+                  <div className="money">
+                    <div className="hero-label-row">
+                      <span className="hero-kicker">
+                        {balance < 0
+                          ? "You owe"
+                          : balance > 0
+                            ? "You get back"
+                            : "All settled"}
+                      </span>
+                      <Action
+                        icon={hidden ? "visibility_off" : "visibility"}
+                        label={hidden ? "Show amounts" : "Hide amounts"}
+                        onClick={() => theme?.update({ hideAmounts: !hidden })}
+                      />
+                    </div>
+                    <motion.strong
+                      className="num hero-amount"
+                      key={String(hidden) + balance}
+                      initial={{ y: 6 }}
+                      animate={{ y: 0 }}
+                    >
+                      {amount(Math.abs(balance))}
+                    </motion.strong>
+                    <small className="hero-sub">
+                      {balance === 0
+                        ? "Everyone in " + flat.name + " is squared up."
+                        : flat.transfers.length +
+                          " simplified transfer" +
+                          (flat.transfers.length === 1 ? "" : "s") +
+                          " across " +
+                          members.length +
+                          " flatmates."}
+                    </small>
+                    <div className="hero-cta">
+                      <Button
+                        icon="add"
+                        onClick={() => go({ tab: "Bills", add: "1" })}
+                      >
+                        Add expense
+                      </Button>
+                      <Button variant="tonal" onClick={() => go({ tab: "Settle" })}>
+                        Settle up
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="hero-art-slot" aria-hidden="true">
+                    <HouseArt />
+                  </div>
                 </div>
-                <motion.strong
-                  className="num"
-                  key={String(hidden) + balance}
-                  initial={{ y: 6 }}
-                  animate={{ y: 0 }}
+              </Card>
+              <div className="kpi-grid">
+                <m3e-card
+                  actionable
+                  variant="filled"
+                  className="kpi-tile kpi-surface"
+                  onClick={() => go({ tab: "Bills" })}
                 >
-                  {amount(Math.abs(balance))}
-                </motion.strong>
-                <div className="actions">
-                  <Button
-                    icon="add"
-                    onClick={() => go({ tab: "Bills", add: "1" })}
-                  >
-                    Add expense
-                  </Button>
-                  <Button variant="tonal" onClick={() => go({ tab: "Settle" })}>
-                    Settle up
-                  </Button>
-                </div>
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="monitoring" /></span>
+                    <small>This month</small>
+                  </div>
+                  <strong className="num kpi-val">{amount(monthSpend)}</strong>
+                  <small className="kpi-meta">{flat.expenses.length} logged bills</small>
+                </m3e-card>
+                <m3e-card
+                  actionable
+                  variant="filled"
+                  className="kpi-tile kpi-tertiary"
+                  onClick={() => go({ tab: "Flat" })}
+                >
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="diversity_3" /></span>
+                    <small>Harmony</small>
+                  </div>
+                  <strong className="num kpi-val">{harmonyScore}%</strong>
+                  <small className="kpi-meta">
+                    {overdueChores ? overdueChores + " overdue chore" + (overdueChores > 1 ? "s" : "") : "All on track"}
+                  </small>
+                </m3e-card>
+                <m3e-card
+                  actionable
+                  variant="filled"
+                  className="kpi-tile kpi-secondary"
+                  onClick={() => go({ tab: "Settle" })}
+                >
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="payments" /></span>
+                    <small>Pending</small>
+                  </div>
+                  <strong className="num kpi-val">{flat.report?.pending ?? 0}</strong>
+                  <small className="kpi-meta">
+                    {flat.report?.pending ? "Awaiting confirmation" : "No pending proofs"}
+                  </small>
+                </m3e-card>
+                <m3e-card
+                  actionable
+                  variant="filled"
+                  className="kpi-tile kpi-surface"
+                  onClick={() => go({ tab: "Chores" })}
+                >
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="task_alt" /></span>
+                    <small>My chores</small>
+                  </div>
+                  <strong className="num kpi-val">{active.length}</strong>
+                  <small className="kpi-meta">
+                    {active.length ? "Due soon" : "All caught up"}
+                  </small>
+                </m3e-card>
               </div>
-            </Card>
-            <div className="grid">
+            </div>
+            <div className="bento-main">
               <Card>
-                <div className="line">
-                  <h2>Recent expenses</h2>
+                <div className="line card-head">
+                  <div>
+                    <h2>Recent expenses</h2>
+                    <small>Latest shared bills in {flat.name}</small>
+                  </div>
                   <Action
                     label="View all expenses"
                     icon="arrow_forward"
@@ -298,33 +390,42 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     Your first shared bill will appear here.
                   </Empty>
                 )}
-                {flat.expenses.slice(0, 4).map((e) => {
-                  const delta = shareDelta(e);
-                  return (
-                    <div className="row" key={e._id}>
-                      <span className="tile">
-                        <Icon name={categoryIcon(e.category)} />
-                      </span>
-                      <div className="row-main">
-                        <b>{e.title}</b>
-                        <small>
-                          {name(e.payer)} paid · {friendlyDate(e.date)}
-                        </small>
-                      </div>
-                      <div className="row-amount">
-                        <b className="num">{amount(e.total)}</b>
-                        <small className={"delta-" + delta.tone}>
-                          {delta.label}
-                        </small>
-                      </div>
-                    </div>
-                  );
-                })}
+                {flat.expenses.length > 0 && (
+                  <m3e-list variant="segmented" className="seg-list">
+                    {flat.expenses.slice(0, 4).map((e) => {
+                      const delta = shareDelta(e);
+                      return (
+                        <m3e-list-item key={e._id}>
+                          <span className="tile" slot="leading">
+                            <Icon name={categoryIcon(e.category)} />
+                          </span>
+                          <b className="item-title">{e.title}</b>
+                          <span slot="supporting-text" className="item-sub">
+                            {name(e.payer)} · {friendlyDate(e.date)}
+                          </span>
+                          <div slot="trailing" className="row-amount">
+                            <b className="num">{amount(e.total)}</b>
+                            <small className={"delta-" + delta.tone}>
+                              {delta.label}
+                            </small>
+                          </div>
+                        </m3e-list-item>
+                      );
+                    })}
+                  </m3e-list>
+                )}
               </Card>
               {showChores && (
                 <Card>
-                  <div className="line">
-                    <h2>My chores</h2>
+                  <div className="line card-head">
+                    <div>
+                      <h2>My chores</h2>
+                      <small>
+                        {active.length
+                          ? active.length + " remaining on this page"
+                          : "Nothing due right now"}
+                      </small>
+                    </div>
                     <Action
                       label="Open chores"
                       icon="arrow_forward"
@@ -334,37 +435,39 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   {!active.length ? (
                     <Empty>Nothing due on this page</Empty>
                   ) : (
-                    <>
-                      <small>{active.length} remaining</small>
-                      <m3e-linear-progress-indicator
-                        aria-label="Chores completed"
-                        variant="wavy"
-                        value={
-                          tasks.length
-                            ? (100 * (tasks.length - active.length)) /
-                              tasks.length
-                            : 0
-                        }
-                      />
-                    </>
+                    <m3e-linear-progress-indicator
+                      aria-label="Chores completed"
+                      variant="wavy"
+                      value={
+                        tasks.length
+                          ? (100 * (tasks.length - active.length)) /
+                            tasks.length
+                          : 0
+                      }
+                    />
                   )}
-                  {active.slice(0, 3).map((c) => (
-                    <div className="row" key={c._id}>
-                      <span className="tile">
-                        <Icon name="task_alt" />
-                      </span>
-                      <div className="row-main">
-                        <b>{c.title}</b>
-                        <small>{friendlyDate(c.due)}</small>
-                      </div>
-                      <Action
-                        label={"Complete " + c.title}
-                        disabled={busy}
-                        icon="check"
-                        onClick={() => save("chores", {}, c._id)}
-                      />
-                    </div>
-                  ))}
+                  {active.length > 0 && (
+                    <m3e-list variant="segmented" className="seg-list">
+                      {active.slice(0, 3).map((c) => (
+                        <m3e-list-item key={c._id}>
+                          <span className="tile" slot="leading">
+                            <Icon name="task_alt" />
+                          </span>
+                          <b className="item-title">{c.title}</b>
+                          <span slot="supporting-text" className="item-sub">
+                            {friendlyDate(c.due)}
+                          </span>
+                          <Action
+                            slot="trailing"
+                            label={"Complete " + c.title}
+                            disabled={busy}
+                            icon="check"
+                            onClick={() => save("chores", {}, c._id)}
+                          />
+                        </m3e-list-item>
+                      ))}
+                    </m3e-list>
+                  )}
                   {flat.report.pending > 0 && (
                     <Button
                       icon="payments"
@@ -378,7 +481,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
               )}
             </div>
             {(showSpending || showActivity) && (
-              <div className="grid">
+              <div className="bento-main">
                 {showSpending && (
                   <Trends report={flat.report} flat={flat} hidden={hidden} />
                 )}
@@ -386,22 +489,29 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   <Harmony flat={flat} calm={calm} />
                   {showActivity && (
                     <Card>
-                      <h2>Recent activity</h2>
+                      <div className="line card-head">
+                        <h2>Recent activity</h2>
+                        <Icon name="history" />
+                      </div>
                       {!flat.activity.length && (
                         <Empty icon="history">No activity yet.</Empty>
                       )}
-                      {flat.activity.slice(0, 8).map((a, i) => (
-                        <div className="event" key={i}>
-                          <Icon name="history" />
-                          <span>{a}</span>
-                        </div>
-                      ))}
+                      {flat.activity.length > 0 && (
+                        <m3e-list variant="segmented" className="seg-list">
+                          {flat.activity.slice(0, 6).map((a, i) => (
+                            <m3e-list-item key={i}>
+                              <Icon slot="leading" name="history" />
+                              <span className="event-copy">{a}</span>
+                            </m3e-list-item>
+                          ))}
+                        </m3e-list>
+                      )}
                     </Card>
                   )}
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
         {tab === "Chores" && <Chores {...props} />}
         {tab === "Bills" && (
@@ -423,6 +533,73 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
               amount={amount}
             />
             <Card>
+              <div className="line card-head">
+                <div>
+                  <h2>House pinboard</h2>
+                  <small>Wi-Fi hints, landlord info, guest dates & flat reminders</small>
+                </div>
+                <span className="tile">
+                  <Icon name="push_pin" />
+                </span>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = noteDraft.trim();
+                  if (!clean) return;
+                  save("notes", { text: clean, pinned: !(flat.notes || []).some((n) => n.pinned) }, null, () =>
+                    setNoteDraft(""),
+                  );
+                }}
+              >
+                <div className="inline-form">
+                  <Field>
+                    Post a note for flatmates
+                    <input
+                      maxLength="240"
+                      placeholder="e.g. Gas cylinder delivery tomorrow 10 AM"
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
+                    />
+                  </Field>
+                  <Button icon="add" disabled={busy || !noteDraft.trim()}>
+                    Post
+                  </Button>
+                </div>
+              </form>
+              {!(flat.notes || []).length ? (
+                <Empty icon="sticky_note_2">No notices pinned yet.</Empty>
+              ) : (
+                <m3e-list variant="segmented" className="seg-list">
+                  {flat.notes.map((n) => (
+                    <m3e-list-item key={n._id}>
+                      <Icon slot="leading" name={n.pinned ? "push_pin" : "sticky_note_2"} filled={Boolean(n.pinned)} />
+                      <span>{n.text}</span>
+                      <span slot="supporting-text">
+                        {n.author}{n.pinned ? " · Pinned to Home" : ""}
+                      </span>
+                      <div slot="trailing" className="actions">
+                        <Action
+                          icon="push_pin"
+                          label={n.pinned ? "Unpin note" : "Pin note"}
+                          disabled={busy}
+                          onClick={() => save("notes", { pinned: !n.pinned }, n._id, undefined, "PATCH")}
+                        />
+                        {(admin || n.uid === user.id) && (
+                          <Action
+                            icon="delete"
+                            label="Delete note"
+                            disabled={busy}
+                            onClick={() => save("notes", undefined, n._id, undefined, "DELETE")}
+                          />
+                        )}
+                      </div>
+                    </m3e-list-item>
+                  ))}
+                </m3e-list>
+              )}
+            </Card>
+            <Card>
               <div className="line">
                 <div>
                   <h2>My UPI ID</h2>
@@ -431,7 +608,9 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     & app links.
                   </small>
                 </div>
-                <Icon name="qr_code_2" />
+                <span className="tile">
+                  <Icon name="qr_code_2" />
+                </span>
               </div>
               <form
                 onSubmit={(e) => {
@@ -482,51 +661,52 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   </StatusBadge>
                 )}
               </div>
-              {members.map((m) => {
-                const mBal = flat.balances?.[m.uid] ?? 0;
-                const hasPending = flat.payments.some(
-                  (p) =>
-                    p.status === "pending" &&
-                    (p.payer === m.uid || p.receiver === m.uid),
-                );
-                const hasChores = flat.chores.some(
-                  (c) => !c.done && c.uid === m.uid,
-                );
-                const blocked = mBal !== 0 || hasPending || hasChores;
-                return (
-                  <div className="row member" key={m.uid}>
-                    <Avatar name={m.name} />
-                    <div className="row-main">
-                      <div className="actions">
+              <m3e-list variant="segmented" className="seg-list">
+                {members.map((m) => {
+                  const mBal = flat.balances?.[m.uid] ?? 0;
+                  const hasPending = flat.payments.some(
+                    (p) =>
+                      p.status === "pending" &&
+                      (p.payer === m.uid || p.receiver === m.uid),
+                  );
+                  const hasChores = flat.chores.some(
+                    (c) => !c.done && c.uid === m.uid,
+                  );
+                  const blocked = mBal !== 0 || hasPending || hasChores;
+                  return (
+                    <m3e-list-item key={m.uid}>
+                      <Avatar slot="leading" name={m.name} />
+                      <span className="actions">
                         <b>{m.name}</b>
                         <StatusBadge
                           tone={m.role === "admin" ? "pos" : "neutral"}
                         >
                           {m.role === "admin" ? "Admin" : "Member"}
                         </StatusBadge>
-                      </div>
-                      <small className="num">
+                      </span>
+                      <span slot="supporting-text" className="num">
                         {balanceLabel(mBal, amount)}
                         {m.upiId ? " · " + m.upiId : ""}
-                      </small>
-                    </div>
-                    {admin && m.uid !== user.id && (
-                      <Button
-                        variant="outlined"
-                        disabled={busy || blocked}
-                        title={
-                          blocked
-                            ? "Settle balance, payments and chores before removing"
-                            : "Remove " + m.name
-                        }
-                        onClick={() => setRemoveTarget(m)}
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
+                      </span>
+                      {admin && m.uid !== user.id && (
+                        <Button
+                          slot="trailing"
+                          variant="outlined"
+                          disabled={busy || blocked}
+                          title={
+                            blocked
+                              ? "Settle balance, payments and chores before removing"
+                              : "Remove " + m.name
+                          }
+                          onClick={() => setRemoveTarget(m)}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </m3e-list-item>
+                  );
+                })}
+              </m3e-list>
               {admin && (
                 <div className="invite-box">
                   <div className="choices">
@@ -584,7 +764,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
         )}
       </motion.div>
       {tab === "Bills" && !params.has("add") && (
-        <div className="fab-wrap">
+        <div className="fab-wrap mobile-only">
           <m3e-fab
             extended
             variant="primary-container"
@@ -605,7 +785,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           aria-label="Keyboard shortcuts"
         >
           <h2 slot="header">Keyboard shortcuts</h2>
-          <div className="shortcut-list">
+          <m3e-list variant="segmented" className="shortcut-list">
             {[
               ["n", "Add new expense"],
               ["/", "Focus expense search"],
@@ -616,12 +796,12 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
               ["g then f", "Go to Flat"],
               ["?", "Toggle this dialog"],
             ].map(([key, label]) => (
-              <div className="line shortcut-row" key={key}>
-                <kbd>{key}</kbd>
+              <m3e-list-item key={key}>
                 <span>{label}</span>
-              </div>
+                <kbd slot="trailing" className="shortcut-kbd">{key}</kbd>
+              </m3e-list-item>
             ))}
-          </div>
+          </m3e-list>
           <div slot="actions">
             <Button onClick={() => setShowKeys(false)}>Done</Button>
           </div>

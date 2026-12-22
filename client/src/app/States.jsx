@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import {
   Avatar,
@@ -9,11 +9,15 @@ import {
   Field,
   Icon,
   ListSkeleton,
+  M3eConnectedChoices,
+  M3eSegmentedChoices,
   MorphLoader,
   StatusBadge,
 } from "../design-system/components/Button.jsx";
 export function States({ calm = false }) {
   const errId = useId();
+  const [groupVal, setGroupVal] = useState("a");
+  const [segVal, setSegVal] = useState("week");
   return (
     <>
       <div className="line intro">
@@ -52,6 +56,36 @@ export function States({ calm = false }) {
             <m3e-filter-chip>Default chip</m3e-filter-chip>
             <m3e-filter-chip disabled>Disabled chip</m3e-filter-chip>
           </div>
+          <h3>Connected button group</h3>
+          <M3eConnectedChoices
+            label="Connected options"
+            value={groupVal}
+            options={{ a: "Light", b: "Dark", c: "OLED" }}
+            onChange={setGroupVal}
+          />
+          <h3>Segmented button</h3>
+          <M3eSegmentedChoices
+            label="Period"
+            value={segVal}
+            options={[
+              ["day", "Day"],
+              ["week", "Week"],
+              ["month", "Month"],
+            ]}
+            onChange={setSegVal}
+          />
+          <m3e-search-bar clearable>
+            <Icon name="search" slot="leading" />
+            <input slot="input" aria-label="Search demo" placeholder="Search bills…" />
+          </m3e-search-bar>
+          <m3e-list variant="segmented" className="seg-list">
+            <m3e-list-item>
+              <Icon slot="leading" name="receipt_long" />
+              Segmented list item
+              <span slot="supporting-text">M3E rounded group surface</span>
+              <b slot="trailing" className="num">₹420.00</b>
+            </m3e-list-item>
+          </m3e-list>
           <Field>
             Expense
             <input placeholder="Enter a description" />

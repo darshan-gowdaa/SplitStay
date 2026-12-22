@@ -28,9 +28,19 @@ export const Flat =
           },
         ],
         shopping: [{ title: String }],
+        notes: [
+          {
+            text: String,
+            author: String,
+            uid: String,
+            pinned: Boolean,
+            at: String,
+          },
+        ],
         expenses: [
           {
             title: String,
+            note: String,
             category: String,
             next: String,
             last: String,
@@ -53,6 +63,8 @@ export const Flat =
             total: Number,
             status: String,
             at: String,
+            utr: String,
+            hasProof: Boolean,
           },
         ],
       },

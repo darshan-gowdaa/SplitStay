@@ -23,11 +23,21 @@ import "@m3e/web/option";
 import "@m3e/web/slider";
 import "@m3e/web/tabs";
 import "@m3e/web/segmented-button";
+import "@m3e/web/list";
+import "@m3e/web/button-group";
+import "@m3e/web/search";
+import "@m3e/web/tooltip";
 import { Blobatar } from "@blobatar/react";
 import { cloneElement, useId, useRef } from "react";
-export function Icon({ name, slot }) {
+export function Icon({ name, slot, filled = false }) {
   return (
-    <m3e-icon variant="rounded" slot={slot} name={name} aria-hidden="true" />
+    <m3e-icon
+      variant="rounded"
+      slot={slot}
+      name={name}
+      filled={filled ? true : undefined}
+      aria-hidden="true"
+    />
   );
 }
 export function Button({
@@ -50,11 +60,19 @@ export function Button({
     </m3e-button>
   );
 }
-export function Action({ icon, label, ...props }) {
+export function Action({ icon, label, tooltip = true, ...props }) {
+  const id = useId();
   return (
-    <m3e-icon-button aria-label={label} title={label} {...props}>
-      <Icon name={icon} />
-    </m3e-icon-button>
+    <>
+      <m3e-icon-button id={id} aria-label={label} {...props}>
+        <Icon name={icon} />
+      </m3e-icon-button>
+      {tooltip && label && (
+        <m3e-tooltip for={id} position="above" show-delay={250}>
+          {label}
+        </m3e-tooltip>
+      )}
+    </>
   );
 }
 export function Card({ children, ...props }) {
@@ -93,13 +111,14 @@ export function Field({ children }) {
  * on hover (or always on featured pickers) while respecting fixed dimensions
  * for zero CLS.
  */
-export function Avatar({ name, size = 40, animate = "hover" }) {
+export function Avatar({ name, size = 40, animate = "hover", ...rest }) {
   const safe = String(name || "Member");
   return (
     <span
       className="blob-avatar"
       style={{ width: size, height: size }}
       aria-hidden="true"
+      {...rest}
     >
       <Blobatar
         name={safe}
@@ -112,10 +131,10 @@ export function Avatar({ name, size = 40, animate = "hover" }) {
 }
 export function StatusBadge({ tone = "neutral", icon, children }) {
   return (
-    <span className={"pill-badge " + tone}>
-      {icon && <Icon name={icon} />}
+    <m3e-chip variant="outlined" className={"pill-badge " + tone}>
+      {icon && <Icon slot="icon" name={icon} />}
       {children}
-    </span>
+    </m3e-chip>
   );
 }
 export function MorphLoader({ label = "Loading", contained = true }) {
@@ -130,8 +149,19 @@ export function MorphLoader({ label = "Loading", contained = true }) {
   );
 }
 export function CalloutBanner({ variant = "secondary", icon, label, children, action }) {
+  const fallback =
+    variant === "error"
+      ? "Error notice"
+      : variant === "tertiary"
+        ? "Offline notice"
+        : "Information notice";
   return (
-    <m3e-callout variant={variant} shape="rounded" className="callout-box">
+    <m3e-callout
+      variant={variant}
+      shape="rounded"
+      className="callout-box"
+      aria-label={label || fallback}
+    >
       {icon && <Icon slot="icon" name={icon} />}
       {label && <span slot="label">{label}</span>}
       <div className="line callout-body">
@@ -177,6 +207,95 @@ export function ListSkeleton({ rows = 4 }) {
         </div>
       ))}
     </div>
+  );
+}
+export function DemoGridSkeleton({ count = 5 }) {
+  return (
+    <div className="demo-grid" role="status" aria-label="Loading demo flatmates">
+      {Array.from({ length: count }, (_, i) => (
+        <div className="demo-person skel-demo" key={i}>
+          <m3e-skeleton animation="wave" shape="circular" className="skel-av-demo" />
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-demo-name" />
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-demo-role" />
+        </div>
+      ))}
+    </div>
+  );
+}
+export function HouseListSkeleton() {
+  return (
+    <div className="skel-page" role="status" aria-label="Loading households">
+      <m3e-skeleton animation="wave" shape="rounded" className="skel-title" />
+      <m3e-skeleton animation="wave" shape="rounded" className="skel-line short" />
+      <div className="skel-list">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-house-row" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-house-row" />
+      </div>
+      <div className="grid">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card" />
+      </div>
+    </div>
+  );
+}
+/**
+ * Real M3E Expressive connected button group (<m3e-button-group variant="connected">).
+ */
+export function M3eConnectedChoices({ label, value, options, onChange }) {
+  const entries = Array.isArray(options) ? options : Object.entries(options);
+  return (
+    <div className="connected-scroll">
+      <m3e-button-group
+        variant="connected"
+        aria-label={label}
+        className="connected-group"
+      >
+        {entries.map((entry) => {
+          const id = Array.isArray(entry) ? entry[0] : entry.value;
+          const text = Array.isArray(entry) ? entry[1] : entry.label;
+          const icon = Array.isArray(entry) ? null : entry.icon;
+          const selected = value === id;
+          return (
+            <m3e-button
+              key={id}
+              variant="tonal"
+              toggle
+              selected={selected}
+              aria-pressed={selected}
+              onClick={() => onChange(id)}
+            >
+              {icon && <Icon slot="icon" name={icon} />}
+              {text}
+            </m3e-button>
+          );
+        })}
+      </m3e-button-group>
+    </div>
+  );
+}
+/**
+ * Real M3E segmented button (<m3e-segmented-button> + <m3e-button-segment>).
+ */
+export function M3eSegmentedChoices({ label, value, options, onChange }) {
+  return (
+    <m3e-segmented-button aria-label={label} className="seg-group">
+      {options.map((opt) => {
+        const id = Array.isArray(opt) ? opt[0] : opt.value;
+        const text = Array.isArray(opt) ? opt[1] : opt.label;
+        const icon = Array.isArray(opt) ? null : opt.icon;
+        return (
+          <m3e-button-segment
+            key={id}
+            value={id}
+            checked={value === id}
+            onClick={() => onChange(id)}
+          >
+            {icon && <Icon slot="icon" name={icon} />}
+            {text}
+          </m3e-button-segment>
+        );
+      })}
+    </m3e-segmented-button>
   );
 }
 export function ConfirmDialog({
