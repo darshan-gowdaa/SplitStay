@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Harmony, computeHarmony } from "../features/dashboard/Harmony.jsx";
 import { motion } from "motion/react";
@@ -12,7 +12,12 @@ import {
   Avatar,
   Empty,
   ConfirmDialog,
+  BillsSkeleton,
+  ChoresSkeleton,
   ListSkeleton,
+  ProfileSkeleton,
+  SettingsSkeleton,
+  SettleSkeleton,
   StatusBadge,
 } from "../design-system/components/Button.jsx";
 import {
@@ -23,23 +28,29 @@ import {
   friendlyDate,
   categoryIcon,
 } from "../lib/format.js";
-const Trends = lazy(() =>
-  import("../features/dashboard/Trends.jsx").then((m) => ({ default: m.Trends })),
-);
+const loadTrends = () => import("../features/dashboard/Trends.jsx");
+const loadStatement = () => import("../features/dashboard/Statement.jsx");
+const loadSettings = () => import("./Appearance.jsx");
+const loadChores = () => import("../features/chores/Chores.jsx");
+const loadExpenses = () => import("../features/expenses/Expenses.jsx");
+const loadPayments = () => import("../features/settlements/Payments.jsx");
+const loadProfile = () => import("../features/profile/Profile.jsx");
+const Trends = lazy(() => loadTrends().then((m) => ({ default: m.Trends })));
 const Statement = lazy(() =>
-  import("../features/dashboard/Statement.jsx").then((m) => ({ default: m.Statement })),
+  loadStatement().then((m) => ({ default: m.Statement })),
 );
 const SettingsPanel = lazy(() =>
-  import("./Appearance.jsx").then((m) => ({ default: m.SettingsPanel })),
+  loadSettings().then((m) => ({ default: m.SettingsPanel })),
 );
-const Chores = lazy(() =>
-  import("../features/chores/Chores.jsx").then((m) => ({ default: m.Chores })),
-);
+const Chores = lazy(() => loadChores().then((m) => ({ default: m.Chores })));
 const Expenses = lazy(() =>
-  import("../features/expenses/Expenses.jsx").then((m) => ({ default: m.Expenses })),
+  loadExpenses().then((m) => ({ default: m.Expenses })),
 );
 const Payments = lazy(() =>
-  import("../features/settlements/Payments.jsx").then((m) => ({ default: m.Payments })),
+  loadPayments().then((m) => ({ default: m.Payments })),
+);
+const Profile = lazy(() =>
+  loadProfile().then((m) => ({ default: m.Profile })),
 );
 import { springFor } from "../design-system/tokens/theme.js";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -50,6 +61,7 @@ const sections = {
   Chores: "/chores",
   Flat: "/members",
   Settings: "/settings",
+  Profile: "/profile",
 };
 export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const router = useRouter();
@@ -63,15 +75,42 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const [noteDraft, setNoteDraft] = useState("");
   const gPending = useRef(false);
   const gTimer = useRef(null);
-  const tab =
+  const [, startTransition] = useTransition();
+  const urlTab =
     Object.keys(sections).find((k) => pathname === "/" + path + sections[k]) ||
     "Home";
-  function go({ tab: nextTab, ...filters }, options) {
-    const query = new URLSearchParams(filters).toString();
-    router[options?.replace ? "replace" : "push"](
-      "/" + path + sections[nextTab] + (query ? "?" + query : ""),
-    );
-  }
+  const [navState, setNavState] = useState({ tab: null, from: pathname });
+  const tab =
+    navState.tab && navState.from === pathname ? navState.tab : urlTab;
+  const go = useCallback(
+    ({ tab: nextTab, ...filters }, options) => {
+      setNavState({ tab: nextTab, from: pathname });
+      const query = new URLSearchParams(filters).toString();
+      const target =
+        "/" + path + sections[nextTab] + (query ? "?" + query : "");
+      startTransition(() => {
+        router[options?.replace ? "replace" : "push"](target);
+      });
+    },
+    [path, pathname, router],
+  );
+  useEffect(() => {
+    const warm = () => {
+      loadExpenses();
+      loadPayments();
+      loadChores();
+      loadSettings();
+      loadProfile();
+      loadTrends();
+      loadStatement();
+    };
+    if ("requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(warm, { timeout: 2500 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = window.setTimeout(warm, 900);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(() => {
     function onKey(e) {
       const tag = e.target?.tagName;
@@ -89,7 +128,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
         const map = { h: "Home", b: "Bills", s: "Settle", c: "Chores", f: "Flat" };
         if (map[k]) {
           e.preventDefault();
-          router.push("/" + path + sections[map[k]]);
+          go({ tab: map[k] });
         }
         return;
       }
@@ -101,7 +140,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
         }, 1200);
       } else if (k === "n") {
         e.preventDefault();
-        router.push("/" + path + sections.Bills + "?add=1");
+        go({ tab: "Bills", add: "1" });
       } else if (k === "/") {
         const box = document.querySelector('[data-search-input="true"]');
         if (box) {
@@ -118,7 +157,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
       window.removeEventListener("keydown", onKey);
       clearTimeout(gTimer.current);
     };
-  }, [path, router]);
+  }, [go]);
   const page = Number(params.get("page") || 0);
   const members = useMemo(() => flat.members || [], [flat.members]);
   const memberMap = useMemo(
@@ -245,6 +284,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     Settle: "Settle up",
                     Flat: "Your flat",
                     Settings: "Settings",
+                    Profile: "Profile",
                   }[tab] || flat.name}
             </h1>
           </div>
@@ -548,12 +588,12 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           </div>
         )}
         {tab === "Chores" && (
-          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+          <Suspense fallback={<ChoresSkeleton />}>
             <Chores {...props} />
           </Suspense>
         )}
         {tab === "Bills" && (
-          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+          <Suspense fallback={<BillsSkeleton />}>
             <Expenses
               {...props}
               add={params.has("add")}
@@ -562,13 +602,18 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           </Suspense>
         )}
         {tab === "Settle" && (
-          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+          <Suspense fallback={<SettleSkeleton />}>
             <Payments {...props} />
           </Suspense>
         )}
         {tab === "Settings" && (
-          <Suspense fallback={<Card><ListSkeleton rows={4} /></Card>}>
+          <Suspense fallback={<SettingsSkeleton />}>
             <SettingsPanel theme={theme} fullPage />
+          </Suspense>
+        )}
+        {tab === "Profile" && (
+          <Suspense fallback={<ProfileSkeleton />}>
+            <Profile user={user} calm={calm} />
           </Suspense>
         )}
         {tab === "Flat" && (
@@ -798,7 +843,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             </Suspense>
           </>
         )}
-        {!["Flat", "Settings"].includes(tab) && (page > 0 || flat.more) && (
+        {!["Flat", "Settings", "Profile"].includes(tab) && (page > 0 || flat.more) && (
           <div className="pager">
             {page > 0 && (
               <Button variant="outlined" onClick={() => go({ tab, page: page - 1 })}>

@@ -194,7 +194,7 @@ export function CalloutBanner({ variant = "secondary", icon, label, children, ac
 }
 export function DashboardSkeleton() {
   return (
-    <div className="skel-page" role="status" aria-label="Loading household">
+    <div className="skel-page bento-dashboard" role="status" aria-label="Loading household">
       <div className="line intro">
         <div className="skel-stack">
           <m3e-skeleton animation="wave" shape="rounded" className="skel-kicker" />
@@ -206,11 +206,152 @@ export function DashboardSkeleton() {
           ))}
         </div>
       </div>
-      <m3e-skeleton animation="wave" shape="rounded" className="skel-hero" />
-      <div className="grid">
-        <m3e-skeleton animation="wave" shape="rounded" className="skel-card" />
-        <m3e-skeleton animation="wave" shape="rounded" className="skel-card" />
+      <div className="bento-top">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-hero" />
+        <div className="kpi-grid">
+          {[0, 1, 2, 3].map((i) => (
+            <m3e-skeleton key={i} animation="wave" shape="rounded" className="skel-kpi" />
+          ))}
+        </div>
       </div>
+      <div className="bento-main">
+        <Card className="skel-panel">
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+          <ListSkeleton rows={3} />
+        </Card>
+        <Card className="skel-panel">
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+          <ListSkeleton rows={3} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+export function BillsSkeleton() {
+  return (
+    <div className="skel-page" role="status" aria-label="Loading expenses">
+      <div className="line view-switch-bar">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-seg-bar" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-btn" />
+      </div>
+      <m3e-skeleton animation="wave" shape="rounded" className="skel-search" />
+      <div className="skel-chip-row">
+        {[0, 1, 2, 3].map((i) => (
+          <m3e-skeleton key={i} animation="wave" shape="rounded" className="skel-chip" />
+        ))}
+      </div>
+      <div className="skel-list">
+        {[0, 1, 2, 3].map((i) => (
+          <m3e-skeleton key={i} animation="wave" shape="rounded" className="skel-bill-row" />
+        ))}
+      </div>
+    </div>
+  );
+}
+export function SettleSkeleton() {
+  return (
+    <div className="grid" role="status" aria-label="Loading settlements">
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-callout" />
+        <ListSkeleton rows={3} />
+      </Card>
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <ListSkeleton rows={3} />
+      </Card>
+    </div>
+  );
+}
+export function ChoresSkeleton() {
+  return (
+    <div className="grid chores" role="status" aria-label="Loading chores">
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-seg-bar wide" />
+        <div className="skel-list">
+          {[0, 1, 2].map((i) => (
+            <m3e-skeleton key={i} animation="wave" shape="rounded" className="skel-chore-card" />
+          ))}
+        </div>
+      </Card>
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-field" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-field" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-field" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-btn wide" />
+      </Card>
+    </div>
+  );
+}
+export function FlatSkeleton() {
+  return (
+    <div className="skel-page" role="status" aria-label="Loading flat details">
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <ListSkeleton rows={3} />
+      </Card>
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <div className="inline-form">
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-field" />
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-btn" />
+        </div>
+      </Card>
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <ListSkeleton rows={2} />
+      </Card>
+    </div>
+  );
+}
+export function SettingsSkeleton() {
+  return (
+    <div className="settings-page skel-page" role="status" aria-label="Loading settings">
+      <m3e-skeleton animation="wave" shape="rounded" className="skel-tabs" />
+      <m3e-skeleton animation="wave" shape="rounded" className="skel-preview" />
+      <div className="settings-grid">
+        {[0, 1].map((card) => (
+          <Card key={card} className="skel-panel">
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+            <div className="skel-list">
+              {[0, 1, 2, 3].map((row) => (
+                <m3e-skeleton key={row} animation="wave" shape="rounded" className="skel-setting-row" />
+              ))}
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+export function ProfileSkeleton() {
+  return (
+    <div className="skel-page" role="status" aria-label="Loading profile">
+      <Card className="skel-panel">
+        <div className="row">
+          <m3e-skeleton animation="wave" shape="circular" className="skel-av-hero" />
+          <div className="skel-stack">
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-title" />
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-line short" />
+          </div>
+        </div>
+      </Card>
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <div className="skel-upi-row">
+          <div className="skel-stack">
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-field" />
+            <m3e-skeleton animation="wave" shape="rounded" className="skel-btn" />
+          </div>
+          <m3e-skeleton animation="wave" shape="rounded" className="skel-qr" />
+        </div>
+      </Card>
+      <Card className="skel-panel">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-card-title" />
+        <ListSkeleton rows={3} />
+      </Card>
     </div>
   );
 }

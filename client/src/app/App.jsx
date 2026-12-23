@@ -14,9 +14,15 @@ import {
   Empty,
   MorphLoader,
   CalloutBanner,
+  BillsSkeleton,
+  ChoresSkeleton,
   DashboardSkeleton,
   DemoGridSkeleton,
+  FlatSkeleton,
   HouseListSkeleton,
+  ProfileSkeleton,
+  SettingsSkeleton,
+  SettleSkeleton,
 } from "../design-system/components/Button.jsx";
 import { Appearance } from "./Appearance.jsx";
 import { HouseArt } from "./HouseArt.jsx";
@@ -82,16 +88,26 @@ function Screen({ theme }) {
   const page = search.get("page") || 0;
   const url = path + "?page=" + page;
   const flatQuery = useQuery({
-    queryKey: [user?.id, url],
+    queryKey: ["household", url],
     queryFn: () => api(url),
-    enabled: Boolean(user && id),
-    placeholderData: (prev) => prev,
+    enabled: Boolean(id && !isSpecial),
+    retry: false,
+    placeholderData: (prev) => (user ? prev : undefined),
     staleTime: 10000,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
     refetchInterval: 30000,
   });
-  const flat = flatQuery.error ? null : flatQuery.data;
+  const flat = user && !flatQuery.error ? flatQuery.data : null;
+  function routeSkeleton() {
+    if (pathname.endsWith("/expenses")) return <BillsSkeleton />;
+    if (pathname.endsWith("/settlements")) return <SettleSkeleton />;
+    if (pathname.endsWith("/chores")) return <ChoresSkeleton />;
+    if (pathname.endsWith("/members")) return <FlatSkeleton />;
+    if (pathname.endsWith("/settings")) return <SettingsSkeleton />;
+    if (pathname.endsWith("/profile")) return <ProfileSkeleton />;
+    return <DashboardSkeleton />;
+  }
   const mutation = useMutation({
     networkMode: "always",
     mutationFn: ({ path, data, method }) => api(path, data, method),
@@ -125,8 +141,11 @@ function Screen({ theme }) {
         setToast({ key: Date.now(), icon, text });
       }
       if (reqPath.startsWith("households/" + id + "/")) {
-        await client.invalidateQueries({ queryKey: [user?.id] });
+        await client.invalidateQueries({ queryKey: ["household"] });
       } else {
+        if (reqPath.startsWith("auth/")) {
+          client.removeQueries({ queryKey: ["household"] });
+        }
         await client.invalidateQueries();
       }
       if (result?.id) navigate("/households/" + result.id);
@@ -152,9 +171,11 @@ function Screen({ theme }) {
     calm,
   };
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
-  const error = mutation.error || showUserError || flatQuery.error;
+  const showFlatError = Boolean(user && id && !isSpecial && flatQuery.error);
+  const error = mutation.error || showUserError || showFlatError;
+  const hasHouseholdNav = Boolean(id && !isSpecial && (user || userQuery.isPending));
   return (
-    <main className={user && id ? "shell has-nav" : "shell"}>
+    <main className={hasHouseholdNav ? "shell has-nav" : "shell"}>
       <header>
         <Link href={user ? "/households" : "/"}>
           <Icon name="cottage" />
@@ -177,7 +198,18 @@ function Screen({ theme }) {
           )}
           {user && (
             <>
-              <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
+              {id && !isSpecial ? (
+                <Link
+                  className="avatar-link"
+                  href={"/households/" + id + "/profile"}
+                  aria-label="Open profile"
+                  title="Profile & received proofs"
+                >
+                  <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
+                </Link>
+              ) : (
+                <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
+              )}
               <Action
                 label="Log out"
                 icon="logout"
@@ -319,10 +351,8 @@ function Screen({ theme }) {
             </div>
           </Card>
         </div>
-      ) : user && id && flatQuery.isFetching && !flat ? (
-        <DashboardSkeleton />
       ) : userQuery.isPending ? (
-        id ? <DashboardSkeleton /> : pathname === "/households" ? <HouseListSkeleton /> : (
+        id && !isSpecial ? routeSkeleton() : pathname === "/households" ? <HouseListSkeleton /> : (
           <div className="center-loader">
             <MorphLoader label="Opening SplitStay…" contained />
           </div>
@@ -350,6 +380,8 @@ function Screen({ theme }) {
         </div>
       ) : !id ? (
         <House {...props} />
+      ) : flatQuery.isPending && !flat ? (
+        routeSkeleton()
       ) : (
         flat && (
           <Flat

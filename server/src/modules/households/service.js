@@ -8,6 +8,8 @@ export async function list(user) {
   return {
     id: user.id,
     name: user.name,
+    upiId: user.upiId || "",
+    hasQr: Boolean(user.hasQr),
     flats: await Flat.find({ "members.uid": user.id }, "name")
       .sort({ _id: -1 })
       .limit(100),
@@ -18,6 +20,7 @@ export async function open(user, input, join) {
     uid: user.id,
     name: user.name,
     role: join ? "member" : "admin",
+    ...(user.upiId ? { upiId: user.upiId } : {}),
   };
   let flat;
   if (join) {

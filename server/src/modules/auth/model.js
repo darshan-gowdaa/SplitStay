@@ -7,4 +7,6 @@ export const User =
     hash: String,
     session: String,
     demo: Boolean,
+    upiId: String,
+    hasQr: Boolean,
   });

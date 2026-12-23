@@ -4,6 +4,24 @@ import { promisify } from "node:util";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { check } from "../../middleware/errors.js";
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,80}@[a-zA-Z]{2,32}$/;
+export const upiIdSchema = z
+  .string()
+  .trim()
+  .max(120)
+  .refine(
+    (v) => v === "" || UPI_ID_REGEX.test(v),
+    "Enter a valid UPI ID (e.g. name@bank)",
+  );
+export function profile(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    upiId: user.upiId || "",
+    hasQr: Boolean(user.hasQr),
+  };
+}
 const login = z.strictObject({
   email: z.email().max(254).toLowerCase(),
   password: z.string().min(10).max(128),

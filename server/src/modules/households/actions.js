@@ -1,3 +1,4 @@
+import { upiIdSchema } from "../auth/service.js";
 import { report } from "../expenses/reports.js";
 import { extra } from "../expenses/extras.js";
 import { chore } from "../chores/service.js";
@@ -118,18 +119,7 @@ export async function change(flat, user, method, kind, id, input) {
   if (kind === "members") {
     if (method === "PATCH") {
       check(id === user.id, "You can only update your own UPI ID", 403);
-      const { upiId } = z
-        .strictObject({
-          upiId: z
-            .string()
-            .trim()
-            .max(120)
-            .refine(
-              (v) => v === "" || /^[a-zA-Z0-9._-]{2,80}@[a-zA-Z]{2,32}$/.test(v),
-              "Enter a valid UPI ID (e.g. name@bank)",
-            ),
-        })
-        .parse(input);
+      const { upiId } = z.strictObject({ upiId: upiIdSchema }).parse(input);
       const target = flat.members.find((m) => m.uid === user.id);
       check(target, "Member unavailable", 404);
       target.upiId = upiId || undefined;

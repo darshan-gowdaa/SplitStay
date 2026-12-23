@@ -74,6 +74,62 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
       ids: [payer, debtor],
       weights: [51, 50],
     };
+    // Profile, UPI sync, QR upload/isolation & received-proofs check
+    const validPng = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      0x49, 0x48, 0x44, 0x52,
+    ]);
+    const c = agent();
+    await c
+      .post("/api/auth/register")
+      .send({ ...credentials, email: "c@example.org" })
+      .expect(200);
+    const prof0 = (await a.get("/api/auth/profile").expect(200)).body;
+    expect(prof0).toMatchObject({
+      id: payer,
+      name: "Ana",
+      email: "a@example.org",
+      upiId: "",
+      hasQr: false,
+    });
+    expect(prof0).not.toHaveProperty("hash");
+    expect(prof0).not.toHaveProperty("session");
+    await a.patch("/api/auth/profile").send({ upiId: "bad-upi" }).expect(400);
+    await a.patch("/api/auth/profile").send({ upiId: "ana@okaxis" }).expect(200);
+    expect(
+      (await b.get(path).expect(200)).body.members.find((m) => m.uid === payer)
+        .upiId,
+    ).toBe("ana@okaxis");
+    expect((await a.get("/api/auth/session").expect(200)).body).toMatchObject({
+      upiId: "ana@okaxis",
+      hasQr: false,
+    });
+    await a
+      .post("/api/auth/profile/qr")
+      .send({
+        proof: {
+          mimeType: "image/png",
+          base64: Buffer.from("<svg onload=alert(1)></svg>").toString("base64"),
+        },
+      })
+      .expect(400);
+    await a
+      .post("/api/auth/profile/qr")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(200);
+    expect((await a.get("/api/auth/profile").expect(200)).body.hasQr).toBe(true);
+    const qrRes = await b.get("/api/auth/profile/qr?uid=" + payer).expect(200);
+    expect(qrRes.headers["content-type"]).toBe("image/png");
+    expect(qrRes.headers["x-content-type-options"]).toBe("nosniff");
+    expect(qrRes.headers["cache-control"]).toContain("no-store");
+    await c.get("/api/auth/profile/qr?uid=" + payer).expect(404);
+    await a.get("/api/auth/profile/qr?uid=not-an-id").expect(400);
+    await a.delete("/api/auth/profile/qr").expect(200);
+    expect((await a.get("/api/auth/profile").expect(200)).body.hasQr).toBe(false);
+    await a.get("/api/auth/profile/qr").expect(404);
+
     await a.post(path + "/expenses").send(bill).expect(200);
     const state = (await a.get(path)).body;
     expect(state.balances[debtor]).toBe(-50);
@@ -83,10 +139,27 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
     await a.delete(path + "/members/" + debtor).expect(400);
     await b
       .post(path + "/settlements")
-      .send({ receiver: payer, total: 50 })
+      .send({
+        receiver: payer,
+        total: 50,
+        utr: "435612345679",
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
       .expect(200);
     const pending = (await a.get(path)).body;
     expect(pending.balances[debtor]).toBe(-50);
+    const received = (await a.get("/api/auth/received-proofs").expect(200)).body
+      .items;
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      paymentId: pending.payments[0]._id,
+      householdName: "Lake",
+      payerName: "Ana",
+      total: 50,
+      status: "pending",
+      utr: "435612345679",
+    });
+    expect((await b.get("/api/auth/received-proofs").expect(200)).body.items).toEqual([]);
     const payment = path + "/settlements/" + pending.payments[0]._id;
     await b.patch(payment).send({ status: "confirmed" }).expect(403);
     // Receiver cannot cancel as payer

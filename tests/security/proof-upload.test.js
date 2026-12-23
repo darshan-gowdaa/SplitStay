@@ -3,6 +3,7 @@ import {
   decodeProof,
   detectImageMime,
   isProofUploadPath,
+  toImageBuffer,
 } from "../../server/src/modules/settlements/proof.js";
 import { settle } from "../../server/src/modules/settlements/service.js";
 
@@ -42,15 +43,24 @@ describe("UPI payment screenshot proof validation", () => {
     ).toThrow(/Unsupported or invalid image/);
   });
 
-  it("scopes larger request bodies strictly to settlement proof routes", () => {
+  it("scopes larger request bodies strictly to settlement proof and profile QR routes", () => {
     const hid = "a".repeat(24);
     const pid = "b".repeat(24);
     expect(isProofUploadPath(`/api/households/${hid}/settlements`)).toBe(true);
     expect(
       isProofUploadPath(`/api/households/${hid}/settlements/${pid}/proof`),
     ).toBe(true);
+    expect(isProofUploadPath("/api/auth/profile/qr")).toBe(true);
     expect(isProofUploadPath(`/api/households/${hid}/expenses`)).toBe(false);
+    expect(isProofUploadPath("/api/auth/profile")).toBe(false);
     expect(isProofUploadPath("/api/auth/login")).toBe(false);
+  });
+
+  it("converts Buffer, BSON-like value(), and typed array views safely", () => {
+    expect(toImageBuffer(VALID_PNG).equals(VALID_PNG)).toBe(true);
+    expect(toImageBuffer({ value: () => VALID_PNG }).equals(VALID_PNG)).toBe(true);
+    const view = new Uint8Array(VALID_PNG.buffer, VALID_PNG.byteOffset, VALID_PNG.byteLength);
+    expect(toImageBuffer(view).equals(VALID_PNG)).toBe(true);
   });
 
   it("rejects duplicate non-rejected UTR references in same household", () => {

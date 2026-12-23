@@ -38,6 +38,7 @@ export function ProofPicker({ proof, onChange, disabled = false }) {
         ref={inputRef}
         id={inputId}
         type="file"
+        aria-label="Upload UPI screenshot"
         accept="image/png,image/jpeg,image/webp"
         className="sr-only"
         disabled={disabled || busy}

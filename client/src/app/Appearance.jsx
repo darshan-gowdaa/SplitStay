@@ -1,5 +1,7 @@
 import { unlock, feedback } from "../lib/feedback.js";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import {
   Action,
@@ -7,6 +9,7 @@ import {
   Button,
   Card,
   Field,
+  Icon,
   M3eConnectedChoices,
   M3eSelect,
   M3eSlider,
@@ -31,14 +34,61 @@ const SECTIONS = [
   ["privacy", "Privacy"],
 ];
 
+function SettingRow({ icon, title, description, trailing, children }) {
+  return (
+    <m3e-list-item className="settings-row">
+      {icon && <Icon slot="leading" name={icon} />}
+      <span className="settings-row-title">{title}</span>
+      {(description || children) && (
+        <div slot="supporting-text" className="settings-row-body">
+          {description && (
+            <span className="settings-row-desc">{description}</span>
+          )}
+          {children && <div className="settings-row-control">{children}</div>}
+        </div>
+      )}
+      {trailing}
+    </m3e-list-item>
+  );
+}
+
+function SettingSection({ icon, title, subtitle, children }) {
+  return (
+    <section className="settings-section" aria-label={title}>
+      <div className="settings-section-head">
+        <Icon name={icon} />
+        <div>
+          <h2>{title}</h2>
+          {subtitle && <p className="settings-section-sub">{subtitle}</p>}
+        </div>
+      </div>
+      <m3e-list variant="segmented" className="seg-list settings-list">
+        {children}
+      </m3e-list>
+    </section>
+  );
+}
+
 /**
- * Reusable Orion Store-class Settings experience using pure M3E controls
- * (<m3e-tabs>, <m3e-dropdown>, <m3e-slider>, <m3e-switch>, <m3e-filter-chip>).
+ * Orion Store-class Settings experience using pure M3E controls
+ * (<m3e-tabs>, <m3e-list variant="segmented">, <m3e-dropdown>, <m3e-slider>,
+ * <m3e-switch>, <m3e-button-group variant="connected">).
  * Rendered full-page inside the navbar's Settings tab or inside a dialog on auth pages.
  */
-export function SettingsPanel({ theme, fullPage = false, onDone }) {
+export function SettingsPanel({
+  theme,
+  fullPage = false,
+  onDone,
+  profileHref,
+}) {
   const p = theme.prefs;
   const update = theme.update;
+  const params = useParams();
+  const resolvedProfileHref =
+    profileHref ||
+    (fullPage && params?.householdId
+      ? "/households/" + params.householdId + "/profile"
+      : null);
   const [tab, setTab] = useState("all");
   const [presetName, setPresetName] = useState("");
   const [bounceKey, setBounceKey] = useState(0);
@@ -81,22 +131,36 @@ export function SettingsPanel({ theme, fullPage = false, onDone }) {
     }
   }
 
-  function choice(label, key, options) {
+  function choiceRow(icon, label, description, key, options) {
     return (
-      <div className="setting-group">
-        <h3>{label}</h3>
+      <SettingRow icon={icon} title={label} description={description}>
         <M3eConnectedChoices
           label={label}
           value={p[key]}
           options={options}
           onChange={(val) => update({ [key]: val })}
         />
-      </div>
+      </SettingRow>
     );
   }
 
   return (
     <div className={fullPage ? "settings-page" : "settings"}>
+      {fullPage && resolvedProfileHref && (
+        <Link href={resolvedProfileHref} className="settings-profile-link">
+          <m3e-list variant="segmented" className="seg-list settings-list">
+            <m3e-list-item className="settings-row">
+              <Icon slot="leading" name="account_circle" />
+              <span className="settings-row-title">Profile</span>
+              <span slot="supporting-text" className="settings-row-desc">
+                Default UPI ID, QR code & received payment screenshots
+              </span>
+              <Icon slot="trailing" name="chevron_right" />
+            </m3e-list-item>
+          </m3e-list>
+        </Link>
+      )}
+
       <div className="settings-tabs">
         <m3e-tabs variant="primary" aria-label="Settings sections">
           {SECTIONS.map(([id, label]) => (
@@ -117,8 +181,8 @@ export function SettingsPanel({ theme, fullPage = false, onDone }) {
         animate={{ scale: 1, y: 0 }}
         transition={activeSpring}
       >
-        <Card className="preview">
-          <div className="line">
+        <Card className="preview settings-preview">
+          <div className="line settings-preview-head">
             <span className="actions">
               <Avatar
                 name="Ananya"
@@ -131,291 +195,415 @@ export function SettingsPanel({ theme, fullPage = false, onDone }) {
                       : "hover"
                 }
               />
-              <small>Live preview</small>
+              <span className="settings-preview-meta">
+                <small>Live preview</small>
+                <span className="settings-preview-sub">
+                  {p.variant.replace("-", " ")} · {p.springPreset || "balanced"}
+                </span>
+              </span>
             </span>
             <StatusBadge tone="pos" icon="check_circle">
               {p.mode.toUpperCase()}
             </StatusBadge>
           </div>
-          <strong className="num">
-            {p.hideAmounts ? "••••" : "₹2,480.00"}
-          </strong>
-          <m3e-linear-progress-indicator
-            aria-label="Progress preview"
-            variant="wavy"
-            value={68}
-          />
+          <div className="settings-preview-figure">
+            <strong className="num">
+              {p.hideAmounts ? "••••" : "₹2,480.00"}
+            </strong>
+            <m3e-linear-progress-indicator
+              aria-label="Progress preview"
+              variant="wavy"
+              value={68}
+            />
+          </div>
         </Card>
       </motion.div>
 
       <div className={fullPage ? "settings-grid" : "settings-stack"}>
         {showGroup("look") && (
-          <Card>
-            <h2>Look & Colour</h2>
-            {choice("Theme", "mode", {
-              auto: "System",
-              light: "Light",
-              dark: "Dark",
-              dusk: "Dusk",
-              oled: "OLED",
-            })}
-            <div className="setting-group">
-              <h3>Colour palette</h3>
-              <div className="swatches">
-                {Object.entries(palettes).map(([label, color]) => (
-                  <m3e-icon-button
-                    key={label}
-                    title={label}
-                    aria-label={label}
-                    aria-pressed={p.color === color}
-                    onClick={() => update({ color })}
-                  >
-                    <m3e-theme-icon
-                      aria-hidden="true"
-                      color={color}
-                      scheme={scheme}
-                    />
-                  </m3e-icon-button>
-                ))}
-              </div>
-              <label className="line">
-                Custom seed
+          <SettingSection
+            icon="palette"
+            title="Look & Colour"
+            subtitle="Theme mode, dynamic seed, and contrast"
+          >
+            {choiceRow(
+              "dark_mode",
+              "Theme",
+              "Surface mood across every route",
+              "mode",
+              {
+                auto: "System",
+                light: "Light",
+                dark: "Dark",
+                dusk: "Dusk",
+                oled: "OLED",
+              },
+            )}
+            <SettingRow
+              icon="colorize"
+              title="Colour palette"
+              description="Pick a preset seed or save your own"
+              trailing={
                 <input
+                  slot="trailing"
+                  className="settings-color-input"
                   type="color"
+                  aria-label="Custom seed"
                   value={p.color}
                   onChange={(e) => update({ color: e.target.value })}
                 />
-              </label>
-              <div className="inline-form">
-                <Field>
-                  Save seed preset
-                  <input
-                    maxLength="20"
-                    placeholder="e.g. Indigo Night"
-                    value={presetName}
-                    onChange={(e) => setPresetName(e.target.value)}
-                  />
-                </Field>
-                <Button
-                  variant="tonal"
-                  icon="bookmark_add"
-                  disabled={!presetName.trim()}
-                  onClick={saveCustomPalette}
-                >
-                  Save
-                </Button>
-              </div>
-              {p.savedPalettes?.length > 0 && (
-                <div className="choices">
-                  {p.savedPalettes.map((saved) => (
-                    <div className="actions" key={saved.name}>
-                      <m3e-filter-chip
-                        selected={p.color === saved.color}
-                        onClick={() => update({ color: saved.color })}
-                      >
-                        {saved.name}
-                      </m3e-filter-chip>
-                      <Action
-                        icon="close"
-                        label={"Remove preset " + saved.name}
-                        onClick={() =>
-                          update({
-                            savedPalettes: p.savedPalettes.filter(
-                              (x) => x.name !== saved.name,
-                            ),
-                          })
-                        }
+              }
+            >
+              <div className="settings-palette-block">
+                <div className="swatches">
+                  {Object.entries(palettes).map(([label, color]) => (
+                    <m3e-icon-button
+                      key={label}
+                      title={label}
+                      aria-label={label}
+                      aria-pressed={p.color === color}
+                      onClick={() => update({ color })}
+                    >
+                      <m3e-theme-icon
+                        aria-hidden="true"
+                        color={color}
+                        scheme={scheme}
                       />
-                    </div>
+                    </m3e-icon-button>
                   ))}
                 </div>
-              )}
-            </div>
-            <M3eSelect
-              label="Material colour style"
-              value={p.variant}
-              options={schemeVariants.map((v) => ({
-                value: v,
-                label: v.replace("-", " "),
-              }))}
-              onChange={(variant) => update({ variant })}
-            />
-            {choice("Contrast", "contrast", {
-              standard: "Default",
-              medium: "Medium",
-              high: "High",
-            })}
-          </Card>
+                <div className="inline-form settings-preset-form">
+                  <Field>
+                    Save seed preset
+                    <input
+                      maxLength="20"
+                      placeholder="e.g. Indigo Night"
+                      value={presetName}
+                      onChange={(e) => setPresetName(e.target.value)}
+                    />
+                  </Field>
+                  <Button
+                    variant="tonal"
+                    icon="bookmark_add"
+                    disabled={!presetName.trim()}
+                    onClick={saveCustomPalette}
+                  >
+                    Save
+                  </Button>
+                </div>
+                {p.savedPalettes?.length > 0 && (
+                  <div className="choices">
+                    {p.savedPalettes.map((saved) => (
+                      <div className="actions" key={saved.name}>
+                        <m3e-filter-chip
+                          selected={p.color === saved.color}
+                          onClick={() => update({ color: saved.color })}
+                        >
+                          {saved.name}
+                        </m3e-filter-chip>
+                        <Action
+                          icon="close"
+                          label={"Remove preset " + saved.name}
+                          onClick={() =>
+                            update({
+                              savedPalettes: p.savedPalettes.filter(
+                                (x) => x.name !== saved.name,
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </SettingRow>
+            <SettingRow
+              icon="style"
+              title="Material colour style"
+              description="Token chroma strategy for M3E surfaces"
+            >
+              <M3eSelect
+                label="Material colour style"
+                value={p.variant}
+                options={schemeVariants.map((v) => ({
+                  value: v,
+                  label: v.replace("-", " "),
+                }))}
+                onChange={(variant) => update({ variant })}
+              />
+            </SettingRow>
+            {choiceRow(
+              "contrast",
+              "Contrast",
+              "Text and outline separation",
+              "contrast",
+              {
+                standard: "Default",
+                medium: "Medium",
+                high: "High",
+              },
+            )}
+          </SettingSection>
         )}
 
         {showGroup("layout") && (
-          <Card>
-            <h2>Layout & Type</h2>
-            {choice("Density", "density", {
-              comfortable: "Comfortable",
-              compact: "Compact",
-            })}
-            {choice("Typeface", "font", {
-              "Roboto Flex": "Roboto Flex",
-              System: "System",
-            })}
-            <M3eSlider
-              label="Text size"
-              min={90}
-              max={135}
-              step={5}
-              unit="%"
-              value={p.scale}
-              onChange={(scale) => update({ scale })}
-            />
-            <M3eSlider
-              label="Card corner roundness"
-              min={12}
-              max={36}
-              step={2}
-              unit="px"
-              value={p.radius ?? 28}
-              onChange={(radius) => update({ radius })}
-            />
-            {choice("Blob avatar motion", "avatarMotion", {
-              hover: "On hover",
-              always: "Always alive",
-              static: "Static",
-            })}
-            <m3e-divider />
-            <div className="setting-group">
-              <h3>Home sections</h3>
-              {[
-                ["showSpending", "Monthly spending chart"],
-                ["showChores", "My chores"],
-                ["showActivity", "Recent activity"],
-              ].map(([key, label]) => (
-                <label className="line" key={key}>
-                  {label}
+          <SettingSection
+            icon="dashboard_customize"
+            title="Layout & Type"
+            subtitle="Spacing, typography, shape, and home widgets"
+          >
+            {choiceRow(
+              "density_medium",
+              "Density",
+              "Spacing around rows and controls",
+              "density",
+              {
+                comfortable: "Comfortable",
+                compact: "Compact",
+              },
+            )}
+            {choiceRow(
+              "font_download",
+              "Typeface",
+              "Font family across labels and figures",
+              "font",
+              {
+                "Roboto Flex": "Roboto Flex",
+                System: "System",
+              },
+            )}
+            <SettingRow
+              icon="format_size"
+              title="Text size"
+              description="Global typography scale"
+            >
+              <M3eSlider
+                label="Text size"
+                min={90}
+                max={135}
+                step={5}
+                unit="%"
+                value={p.scale}
+                onChange={(scale) => update({ scale })}
+              />
+            </SettingRow>
+            <SettingRow
+              icon="rounded_corner"
+              title="Card corner roundness"
+              description="Container radius for cards and sheets"
+            >
+              <M3eSlider
+                label="Card corner roundness"
+                min={12}
+                max={36}
+                step={2}
+                unit="px"
+                value={p.radius ?? 28}
+                onChange={(radius) => update({ radius })}
+              />
+            </SettingRow>
+            {choiceRow(
+              "sentiment_satisfied",
+              "Blob avatar motion",
+              "How jelly avatars animate",
+              "avatarMotion",
+              {
+                hover: "On hover",
+                always: "Always alive",
+                static: "Static",
+              },
+            )}
+            {[
+              ["bar_chart", "showSpending", "Monthly spending chart", "Show trends card on Home"],
+              ["task_alt", "showChores", "My chores", "Show assigned chores on Home"],
+              ["history", "showActivity", "Recent activity", "Show recent updates on Home"],
+            ].map(([icon, key, label, desc]) => (
+              <SettingRow
+                key={key}
+                icon={icon}
+                title={label}
+                description={desc}
+                trailing={
                   <m3e-switch
+                    slot="trailing"
                     aria-label={label}
                     checked={Boolean(p[key])}
                     onChange={(e) => update({ [key]: e.target.checked })}
                   />
-                </label>
-              ))}
-            </div>
-          </Card>
+                }
+              />
+            ))}
+          </SettingSection>
         )}
 
         {showGroup("motion") && (
-          <Card>
-            <h2>Motion & Springs</h2>
-            {choice("Motion mode", "motion", {
-              expressive: "Expressive",
-              standard: "Smooth",
-              off: "Off",
-            })}
-            {choice("Spring feel (Orion physics)", "springPreset", {
-              snappy: "Snappy",
-              balanced: "Balanced",
-              playful: "Playful",
-            })}
-            <Button
-              variant="tonal"
-              icon="animation"
-              onClick={() => setBounceKey((k) => k + 1)}
-            >
-              Test spring bounce
-            </Button>
-          </Card>
+          <SettingSection
+            icon="animation"
+            title="Motion & Springs"
+            subtitle="Physics feel and transition intensity"
+          >
+            {choiceRow(
+              "motion_photos_on",
+              "Motion mode",
+              "Follows OS reduced-motion automatically",
+              "motion",
+              {
+                expressive: "Expressive",
+                standard: "Smooth",
+                off: "Off",
+              },
+            )}
+            {choiceRow(
+              "speed",
+              "Spring feel",
+              "Orion physics tuning for entrances",
+              "springPreset",
+              {
+                snappy: "Snappy",
+                balanced: "Balanced",
+                playful: "Playful",
+              },
+            )}
+            <SettingRow
+              icon="play_circle"
+              title="Preview spring"
+              description="Bounce the live preview card above"
+              trailing={
+                <Button
+                  slot="trailing"
+                  variant="tonal"
+                  icon="animation"
+                  onClick={() => setBounceKey((k) => k + 1)}
+                >
+                  Test spring bounce
+                </Button>
+              }
+            />
+          </SettingSection>
         )}
 
         {showGroup("audio") && (
-          <Card>
-            <h2>Sound & Feedback</h2>
-            <label className="line">
-              Completion sounds (opt-in)
-              <m3e-switch
-                aria-label="Completion sounds"
-                checked={Boolean(p.sound)}
-                onChange={(e) => update({ sound: e.target.checked })}
-              />
-            </label>
-            <M3eSlider
-              label="Volume"
-              min={0}
-              max={100}
-              step={10}
-              unit="%"
-              value={p.volume ?? 60}
-              onChange={(volume) => update({ volume })}
-            />
-            <div className="choices">
-              {[
-                ["confirmed", "Settled", "volume_up"],
-                ["save", "Saved", "check"],
-                ["chore", "Chore", "task_alt"],
-                ["delete", "Delete", "delete"],
-              ].map(([kind, label, icon]) => (
-                <Button
-                  key={kind}
-                  variant="outlined"
-                  icon={icon}
-                  onClick={() => {
-                    unlock();
-                    feedback(kind, true);
-                  }}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            {typeof navigator !== "undefined" && "vibrate" in navigator && (
-              <label className="line">
-                Haptic feedback
+          <SettingSection
+            icon="volume_up"
+            title="Sound & Feedback"
+            subtitle="Confirmation-only audio and tactile cues"
+          >
+            <SettingRow
+              icon="notifications_active"
+              title="Completion sounds (opt-in)"
+              description="Plays only after server confirmation"
+              trailing={
                 <m3e-switch
-                  aria-label="Haptic feedback"
-                  checked={Boolean(p.haptics)}
-                  onChange={(e) => update({ haptics: e.target.checked })}
+                  slot="trailing"
+                  aria-label="Completion sounds"
+                  checked={Boolean(p.sound)}
+                  onChange={(e) => update({ sound: e.target.checked })}
                 />
-              </label>
+              }
+            />
+            <SettingRow
+              icon="graphic_eq"
+              title="Volume"
+              description="Output level for feedback tones"
+            >
+              <M3eSlider
+                label="Volume"
+                min={0}
+                max={100}
+                step={10}
+                unit="%"
+                value={p.volume ?? 60}
+                onChange={(volume) => update({ volume })}
+              />
+            </SettingRow>
+            <SettingRow
+              icon="music_note"
+              title="Preview tones"
+              description="Pending or rejected payments stay silent"
+            >
+              <div className="choices">
+                {[
+                  ["confirmed", "Settled", "volume_up"],
+                  ["save", "Saved", "check"],
+                  ["chore", "Chore", "task_alt"],
+                  ["delete", "Delete", "delete"],
+                ].map(([kind, label, icon]) => (
+                  <Button
+                    key={kind}
+                    variant="outlined"
+                    icon={icon}
+                    onClick={() => {
+                      unlock();
+                      feedback(kind, true);
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </SettingRow>
+            {typeof navigator !== "undefined" && "vibrate" in navigator && (
+              <SettingRow
+                icon="vibration"
+                title="Haptic feedback"
+                description="Subtle vibration on supported devices"
+                trailing={
+                  <m3e-switch
+                    slot="trailing"
+                    aria-label="Haptic feedback"
+                    checked={Boolean(p.haptics)}
+                    onChange={(e) => update({ haptics: e.target.checked })}
+                  />
+                }
+              />
             )}
-            <small>
-              Plays only after server confirmation. Pending or rejected payments
-              never play completion audio.
-            </small>
-          </Card>
+          </SettingSection>
         )}
 
         {showGroup("privacy") && (
-          <Card>
-            <h2>Privacy & Data</h2>
-            <label className="line">
-              Hide amounts (discreet mode)
-              <m3e-switch
-                aria-label="Hide amounts"
-                checked={Boolean(p.hideAmounts)}
-                onChange={(e) => update({ hideAmounts: e.target.checked })}
-              />
-            </label>
-            <div className="choices">
-              <Button
-                variant="outlined"
-                icon={exported ? "check" : "download"}
-                onClick={exportSettings}
-              >
-                {exported ? "Exported JSON" : "Export preferences"}
-              </Button>
-              <Button variant="text" onClick={() => update(defaults)}>
-                Reset defaults
-              </Button>
-            </div>
-            <small>
-              Theme mode is saved locally and in a first-party cookie
-              (splitstay_mode) so every page loads without flashing.
-            </small>
-          </Card>
+          <SettingSection
+            icon="shield"
+            title="Privacy & Data"
+            subtitle="Visibility defaults and local preference backup"
+          >
+            <SettingRow
+              icon="visibility_off"
+              title="Hide amounts (discreet mode)"
+              description="Masks rupee balances across screens"
+              trailing={
+                <m3e-switch
+                  slot="trailing"
+                  aria-label="Hide amounts"
+                  checked={Boolean(p.hideAmounts)}
+                  onChange={(e) => update({ hideAmounts: e.target.checked })}
+                />
+              }
+            />
+            <SettingRow
+              icon="download"
+              title="Preferences backup"
+              description="Theme mode uses first-party cookie splitstay_mode to prevent flashing"
+            >
+              <div className="choices">
+                <Button
+                  variant="outlined"
+                  icon={exported ? "check" : "download"}
+                  onClick={exportSettings}
+                >
+                  {exported ? "Exported JSON" : "Export preferences"}
+                </Button>
+                <Button variant="text" onClick={() => update(defaults)}>
+                  Reset defaults
+                </Button>
+              </div>
+            </SettingRow>
+          </SettingSection>
         )}
       </div>
 
       {!fullPage && onDone && (
-        <div className="line">
+        <div className="line settings-dialog-actions">
           <Button variant="text" onClick={() => update(defaults)}>
             Reset
           </Button>
