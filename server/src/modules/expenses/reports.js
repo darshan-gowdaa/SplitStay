@@ -16,21 +16,28 @@ export function csv(flat) {
     .map((row) => row.map(cell).join(","))
     .join("\r\n");
 }
-export function report(flat) {
+export function report(flat, uid) {
+  const shares = {},
+    counts = {};
   const months = {},
     categories = {};
   for (const e of flat.expenses) {
     const month = e.date.slice(0, 7);
+    counts[month] = (counts[month] || 0) + 1;
+    const part = e.parts?.find((p) => p.id === uid);
+    shares[month] = (shares[month] || 0) + (part?.amount || 0);
     const group = (categories[month] ??= new Map());
     group.set(e.category, (group.get(e.category) || 0) + e.total);
     months[month] = (months[month] || 0) + e.total;
   }
   return {
     months,
+    shares,
+    counts,
     categories: Object.fromEntries(
       Object.entries(categories).map(([month, group]) => [
         month,
-        [...group].sort((a, b) => b[1] - a[1]),
+        [...group].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en-IN")),
       ]),
     ),
     pending: flat.payments.filter((p) => p.status === "pending").length,

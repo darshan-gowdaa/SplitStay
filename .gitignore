@@ -34,3 +34,13 @@ out/
 .lighthouseci/
 *.trace.zip
 .vercel/
+.taste-skill/
+.ui-review/
+# Local browser audit snapshots and recordings
+.playwright-mcp/
+playwright/.cache-results/
+# Downloaded appearance backups can contain personal settings
+splitstay*preferences*.json
+
+# Local brand download archives
+WhatsApp-Brand-Resource-Center.zip

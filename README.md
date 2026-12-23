@@ -2,6 +2,8 @@
 
 Flatmates can split INR expenses, confirm repayments, share a shopping list and rotate chores. Dates follow `Asia/Kolkata`.
 
+Try the grocery split on the welcome page without signing up. In the demo, open **Preview app states** to switch between payment, chore and connection examples.
+
 > **Core promise:** Know what you owe, what needs doing and what’s happening at home.
 
 ## Features
@@ -36,7 +38,7 @@ npm run build
 npm run demo
 ```
 
-Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, 4 months of realistic INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). Local demo runs only on `127.0.0.1` with a disposable database.
+Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, sample INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). No password is required. Use fictional data only. Visitors share demo changes. The payment dialog disables UPI links and payment QR generation in demo mode. Local demo runs only on `127.0.0.1` with a disposable database.
 
 ## Architecture
 
@@ -49,7 +51,7 @@ flowchart LR
 ```
 
 - `app/` — SSR public landing page (`/` with canonical, OG, Twitter, `SoftwareApplication` JSON-LD), route layouts, metadata, and `/api/**` Route Handlers.
-- `client/src/` — M3E (`@m3e/web` 2.15.1) UI shell, semantic design tokens, Appearance settings, `/design` fixture gallery, and feature modules.
+- `client/src/` — M3E (`@m3e/web` 2.16.0) UI shell, semantic design tokens, Appearance settings, `/design` fixture gallery, and feature modules.
 - `server/src/` — Express 5 security host (Helmet, CSP nonce, `TRUST_PROXY`, rate limiting), auth, households, expenses, settlements, chores, and demo seed.
 - `shared/` — Pure deterministic split (`allocatePaise`) and ledger/simplification (`ledger`) logic.
 - `e2e/` — Playwright E2E + Axe accessibility + SEO crawler checks.
@@ -66,7 +68,9 @@ npm audit
 
 ## Screenshots
 
-[Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png)
+[Welcome](docs/welcome-360.png) · [Login](docs/login-360.png)
+
+[Demo](docs/demo.png) · [Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png) · [Profile](docs/profile-360.png) · [UPI practice](docs/upi.png) · [Statement](docs/reports.png)
 
 ## Documentation
 

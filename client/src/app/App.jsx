@@ -1,45 +1,37 @@
-import { States } from "./States.jsx";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { onlineManager } from "@tanstack/react-query";
-import { unlock, feedback, notice } from "../lib/feedback.js";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { QueryClient, QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { unlock } from "../lib/feedback.js";
 import { preferences } from "../design-system/tokens/theme.js";
-import { motion } from "motion/react";
-const subscribe = (fn) => onlineManager.subscribe(fn);
+import { useFeedback } from "../design-system/components/Feedback.jsx";
 import {
-  Button,
-  Action,
-  Icon,
-  Avatar,
-  Card,
-  Empty,
-  MorphLoader,
-  CalloutBanner,
-  DashboardSkeleton,
-  DemoGridSkeleton,
-  HouseListSkeleton,
+  BillsSkeleton, Card, ChoresSkeleton, DashboardSkeleton, Empty,
+  FlatSkeleton, HouseListSkeleton, MorphLoader, ProfileSkeleton,
+  SettingsSkeleton, SettleSkeleton,
 } from "../design-system/components/Button.jsx";
 import { Appearance } from "./Appearance.jsx";
-import { HouseArt } from "./HouseArt.jsx";
-import Link from "next/link";
-import {
-  useRouter,
-  usePathname,
-  useParams,
-  useSearchParams,
-} from "next/navigation";
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-  useMutation,
-} from "@tanstack/react-query";
-import { Account } from "../features/auth/Account.jsx";
+import { AppHeader } from "./AppHeader.jsx";
+import { AppBanners } from "./AppBanners.jsx";
+import { AuthView, DemoView } from "./AuthView.jsx";
+import { States } from "./States.jsx";
+import { useWorkspaceMutation } from "./useWorkspaceMutation.js";
 import { House } from "../features/household/House.jsx";
 import { api } from "../lib/http.js";
 import { Flat } from "./Flat.jsx";
-const client = new QueryClient({
-  defaultOptions: { queries: { retry: false } },
-});
+
+const subscribe = (fn) => onlineManager.subscribe(fn);
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function routeSkeleton(pathname) {
+  if (pathname.endsWith("/expenses")) return <BillsSkeleton />;
+  if (pathname.endsWith("/settlements")) return <SettleSkeleton />;
+  if (pathname.endsWith("/chores")) return <ChoresSkeleton />;
+  if (pathname.endsWith("/members")) return <FlatSkeleton />;
+  if (pathname.endsWith("/settings")) return <SettingsSkeleton />;
+  if (pathname.endsWith("/profile")) return <ProfileSkeleton />;
+  return <DashboardSkeleton />;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={client}>
@@ -47,319 +39,114 @@ export function App() {
     </QueryClientProvider>
   );
 }
+
 function Screen({ theme }) {
-  const online = useSyncExternalStore(subscribe, () =>
-    onlineManager.isOnline(),
-  );
+  const online = useSyncExternalStore(subscribe, () => onlineManager.isOnline());
   const { push: navigate, replace } = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
   const { householdId: id } = useParams();
-  const [toast, setToast] = useState(null);
+  const notify = useFeedback();
   const [invites, setInvites] = useState({});
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const showDemo = document.documentElement.dataset.demo === "true";
   const isSpecial = pathname === "/demo" || pathname === "/design";
+
   const userQuery = useQuery({
     queryKey: ["me"],
-    queryFn: () => api("auth/session"),
+    queryFn: ({ signal }) => api("auth/session", undefined, "GET", signal),
     enabled: !isSpecial,
     staleTime: 10000,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
     refetchInterval: (query) => (query.state.data ? 30000 : false),
   });
-  const user = userQuery.error ? null : userQuery.data;
-  useEffect(() => {
-    if (user && isAuthPage) replace("/households");
-  }, [user, isAuthPage, replace]);
+  const user = userQuery.data;
+  useEffect(() => { if (user && isAuthPage) replace("/households"); }, [user, isAuthPage, replace]);
+
   const demo = useQuery({
     queryKey: ["demo"],
-    queryFn: () => api("demo/flatmates"),
+    queryFn: ({ signal }) => api("demo/flatmates", undefined, "GET", signal),
     enabled: pathname === "/demo",
     refetchInterval: false,
   });
+
   const path = "households/" + id;
   const page = search.get("page") || 0;
-  const url = path + "?page=" + page;
+  const url = path + "?page=" + encodeURIComponent(page);
+  const householdKey = ["household", user?.id, path];
+  const summaryKey = [...householdKey, "summary", url];
+
   const flatQuery = useQuery({
-    queryKey: [user?.id, url],
-    queryFn: () => api(url),
-    enabled: Boolean(user && id),
-    placeholderData: (prev) => prev,
+    queryKey: summaryKey,
+    queryFn: ({ signal }) => api(url, undefined, "GET", signal),
+    enabled: Boolean(user && id && !isSpecial),
+    retry: false,
     staleTime: 10000,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
     refetchInterval: 30000,
   });
-  const flat = flatQuery.error ? null : flatQuery.data;
-  const mutation = useMutation({
-    networkMode: "always",
-    mutationFn: ({ path, data, method }) => api(path, data, method),
-    onSuccess: async (result, variables) => {
-      const { path: reqPath, method, done } = variables;
-      if (reqPath === "auth/logout") {
-        setToast(null);
-        setInvites({});
-        client.setQueryData(["me"], null);
-        client.removeQueries({ predicate: (q) => q.queryKey.length > 1 });
-        navigate("/login");
-        return;
-      }
-      if (reqPath.endsWith("/invites") && id) {
-        if (method === "DELETE") {
-          setInvites((prev) => {
-            const next = { ...prev };
-            delete next[id];
-            return next;
-          });
-        } else if (result?.code) {
-          setInvites((prev) => ({
-            ...prev,
-            [id]: { code: result.code, expires: result.expires },
-          }));
-        }
-      }
-      if (reqPath.startsWith("households/") && (result?.ok || result?.code)) {
-        const [icon, text, soundKind] = notice(variables);
-        if (soundKind) feedback(soundKind);
-        setToast({ key: Date.now(), icon, text });
-      }
-      if (reqPath.startsWith("households/" + id + "/")) {
-        await client.invalidateQueries({ queryKey: [user?.id] });
-      } else {
-        await client.invalidateQueries();
-      }
-      if (result?.id) navigate("/households/" + result.id);
-      else if (reqPath.startsWith("auth/")) navigate("/households");
-      done?.();
-    },
-  });
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3800);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  const calm = theme?.prefs?.motion === "off";
-  const props = {
-    user,
-    run: (vars) => {
+  const accessLost = [401, 403, 404].includes(flatQuery.error?.status);
+  const flat = user && !accessLost ? flatQuery.data : null;
+
+  const mutation = useWorkspaceMutation({ client, id, user, householdKey, summaryKey, notify, navigate, setInvites });
+  useEffect(() => { if (!online) notify("You’re offline. Reconnect before saving.", "warning"); }, [online, notify]);
+
+  const mutate = mutation.mutate;
+  const run = useCallback(
+    (vars) => {
       if (!online || mutation.isPending) return;
       if (preferences().sound) unlock();
-      mutation.mutate(vars);
+      mutate(vars);
     },
-    busy: mutation.isPending || !online,
-    theme,
-    calm,
-  };
+    [online, mutation.isPending, mutate],
+  );
+  const handleLogout = useCallback(() => mutate({ path: "auth/logout", data: {} }), [mutate]);
+  const handleOpenSettings = useCallback(() => navigate(`/households/${id}/settings`), [navigate, id]);
+
+  const calm = theme.calm;
+  const busy = mutation.isPending || !online;
+  const props = { user, run, busy, theme, calm };
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
-  const error = mutation.error || showUserError || flatQuery.error;
+  const showFlatError = user && id && !isSpecial && flatQuery.error;
+  const accountPath = pathname === "/register" ? "auth/register" : "auth/login";
+  const authError = !user && !isSpecial && mutation.variables?.path === accountPath ? mutation.error : null;
+  const error = (authError ? null : mutation.error) || showUserError || showFlatError;
+  const hasHouseholdNav = Boolean(id && !isSpecial && (user || userQuery.isPending));
+
   return (
-    <main className={user && id ? "shell has-nav" : "shell"}>
-      <header>
-        <Link href={user ? "/households" : "/"}>
-          <Icon name="cottage" />
-          SplitStay
-        </Link>
-        <div className="actions">
-          {user && (
-            <Link className="switcher" href="/households">
-              <Icon name="apartment" />
-              {flat?.name || user.name}
-              <Icon name="expand_more" />
-            </Link>
-          )}
-          {!(user && id) && (
-            <Action
-              label="Appearance settings"
-              icon="settings"
-              onClick={theme.open}
-            />
-          )}
-          {user && (
-            <>
-              <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
-              <Action
-                label="Log out"
-                icon="logout"
-                disabled={!online}
-                onClick={() =>
-                  mutation.mutate({ path: "auth/logout", data: {} })
-                }
-              />
-            </>
-          )}
-        </div>
-      </header>
-      {!online && (
-        <div role="alert" className="banner-wrap">
-          <CalloutBanner variant="tertiary" icon="wifi_off" label="Offline">
-            Reconnect before saving changes.
-          </CalloutBanner>
-        </div>
-      )}
-      {error && (
-        <div role="alert" className="banner-wrap">
-          <CalloutBanner
-            variant="error"
-            icon="error"
-            label="Something needs attention"
-            action={
-              <Button
-                variant="tonal"
-                onClick={() => {
-                  mutation.reset();
-                  client.invalidateQueries();
-                }}
-              >
-                Dismiss & refresh
-              </Button>
-            }
-          >
-            {error.message}
-          </CalloutBanner>
-        </div>
-      )}
-      {mutation.isPending && (
-        <m3e-linear-progress-indicator
-          variant="wavy"
-          indeterminate
-          aria-label="Saving"
-        />
-      )}
-      {toast && (
-        <m3e-snackbar key={toast.key} open dismissible duration={3500}>
-          <div role="status" className="actions">
-            <motion.span
-              initial={{ scale: 0.6, rotate: -20 }}
-              animate={{ scale: 1, rotate: 0 }}
-            >
-              <Icon name={toast.icon} />
-            </motion.span>
-            {toast.text}
-          </div>
-        </m3e-snackbar>
-      )}
+    <main className={hasHouseholdNav ? "shell has-nav" : "shell"}>
+      <AppHeader
+        userName={user?.name}
+        flatName={flat?.name}
+        householdId={id && !isSpecial ? id : null}
+        hasHousehold={Boolean(user && id)}
+        isSettings={pathname.endsWith("/settings")}
+        busy={busy}
+        onOpenSettings={handleOpenSettings}
+        onOpenAppearance={theme.open}
+        onLogout={handleLogout}
+      />
+      <AppBanners online={online} error={error} mutation={mutation} client={client} />
       {pathname === "/demo" ? (
-        <Card>
-          <div className="line intro-tight">
-            <div>
-              <small>Interactive sandbox · fictional data</small>
-              <h1>Explore Gulmohar House</h1>
-            </div>
-            <Icon name="apartment" />
-          </div>
-          <p>
-            Pick a fictional flatmate at Gulmohar House (Bengaluru). Shared
-            demo — please avoid entering real personal or banking details.
-          </p>
-          {demo.isPending && <DemoGridSkeleton count={5} />}
-          {!demo.isPending && demo.data?.people?.length > 0 && (
-            <div className="demo-grid">
-              {demo.data.people.map((name, idx) => (
-                <m3e-card
-                  actionable
-                  variant="outlined"
-                  className="demo-person"
-                  key={name}
-                  disabled={mutation.isPending}
-                  onClick={() =>
-                    mutation.mutate({ path: "demo/flatmates", data: { name } })
-                  }
-                >
-                  <Avatar
-                    name={name}
-                    size={56}
-                    animate={calm ? false : "always"}
-                  />
-                  <b>{name}</b>
-                  <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
-                </m3e-card>
-              ))}
-            </div>
-          )}
-          {demo.error && (
-            <Empty icon="info">
-              Demo mode is disabled on this server (run <code>npm run demo</code>{" "}
-              locally or set <code>ENABLE_DEMO=true</code>).
-            </Empty>
-          )}
-          <div className="actions">
-            <Link href="/login">Log in with an account</Link>
-            <Link href="/register">Create account</Link>
-          </div>
-        </Card>
+        <DemoView demo={demo} showDemo={showDemo} busy={busy} onSelect={(name) => run({ path: "demo/flatmates", data: { name } })} />
       ) : pathname === "/design" ? (
-        <States calm={calm} />
-      ) : isAuthPage && !user ? (
-        <div className="auth">
-          <div className="welcome">
-            <HouseArt />
-            <h1>
-              Share a home.
-              <br />
-              Split the bills.
-            </h1>
-            <p>
-              Know what you owe, what needs doing and what’s happening at home.
-            </p>
-          </div>
-          <Card>
-            <Account
-              key={pathname}
-              register={pathname === "/register"}
-              {...props}
-            />
-            <div className="line auth-links">
-              <Link href={pathname === "/login" ? "/register" : "/login"}>
-                {pathname === "/login"
-                  ? "Create account"
-                  : "Already registered? Log in"}
-              </Link>
-              <Link href="/demo">Try live demo</Link>
-            </div>
-          </Card>
-        </div>
-      ) : user && id && flatQuery.isFetching && !flat ? (
-        <DashboardSkeleton />
+        <States calm={calm} showDemo={showDemo} />
+      ) : !user && showUserError ? (
+        <Card><Empty icon="cloud_off">Couldn’t open your workspace</Empty></Card>
+      ) : !user && (isAuthPage || !userQuery.isPending) ? (
+        <AuthView pathname={pathname} props={props} pending={mutation.isPending} error={authError?.message} clearError={mutation.reset} showDemo={showDemo} />
       ) : userQuery.isPending ? (
-        id ? <DashboardSkeleton /> : pathname === "/households" ? <HouseListSkeleton /> : (
-          <div className="center-loader">
-            <MorphLoader label="Opening SplitStay…" contained />
-          </div>
+        id && !isSpecial ? routeSkeleton(pathname) : pathname === "/households" ? <HouseListSkeleton /> : (
+          <div className="center-loader"><MorphLoader label="Opening SplitStay…" contained /></div>
         )
-      ) : !user ? (
-        <div className="auth">
-          <div className="welcome">
-            <HouseArt />
-            <h1>
-              Share a home.
-              <br />
-              Split the bills.
-            </h1>
-            <p>
-              Know what you owe, what needs doing and what’s happening at home.
-            </p>
-          </div>
-          <Card>
-            <Account key="fallback-login" register={false} {...props} />
-            <div className="line auth-links">
-              <Link href="/register">Create account</Link>
-              <Link href="/demo">Try live demo</Link>
-            </div>
-          </Card>
-        </div>
       ) : !id ? (
         <House {...props} />
+      ) : flatQuery.isPending && !flat ? (
+        routeSkeleton(pathname)
       ) : (
-        flat && (
-          <Flat
-            key={id}
-            {...props}
-            path={path}
-            flat={flat}
-            invite={invites[id] || null}
-          />
-        )
+        flat && <Flat key={user.id + ":" + id} {...props} path={path} flat={flat} invite={invites[id] || null} />
       )}
     </main>
   );

@@ -1,6 +1,6 @@
 # SplitStay Design System
 
-Based on [Material 3 Expressive](https://m3.material.io/), implemented with [`@m3e/web`](https://github.com/matraic/m3e) (2.15.1) and `@material/material-color-utilities`. Inspired by [Orion Store](https://github.com/RookieEnough/Orion-Store).
+Based on [Material 3 Expressive](https://m3.material.io/), implemented with [`@m3e/web`](https://github.com/matraic/m3e) (2.16.0) and `@material/material-color-utilities`. Inspired by [Orion Store](https://github.com/RookieEnough/Orion-Store).
 
 ## Semantic Tokens (`client/src/design-system/tokens/global.css`)
 

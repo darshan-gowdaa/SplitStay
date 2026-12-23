@@ -10,7 +10,12 @@ import { compressScreenshot } from "../../lib/proof.js";
  * Reusable M3E screenshot uploader for paid UPI confirmations.
  * Compresses images client-side (<= 500 KB WebP/JPEG) with live preview.
  */
-export function ProofPicker({ proof, onChange, disabled = false }) {
+export function ProofPicker({
+  label = "Payment screenshot (optional)",
+  proof,
+  onChange,
+  disabled = false,
+}) {
   const inputId = useId();
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -38,6 +43,7 @@ export function ProofPicker({ proof, onChange, disabled = false }) {
         ref={inputRef}
         id={inputId}
         type="file"
+        aria-label={"Upload " + label}
         accept="image/png,image/jpeg,image/webp"
         className="sr-only"
         disabled={disabled || busy}
@@ -47,7 +53,7 @@ export function ProofPicker({ proof, onChange, disabled = false }) {
         <div className="proof-preview-card">
           <img
             src={proof.dataUrl}
-            alt="UPI payment screenshot preview"
+            alt={label + " preview"}
             className="proof-thumb"
           />
           <div className="row-main">
@@ -68,8 +74,8 @@ export function ProofPicker({ proof, onChange, disabled = false }) {
         <div className="proof-dropzone">
           <Icon name="add_photo_alternate" />
           <div className="row-main">
-            <b>Upload UPI screenshot (optional)</b>
-            <small>PNG, JPEG, or WebP · auto-compressed</small>
+            <b>{label}</b>
+            <small>PNG, JPEG, or WebP · max 500 KB</small>
           </div>
           <Button
             type="button"
@@ -78,7 +84,7 @@ export function ProofPicker({ proof, onChange, disabled = false }) {
             disabled={disabled || busy}
             onClick={() => inputRef.current?.click()}
           >
-            {busy ? "Processing…" : "Choose"}
+            {busy ? "Processing…" : "Choose image"}
           </Button>
         </div>
       )}

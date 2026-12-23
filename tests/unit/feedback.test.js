@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { notice } from "../../client/src/lib/feedback.js";
 
 describe("audio feedback safety contract", () => {
+  it("labels notice, proof and chore actions accurately", () => {
+    expect(notice({ path: "households/x/notes/y", method: "DELETE" })[1]).toBe("Notice deleted");
+    expect(notice({ path: "households/x/notes/y", data: { pinned: false }, method: "PATCH" })[1]).toBe("Notice unpinned");
+    expect(notice({ path: "households/x/settlements/y/proof", method: "POST" })[1]).toBe("Payment screenshot attached");
+    expect(notice({ path: "households/x/chores/y", method: "PATCH" })[1]).toBe("Chore updated");
+  });
   it("never assigns completion sound to pending or rejected payments", () => {
     expect(
       notice({ path: "households/x/settlements", data: { total: 100 }, method: "POST" })[2],

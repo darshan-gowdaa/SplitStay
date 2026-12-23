@@ -51,8 +51,19 @@ export function decodeProof(input) {
   return { mimeType: detected, size: data.length, data };
 }
 
+export function toImageBuffer(raw) {
+  return Buffer.isBuffer(raw)
+    ? raw
+    : typeof raw?.value === "function"
+      ? raw.value(true)
+      : Buffer.from(raw.buffer, raw.byteOffset || 0, raw.byteLength ?? raw.length);
+}
+
 export function isProofUploadPath(pathname) {
-  return /^\/api\/households\/[a-f0-9]{24}\/settlements(\/[a-f0-9]{24}\/proof)?$/.test(
-    pathname,
+  return (
+    pathname === "/api/auth/profile/qr" ||
+    /^\/api\/households\/[a-f0-9]{24}\/settlements(\/[a-f0-9]{24}\/proof)?$/.test(
+      pathname,
+    )
   );
 }

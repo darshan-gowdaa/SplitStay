@@ -1,7 +1,7 @@
 import { change, summary } from "./actions.js";
 import { csv } from "../expenses/reports.js";
-export const read = ({ flat, request }) =>
-  summary(flat, Object.fromEntries(request.nextUrl.searchParams));
+export const read = ({ flat, request, user }) =>
+  summary(flat, Object.fromEntries(request.nextUrl.searchParams), user.id);
 export const write =
   (kind) =>
   ({ flat, user, request, body, params }) =>
@@ -14,7 +14,8 @@ export const write =
         params.paymentId ??
         params.choreId ??
         params.memberId ??
-        params.itemId,
+        params.itemId ??
+        params.noteId,
       body,
     );
 export const download = ({ flat }) =>

@@ -4,6 +4,24 @@ import { promisify } from "node:util";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { check } from "../../middleware/errors.js";
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,80}@[a-zA-Z]{2,32}$/;
+export const upiIdSchema = z
+  .string()
+  .trim()
+  .max(120)
+  .refine(
+    (v) => v === "" || UPI_ID_REGEX.test(v),
+    "Enter a valid UPI ID (e.g. name@bank)",
+  );
+export function profile(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    upiId: user.upiId || "",
+    hasQr: Boolean(user.hasQr),
+  };
+}
 const login = z.strictObject({
   email: z.email().max(254).toLowerCase(),
   password: z.string().min(10).max(128),
@@ -24,13 +42,25 @@ export async function authenticate(input, register, key) {
     user = new User({ name, email, hash: salt + ":" + bytes.toString("hex") });
   else
     check(
-      hash && timingSafeEqual(bytes, Buffer.from(hash, "hex")),
+      !user?.demo && hash && timingSafeEqual(bytes, Buffer.from(hash, "hex")),
       "Invalid login",
       401,
     );
   user.session = randomUUID();
   await user.save();
-  return jwt.sign({ sub: user.id, sid: user.session }, key, {
+  return sign(user.id, user.session, key);
+}
+/** Independent sessions keep one demo visitor's logout local to their browser. */
+export async function demoToken(user, key) {
+  const sid = randomUUID();
+  await User.updateOne(
+    { _id: user.id, demo: true },
+    { $push: { demoSessions: { $each: [sid], $slice: -100 } } },
+  );
+  return sign(user.id, sid, key);
+}
+function sign(sub, sid, key) {
+  return jwt.sign({ sub, sid }, key, {
     expiresIn: "7d",
     issuer: "splitstay",
     audience: "splitstay",
@@ -48,9 +78,25 @@ export async function current(token, key) {
   } catch {
     return null;
   }
-  return User.findOne({ _id: payload.sub, session: payload.sid });
+  const user = await User.findById(payload.sub);
+  if (!user || !payload.sid) return null;
+  if (!user.demo) return user.session === payload.sid ? user : null;
+  if (
+    process.env.ENABLE_DEMO !== "true" ||
+    !user.demoSessions?.includes(payload.sid)
+  )
+    return null;
+  user.$locals.demoSid = payload.sid;
+  return user;
 }
 export async function logout(user) {
+  if (user?.demo) {
+    await User.updateOne(
+      { _id: user.id },
+      { $pull: { demoSessions: user.$locals.demoSid } },
+    );
+    return;
+  }
   if (user)
     await User.updateOne(
       { _id: user.id, session: user.session },

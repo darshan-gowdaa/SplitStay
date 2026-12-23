@@ -92,8 +92,10 @@ export async function copyText(text, onCopied) {
     await navigator.clipboard.writeText(text);
     onCopied(true);
     setTimeout(() => onCopied(false), 2000);
+    return true;
   } catch {
     onCopied(false);
+    return false;
   }
 }
 /** Build a safe pre-filled WhatsApp share URL (opens WhatsApp directly). */

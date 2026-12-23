@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@blobatar/react": "^2.7.0",
-    "@m3e/web": "^2.15.1",
+    "@m3e/web": "^2.16.0",
     "@material/material-color-utilities": "^0.4.0",
     "blobatar": "^2.7.0",
     "canvas-confetti": "^1.9.4",

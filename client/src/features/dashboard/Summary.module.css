@@ -1,0 +1,51 @@
+.month > div {
+  height: 100%;
+  align-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+}
+.arrows {
+  display: flex;
+  margin-inline-end: -8px;
+}
+.values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.values > div {
+  display: grid;
+  gap: 4px;
+}
+.values strong {
+  font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.values > div:last-child strong {
+  color: var(--brand);
+}
+.track {
+  border-radius: var(--pill);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+  height: 12px;
+}
+.track > div {
+  height: 100%;
+  transform-origin: left;
+  background: var(--brand);
+}
+.details {
+  display: grid;
+  gap: 16px;
+  width: min(360px, 100%);
+}
+.details > div {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.details b,
+.details strong {
+  font-variant-numeric: tabular-nums;
+}

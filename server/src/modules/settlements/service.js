@@ -14,9 +14,10 @@ export const utrSchema = z
 export function settle(flat, user, input, id, method = "POST", hasProof = false) {
   if (id) {
     const payment = flat.payments.id(id);
+    check(payment, "Payment not found", 404);
     if (method === "DELETE") {
       check(
-        payment?.payer === user.id && payment.status === "pending",
+        payment.payer === user.id && payment.status === "pending",
         "Only the payer can cancel a pending payment",
         403,
       );
@@ -24,7 +25,7 @@ export function settle(flat, user, input, id, method = "POST", hasProof = false)
       return "cancelled pending payment";
     }
     check(
-      payment?.receiver === user.id && payment.status === "pending",
+      payment.receiver === user.id && payment.status === "pending",
       "Only the receiver can decide a pending payment",
       403,
     );
