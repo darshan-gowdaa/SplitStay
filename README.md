@@ -51,7 +51,7 @@ flowchart LR
 ```
 
 - `app/` — SSR public landing page (`/` with canonical, OG, Twitter, `SoftwareApplication` JSON-LD), route layouts, metadata, and `/api/**` Route Handlers.
-- `client/src/` — M3E (`@m3e/web` 2.15.1) UI shell, semantic design tokens, Appearance settings, `/design` fixture gallery, and feature modules.
+- `client/src/` — M3E (`@m3e/web` 2.16.0) UI shell, semantic design tokens, Appearance settings, `/design` fixture gallery, and feature modules.
 - `server/src/` — Express 5 security host (Helmet, CSP nonce, `TRUST_PROXY`, rate limiting), auth, households, expenses, settlements, chores, and demo seed.
 - `shared/` — Pure deterministic split (`allocatePaise`) and ledger/simplification (`ledger`) logic.
 - `e2e/` — Playwright E2E + Axe accessibility + SEO crawler checks.

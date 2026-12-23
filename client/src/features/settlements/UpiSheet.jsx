@@ -110,7 +110,7 @@ export function UpiSheet({
               {qrUrl ? (
                 <img src={qrUrl} width={192} height={192} alt={`UPI QR code to pay ${rupees(validPaise)} to ${receiver.name}`} />
               ) : qrState.query === query ? (
-                <span role="alert">QR unavailable. Choose a UPI app below.</span>
+                <span role="alert" className="inline-error">QR unavailable. Choose a UPI app below.</span>
               ) : (
                 <div className="upi-qr-placeholder"><MorphLoader label="Generating QR code" /></div>
               )}
@@ -129,17 +129,17 @@ export function UpiSheet({
             </div>
           </>
         )}
-        <div className="inline-form">
-          <Field>
-            UTR / UPI Ref No. (optional)
-            <input value={utr} maxLength={32} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="e.g. 435612345678" className="num" />
-          </Field>
-          {utr.trim() && (
+        <Field>
+          UTR / UPI Ref No. (optional)
+          <input value={utr} maxLength={32} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="e.g. 435612345678" className="num" />
+        </Field>
+        {utr.trim() && (
+          <div className="action-row">
             <Button type="button" variant="text" icon={copiedUtr ? "check" : "content_copy"} onClick={() => copyText(utr.trim(), setCopiedUtr)}>
               {copiedUtr ? "Copied" : "Copy UTR"}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
         <ProofPicker proof={proof} onChange={setProof} disabled={busy} />
         {!demo && upiId && !amountErr && validPaise > 0 && (
           <div className="action-row">

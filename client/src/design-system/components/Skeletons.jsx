@@ -139,7 +139,7 @@ export function ProfileSkeleton() {
     <div className="skel-page flat-stack" role="status" aria-label="Loading profile">
       <SkelCard>
         <div className="row">
-          <Skel shape="circular" className="skel-av-hero" />
+          <Skel shape="circular" className="skel-av-profile" />
           <div className="skel-stack"><Skel className="skel-title" /><Skel className="skel-line short" /></div>
         </div>
       </SkelCard>

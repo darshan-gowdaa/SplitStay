@@ -26,24 +26,15 @@ export const GET = endpoint(async ({ flat, params }) => {
 export const POST = endpoint(async ({ flat, user, body, params }) => {
   const paymentId = z.string().regex(/^[a-f0-9]{24}$/).parse(params.paymentId);
   const payment = flat.payments.id(paymentId);
+  check(payment, "Payment not found", 404);
   check(
-    payment?.payer === user.id && payment.status === "pending",
+    payment.payer === user.id && payment.status === "pending",
     "Only the payer can upload a screenshot for a pending payment",
     403,
   );
   const parsed = z.strictObject({ proof: z.unknown() }).parse(body);
   const proofDoc = decodeProof(parsed.proof);
-  await SettlementProof.findOneAndUpdate(
-    { householdId: flat._id.toString(), paymentId },
-    {
-      householdId: flat._id.toString(),
-      paymentId,
-      uploadedBy: user.id,
-      ...proofDoc,
-      createdAt: new Date(),
-    },
-    { upsert: true, returnDocument: "after" },
-  );
+  const hadProof = Boolean(payment.hasProof);
   payment.hasProof = true;
   flat.activity.unshift(
     user.name +
@@ -52,5 +43,29 @@ export const POST = endpoint(async ({ flat, user, body, params }) => {
   );
   if (flat.activity.length > 500) flat.activity = flat.activity.slice(0, 500);
   await flat.save();
+  try {
+    await SettlementProof.findOneAndUpdate(
+      { householdId: flat._id.toString(), paymentId },
+      {
+        householdId: flat._id.toString(),
+        paymentId,
+        uploadedBy: user.id,
+        ...proofDoc,
+        createdAt: new Date(),
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+  } catch (err) {
+    try {
+      const saved = flat.payments.id(paymentId);
+      if (saved) {
+        saved.hasProof = hadProof;
+        await flat.save();
+      }
+    } catch (revertErr) {
+      console.error("Failed to revert payment hasProof:", revertErr);
+    }
+    throw err;
+  }
   return { ok: true };
 });

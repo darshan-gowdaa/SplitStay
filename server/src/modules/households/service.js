@@ -43,6 +43,10 @@ export async function open(user, input, join) {
       z.strictObject({ name: z.string().trim().min(1).max(60) }).parse(input),
     );
   if (!join) flat.demo = Boolean(user.demo);
+  check(
+    (await Flat.countDocuments({ "members.uid": user.id })) < 100,
+    "Household limit reached",
+  );
   flat.members.push(member);
   flat.activity.unshift(user.name + " joined");
   await flat.save();

@@ -68,7 +68,11 @@ export async function change(flat, user, method, kind, id, input) {
       }
     }
     if (method === "DELETE" && id) {
-      await SettlementProof.deleteOne({ householdId: flat._id.toString(), paymentId: id });
+      try {
+        await SettlementProof.deleteOne({ householdId: flat._id.toString(), paymentId: id });
+      } catch (err) {
+        console.warn("Failed to delete settlement proof:", err?.message || err);
+      }
     }
     return { ok: true };
   }
@@ -76,7 +80,6 @@ export async function change(flat, user, method, kind, id, input) {
   check(event, "Unknown action");
   const createsRecord =
     (kind === "expenses" && method === "POST") ||
-    (kind === "payments" && method === "POST") ||
     (kind === "chores" && method === "POST") ||
     (kind === "shopping" && method === "PATCH") ||
     (kind === "monthly" && input?.action === "generate");

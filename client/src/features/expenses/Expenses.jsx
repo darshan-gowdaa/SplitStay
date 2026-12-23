@@ -111,7 +111,7 @@ export function Expenses(props) {
           />
           {bills.isPending && <ListSkeleton rows={4} />}
           {bills.error && (
-            <div role="alert">
+            <div role="alert" className="inline-error">
               {bills.error.message}
               <Button variant="text" onClick={() => bills.refetch()}>Retry</Button>
             </div>

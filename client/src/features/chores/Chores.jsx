@@ -118,7 +118,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
       {editTarget && (
         <m3e-dialog open dismissible close-label="Close chore dialog" onclosed={() => setEditTarget(null)} aria-label="Edit chore assignee">
           <h2 slot="header">Reassign “{editTarget.title}”</h2>
-          <div className="upi-sheet">
+          <div className="skel-stack">
             <small className="num">Due {friendlyDate(editTarget.due)} · {ROTATION_LABELS[editTarget.days] || editTarget.days + "d"}</small>
             <M3eSelect
               label="Assign to"

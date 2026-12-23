@@ -58,6 +58,11 @@ export function createApp(origin, handle, dev) {
     limit(),
   );
   app.post(["/api/households/join", "/api/households/:id/invites"], limit());
+  app.post("/api/auth/profile/qr", limit(20, 600000));
+  app.get("/api/auth/profile/qr", limit(60, 60000));
+  app.delete("/api/auth/profile/qr", limit(20, 600000));
+  app.patch("/api/auth/profile", limit(30, 600000));
+  app.get("/api/auth/received-proofs", limit(60, 60000));
   const writeLimit = limit(120, 60000);
   app.all("/api/households{/*rest}", (req, res, next) =>
     ["GET", "HEAD"].includes(req.method) ? next() : writeLimit(req, res, next),

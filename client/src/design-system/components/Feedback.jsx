@@ -42,7 +42,7 @@ export function FeedbackProvider({ children }) {
             }
           }}
         >
-          <span className="snackbar-message" role="status">
+          <span className="snackbar-message" role={message.tone === "error" ? "alert" : "status"}>
             <Icon name={icons[message.tone]} filled />
             {message.text}
           </span>

@@ -37,3 +37,24 @@ it("rejects unsupported filters, dates and query operators", () => {
   ])
     expect(() => browseExpenses(flat, "a", input)).toThrow();
 });
+it("uses deterministic _id tie-breakers for equal sort keys", () => {
+  const tied = {
+    members: [{ uid: "a", name: "Nila" }],
+    expenses: [
+      { _id: "000000000000000000000002", title: "Tea", payer: "a", total: 100, date: "2026-12-01" },
+      { _id: "000000000000000000000001", title: "Tea", payer: "a", total: 100, date: "2026-12-01" },
+      { _id: "000000000000000000000003", title: "Tea", payer: "a", total: 100, date: "2026-12-01" },
+    ],
+  };
+  const ids = (sort) => browseExpenses(tied, "a", { sort }).rows.map((e) => e._id);
+  const desc = [
+    "000000000000000000000003",
+    "000000000000000000000002",
+    "000000000000000000000001",
+  ];
+  expect(ids("newest")).toEqual(desc);
+  expect(ids("oldest")).toEqual([...desc].reverse());
+  expect(ids("highest")).toEqual(desc);
+  expect(ids("lowest")).toEqual(desc);
+  expect(ids("title")).toEqual(desc);
+});

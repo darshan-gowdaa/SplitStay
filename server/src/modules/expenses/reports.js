@@ -37,7 +37,7 @@ export function report(flat, uid) {
     categories: Object.fromEntries(
       Object.entries(categories).map(([month, group]) => [
         month,
-        [...group].sort((a, b) => b[1] - a[1]),
+        [...group].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en-IN")),
       ]),
     ),
     pending: flat.payments.filter((p) => p.status === "pending").length,

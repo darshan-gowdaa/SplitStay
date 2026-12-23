@@ -16,9 +16,10 @@ export function complete(task, members) {
 export function chore(flat, user, input, id, owner, method = "PATCH") {
   if (id) {
     const task = flat.chores.id(id);
+    check(task, "Chore not found", 404);
     if (method === "DELETE") {
       check(
-        task && (owner || task.uid === user.id),
+        owner || task.uid === user.id,
         "Assigned member or admin only",
         403,
       );
@@ -26,7 +27,7 @@ export function chore(flat, user, input, id, owner, method = "PATCH") {
       return "deleted chore " + task.title;
     }
     if (input && typeof input === "object" && "uid" in input) {
-      check(task && !task.done, "Chore unavailable or already completed", 404);
+      check(!task.done, "Chore unavailable or already completed", 404);
       const { uid } = z.strictObject({ uid: z.string() }).parse(input);
       check(
         flat.members.some((m) => m.uid === uid),
@@ -41,7 +42,7 @@ export function chore(flat, user, input, id, owner, method = "PATCH") {
       return (uid === user.id ? "claimed " : "reassigned ") + task.title;
     }
     check(
-      task && !task.done && (owner || task.uid === user.id),
+      !task.done && (owner || task.uid === user.id),
       "Assigned member or admin only",
       403,
     );

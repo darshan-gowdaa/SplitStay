@@ -2,7 +2,7 @@
 
 ## Stack
 
-- **Frontend**: Next.js 16.5.3 App Router, React 19.3.1, TanStack Query 5, Motion 15, `@m3e/web` 2.15.1, `@material/material-color-utilities` 0.4, CSS custom properties (no Tailwind/MUI/shadcn).
+- **Frontend**: Next.js 16.5.3 App Router, React 19.3.1, TanStack Query 5, Motion 15, `@m3e/web` 2.16.0, `@material/material-color-utilities` 0.4, CSS custom properties (no Tailwind/MUI/shadcn).
 - **Backend**: Express 5.3.0 security host (Helmet, CSP nonces, `TRUST_PROXY`, rate limiting, `X-Robots-Tag`, `Cache-Control: private, no-store`) delegating pages & `/api/**` route handlers to Next.js.
 - **Database**: MongoDB via Mongoose 9.13.6 (`optimisticConcurrency: true` on `Flat`).
 - **Validation**: Strict Zod 4 schemas on every API mutation and environment variable.

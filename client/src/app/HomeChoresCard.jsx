@@ -31,7 +31,7 @@ export function HomeChoresCard({ tasks, active, busy, save, go }) {
           />
           <div className="ledger-list">
             {active.slice(0, 3).map((c) => (
-              <div className="ledger-row" key={c._id}>
+              <div className="ledger-row" key={c._id} data-optimistic={c.isOptimistic ? "true" : undefined}>
                 <span className="ledger-row-icon">
                   <Icon name="task_alt" />
                 </span>

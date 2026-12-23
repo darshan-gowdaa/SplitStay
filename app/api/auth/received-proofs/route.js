@@ -9,6 +9,8 @@ export const GET = endpoint(async ({ user }) => {
         payments: { $elemMatch: { receiver: user.id, hasProof: true } },
       },
     },
+    { $sort: { _id: -1 } },
+    { $limit: 100 },
     {
       $project: {
         name: 1,
@@ -49,7 +51,9 @@ export const GET = endpoint(async ({ user }) => {
     }
   }
   items.sort(
-    (a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime(),
+    (a, b) =>
+      new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime() ||
+      b.paymentId.localeCompare(a.paymentId),
   );
-  return { items };
+  return { items: items.slice(0, 100) };
 });

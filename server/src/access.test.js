@@ -166,19 +166,81 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
     });
     expect((await b.get("/api/auth/received-proofs").expect(200)).body.items).toEqual([]);
     const payment = path + "/settlements/" + pending.payments[0]._id;
+    const proofRes = await a.get(payment + "/proof").expect(200);
+    expect(proofRes.headers["content-type"]).toBe("image/png");
+    expect(proofRes.headers["x-content-type-options"]).toBe("nosniff");
+    expect(proofRes.headers["cache-control"]).toContain("no-store");
+    await b.get(payment + "/proof").expect(200);
+    await c.get(payment + "/proof").expect(404);
+    await a.get(path + "/settlements/not-an-id/proof").expect(400);
+    await a
+      .get(path + "/settlements/000000000000000000000000/proof")
+      .expect(404);
     await b.patch(payment).send({ status: "confirmed" }).expect(403);
     // Receiver cannot cancel as payer
     await a.delete(payment).expect(403);
     await a.patch(payment).send({ status: "rejected" }).expect(200);
     await a.patch(payment).send({ status: "confirmed" }).expect(403);
+    // Non-pending payment cannot accept proof uploads
+    await b
+      .post(payment + "/proof")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(403);
 
-    // Payer cancels pending payment
+    // Payer uploads proof on pending payment, then cancels it
     await b
       .post(path + "/settlements")
       .send({ receiver: payer, total: 50 })
       .expect(200);
     const pending2 = (await a.get(path)).body;
-    await b.delete(path + "/settlements/" + pending2.payments[0]._id).expect(200);
+    const payment2 = path + "/settlements/" + pending2.payments[0]._id;
+    await a.get(payment2 + "/proof").expect(404);
+    await a
+      .post(payment2 + "/proof")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(403);
+    await c
+      .post(payment2 + "/proof")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(404);
+    await b
+      .post(path + "/settlements/not-an-id/proof")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(400);
+    await b
+      .post(path + "/settlements/000000000000000000000000/proof")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(404);
+    await b
+      .post(payment2 + "/proof")
+      .send({
+        proof: { mimeType: "image/png", base64: validPng.toString("base64") },
+      })
+      .expect(200);
+    expect(
+      (await a.get(path)).body.payments.find(
+        (p) => p._id === pending2.payments[0]._id,
+      ).hasProof,
+    ).toBe(true);
+    const proofRes2 = await a.get(payment2 + "/proof").expect(200);
+    expect(proofRes2.headers["content-type"]).toBe("image/png");
+    expect(proofRes2.headers["x-content-type-options"]).toBe("nosniff");
+    expect(proofRes2.headers["cache-control"]).toContain("no-store");
+    await b.delete(payment2).expect(200);
+    // Missing subdocs return 404 before ownership 403
+    await a.delete(path + "/expenses/000000000000000000000000").expect(404);
+    await a.delete(path + "/settlements/000000000000000000000000").expect(404);
+    await a.delete(path + "/chores/000000000000000000000000").expect(404);
 
     // Regression: stale pending payment cannot be confirmed after bill deleted
     await b

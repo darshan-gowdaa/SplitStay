@@ -49,12 +49,16 @@ export function browseExpenses(flat, uid, input) {
       scoped.filter(match).length,
     ]),
   );
+  const byIdAsc = (a, b) =>
+    String(a._id ?? "").localeCompare(String(b._id ?? ""));
+  const byIdDesc = (a, b) =>
+    String(b._id ?? "").localeCompare(String(a._id ?? ""));
   const compare = {
-    newest: (a, b) => b.date.localeCompare(a.date),
-    oldest: (a, b) => a.date.localeCompare(b.date),
-    highest: (a, b) => b.total - a.total,
-    lowest: (a, b) => a.total - b.total,
-    title: (a, b) => a.title.localeCompare(b.title, "en-IN"),
+    newest: (a, b) => b.date.localeCompare(a.date) || byIdDesc(a, b),
+    oldest: (a, b) => a.date.localeCompare(b.date) || byIdAsc(a, b),
+    highest: (a, b) => b.total - a.total || byIdDesc(a, b),
+    lowest: (a, b) => a.total - b.total || byIdDesc(a, b),
+    title: (a, b) => a.title.localeCompare(b.title, "en-IN") || byIdDesc(a, b),
   };
   const rows = scoped.filter(filters[filter]).sort(compare[sort]);
   const pages = Math.ceil(rows.length / 20);
@@ -81,11 +85,8 @@ const schema = z.strictObject({
 export function expense(flat, user, action, input, id, isAdmin) {
   const old = id ? flat.expenses.id(id) : null;
   if (id) {
-    check(
-      old && (old.creator === user.id || isAdmin),
-      "Creator or admin only",
-      403,
-    );
+    check(old, "Expense not found", 404);
+    check(old.creator === user.id || isAdmin, "Creator or admin only", 403);
     check(
       old.ids.every((uid) => flat.members.some((m) => m.uid === uid)) &&
         flat.members.some((m) => m.uid === old.payer),

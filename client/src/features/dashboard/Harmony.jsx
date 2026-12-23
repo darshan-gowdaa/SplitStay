@@ -112,7 +112,10 @@ export function Harmony({ flat, calm = false }) {
       <div className="line">
         <div>
           <h2>House harmony</h2>
-          <small>Shared progress · no rankings or streaks</small>
+          <small>
+            Shared progress · no rankings or streaks
+            {flat?.more ? " (current page)" : ""}
+          </small>
         </div>
         <strong className="harmony-score num">{info.score}%</strong>
       </div>
@@ -145,7 +148,7 @@ export function Harmony({ flat, calm = false }) {
         {info.milestones.map((m) => (
           <div
             key={m.id}
-            className={"milestone-item" + (m.earned ? " earned" : "")}
+            className={"milestone-item" + (m.earned ? " is-earned" : "")}
           >
             <Icon name={m.earned ? "check_circle" : "radio_button_unchecked"} />
             <span>{m.label}</span>

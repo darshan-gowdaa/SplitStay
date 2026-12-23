@@ -36,17 +36,37 @@ export const GET = endpoint(async ({ request, user }) => {
 export const POST = endpoint(async ({ user, body }) => {
   const parsed = z.strictObject({ proof: z.unknown() }).parse(body);
   const proofDoc = decodeProof(parsed.proof);
-  await UserQr.findOneAndUpdate(
-    { uid: user.id },
-    { uid: user.id, ...proofDoc, updatedAt: new Date() },
-    { upsert: true, returnDocument: "after" },
-  );
+  const prevHasQr = Boolean(user.hasQr);
   await User.updateOne({ _id: user.id }, { $set: { hasQr: true } });
+  try {
+    await UserQr.findOneAndUpdate(
+      { uid: user.id },
+      { uid: user.id, ...proofDoc, updatedAt: new Date() },
+      { upsert: true, returnDocument: "after" },
+    );
+  } catch (err) {
+    try {
+      await User.updateOne({ _id: user.id }, { $set: { hasQr: prevHasQr } });
+    } catch (revertErr) {
+      console.error("Failed to rollback user.hasQr:", revertErr);
+    }
+    throw err;
+  }
   return { ok: true };
 });
 
 export const DELETE = endpoint(async ({ user }) => {
-  await UserQr.deleteOne({ uid: user.id });
+  const prevHasQr = Boolean(user.hasQr);
   await User.updateOne({ _id: user.id }, { $set: { hasQr: false } });
+  try {
+    await UserQr.deleteOne({ uid: user.id });
+  } catch (err) {
+    try {
+      await User.updateOne({ _id: user.id }, { $set: { hasQr: prevHasQr } });
+    } catch (revertErr) {
+      console.error("Failed to rollback user.hasQr:", revertErr);
+    }
+    throw err;
+  }
   return { ok: true };
 });

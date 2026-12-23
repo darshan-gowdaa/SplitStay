@@ -133,6 +133,7 @@ export function Trends({ report, flat, hidden }) {
           )}
           <small>
             Includes disputed expenses · transfers between flatmates excluded
+            {view === "members" && flat?.more ? " · Members (current page)" : ""}
           </small>
         </>
       )}
