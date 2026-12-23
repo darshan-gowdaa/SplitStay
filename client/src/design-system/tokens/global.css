@@ -1048,8 +1048,18 @@ m3e-theme[data-density="compact"] :is(.bento-dashboard, .bento-main, .bento-top,
 .hero,
 .preview {
   --m3e-filled-card-container-color: var(--wash);
+  --m3e-filled-card-color: var(--onwash);
+  --m3e-icon-button-icon-color: var(--onwash);
   color: var(--onwash);
   border-color: color-mix(in srgb, var(--brand) 14%, transparent);
+}
+.hero .pad,
+.preview .pad {
+  color: var(--onwash);
+}
+.hero .money,
+.hero-label-row m3e-icon-button {
+  color: var(--onwash);
 }
 .hero {
   height: 100%;

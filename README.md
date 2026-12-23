@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/home-1280.png" alt="SplitStay desktop overview showing Gulmohar House balances, monthly spending, recent expenses, and chores" width="100%" />
+<img src="docs/screens/theme-showcase.gif" alt="SplitStay cycling live through Ocean Light, Lagoon Light, Fern Dusk, Iris Dark, Mango Dark, and Rose OLED themes" width="100%" />
 
 # SplitStay
 
@@ -36,30 +36,41 @@ SplitStay keeps every shared responsibility in one household workspace, stores a
 
 ## Screenshots
 
-<div align="center">
-  <img src="docs/home-360.png" alt="Mobile Home overview" width="32%" />
-  <img src="docs/bills.png" alt="Expenses list and filters" width="32%" />
-  <img src="docs/settle.png" alt="Settle up and receiver confirmation" width="32%" />
-</div>
-<div align="center">
-  <img src="docs/chores.png" alt="Chores rotation and workload balance" width="32%" />
-  <img src="docs/flat.png" alt="Flat members, invites, and pinboard" width="32%" />
-  <img src="docs/profile-360.png" alt="Profile UPI ID, QR code, and received screenshots" width="32%" />
-</div>
-<div align="center">
-  <img src="docs/upi.png" alt="UPI payment sheet and proof upload" width="32%" />
-  <img src="docs/reports.png" alt="Monthly spending reports and move-out statement" width="32%" />
-  <img src="docs/night.png" alt="OLED dark mode overview" width="32%" />
-</div>
-<div align="center">
-  <img src="docs/settings-360.png" alt="Settings and theme customization" width="32%" />
-  <img src="docs/appearance.png" alt="Appearance palette and spring controls" width="32%" />
-  <img src="docs/demo.png" alt="Demo flatmate picker" width="32%" />
-</div>
-<div align="center">
-  <img src="docs/welcome-360.png" alt="Welcome page with interactive split preview" width="32%" />
-  <img src="docs/login-360.png" alt="Login screen" width="32%" />
-</div>
+All 8 curated Material Color Utilities seed palettes and all 4 visual modes (`Light`, `Dark`, `Dusk`, `OLED`), captured live from the Gulmohar House demo sandbox.
+
+### Desktop (1280 x 800)
+
+| Ocean · Light (`#255cba`, `tonal-spot`) | Iris · Dark (`#6953ba`, `expressive`) |
+| :---: | :---: |
+| <img src="docs/screens/hero-ocean-light.png" alt="Desktop Home overview in Ocean Light theme" width="100%" /> | <img src="docs/screens/theme-iris-dark.png" alt="Desktop Home overview in Iris Dark theme" width="100%" /> |
+| **Overview** — Net balance, monthly spend, pinned notice, recent expenses, and chores | **Dark expressive** — Adaptive surface tints, pending payment review, and contrast tokens |
+
+| Fern · Dusk (`#3b754e`, `tonal-spot`) | Rose · OLED (`#ae385c`, `vibrant`) |
+| :---: | :---: |
+| <img src="docs/screens/theme-fern-dusk.png" alt="Desktop Expenses screen in Fern Dusk theme" width="100%" /> | <img src="docs/screens/theme-rose-oled.png" alt="Desktop Settle up screen in Rose OLED theme" width="100%" /> |
+| **Expenses** — Live search, filter chips, sort dropdown, disputed and monthly markers | **Settle up** — Simplified transfers (10 IOUs to 4), WhatsApp reminders, receiver confirm/reject |
+
+### Mobile (390 x 844)
+
+| Screen | Preview | Theme & Mode | What it shows |
+| :--- | :---: | :--- | :--- |
+| **Home** | <img src="docs/screens/mob-ocean-home.png" alt="Mobile Home in Ocean Light" width="220" /> | `Ocean` · Light (`#255cba`) | Default blue tonal balance card, privacy toggle, monthly breakdown, 5-tab bar |
+| **Bills** | <img src="docs/screens/mob-lagoon-bills.png" alt="Mobile Bills in Lagoon Light" width="220" /> | `Lagoon` · Light (`#006879`) | Bills/Shopping switcher, search bar, filter chips, deterministic sorting |
+| **Settle up** | <img src="docs/screens/mob-mango-settle.png" alt="Mobile Settle up in Mango Dark" width="220" /> | `Mango` · Dark (`#985210`) | Debt simplification summary, external payment disclaimer, pending status |
+| **Chores** | <img src="docs/screens/mob-fern-chores.png" alt="Mobile Chores in Fern Light" width="220" /> | `Fern` · Light (`#3b754e`) | Progress indicator, `All`/`Mine`/`Overdue` filters, one-tap completion, rotations |
+| **Flat & Pinboard** | <img src="docs/screens/mob-clay-flat.png" alt="Mobile Flat in Clay Dusk" width="220" /> | `Clay` · Dusk (`#934b3c`) | Member roster, invite flow, removal guards, UPI ID card, shared notes |
+| **Profile & QR** | <img src="docs/screens/mob-iris-profile.png" alt="Mobile Profile in Iris Light" width="220" /> | `Iris` · Light (`#6953ba`) | Default UPI ID, saved QR screenshot upload, received payment proofs list |
+| **Settings** | <img src="docs/screens/mob-olive-settings.png" alt="Mobile Settings in Olive Dark" width="220" /> | `Olive` · Dark (`#586624`) | Live theme preview, mode switcher, palette presets, density, motion, privacy |
+| **OLED Mode** | <img src="docs/screens/mob-rose-oled.png" alt="Mobile Home in Rose OLED" width="220" /> | `Rose` · OLED (`#ae385c`) | True `#000` black background with expressive high-contrast accents |
+
+<details>
+<summary>More views (welcome, login, demo picker, UPI sheet, reports)</summary>
+
+| Welcome | Login | Demo picker | UPI sheet | Move-out statement |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/welcome-360.png" alt="Welcome screen" width="180" /> | <img src="docs/login-360.png" alt="Login screen" width="180" /> | <img src="docs/demo.png" alt="Demo picker" width="180" /> | <img src="docs/upi.png" alt="UPI payment sheet" width="180" /> | <img src="docs/reports.png" alt="Reports and move-out statement" width="180" /> |
+
+</details>
 
 ## Features & workflows
 
