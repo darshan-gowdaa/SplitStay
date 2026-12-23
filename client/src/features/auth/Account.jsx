@@ -1,5 +1,11 @@
-import { Button, Field } from "../../design-system/components/Button.jsx";
+import { useState } from "react";
+import {
+  Action,
+  Button,
+  Field,
+} from "../../design-system/components/Button.jsx";
 export function Account({ register, run, busy }) {
+  const [showPw, setShowPw] = useState(false);
   return (
     <form
       onSubmit={(e) => {
@@ -21,18 +27,26 @@ export function Account({ register, run, busy }) {
         Email
         <input type="email" name="email" required autoComplete="email" />
       </Field>
-      <Field>
-        Password
-        <input
-          type="password"
-          name="password"
-          required
-          minLength="10"
-          maxLength="128"
-          placeholder="At least 10 characters"
-          autoComplete={register ? "new-password" : "current-password"}
+      <div className="pw-row">
+        <Field>
+          Password
+          <input
+            type={showPw ? "text" : "password"}
+            name="password"
+            required
+            minLength={register ? 10 : undefined}
+            maxLength="128"
+            placeholder={register ? "At least 10 characters" : ""}
+            autoComplete={register ? "new-password" : "current-password"}
+          />
+        </Field>
+        <Action
+          type="button"
+          label={showPw ? "Hide password" : "Show password"}
+          icon={showPw ? "visibility_off" : "visibility"}
+          onClick={() => setShowPw((v) => !v)}
         />
-      </Field>
+      </div>
       <Button disabled={busy}>{register ? "Register" : "Log in"}</Button>
     </form>
   );

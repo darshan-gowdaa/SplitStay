@@ -6,4 +6,5 @@ export const User =
     email: { type: String, unique: true },
     hash: String,
     session: String,
+    demo: Boolean,
   });

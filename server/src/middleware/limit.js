@@ -1,7 +1,9 @@
 import { rateLimit } from "express-rate-limit";
-export const limit = () =>
+export const limit = (max = 20, windowMs = 600000) =>
   rateLimit({
-    windowMs: 600000,
-    limit: 20,
-    message: { error: "Too many attempts. Try again in ten minutes." },
+    windowMs,
+    limit: max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many attempts. Try again shortly." },
   });

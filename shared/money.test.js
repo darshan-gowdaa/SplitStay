@@ -36,4 +36,22 @@ describe("allocatePaise", () => {
     expect(() => allocatePaise(10, [{ id: "a", weight: 0 }])).toThrow();
     expect(() => allocatePaise(1.1, [{ id: "a", weight: 1 }])).toThrow();
   });
+  it("always conserves total paise across deterministic pseudo-random splits", () => {
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed;
+    };
+    for (let i = 0; i < 200; i++) {
+      const count = 1 + (rand() % 10);
+      const total = rand() % 5000000;
+      const entries = Array.from({ length: count }, (_, idx) => ({
+        id: "m" + idx,
+        weight: 1 + (rand() % 100),
+      }));
+      const result = allocatePaise(total, entries);
+      expect(result.reduce((sum, r) => sum + r.amount, 0)).toBe(total);
+      expect(result.every((r) => Number.isSafeInteger(r.amount) && r.amount >= 0)).toBe(true);
+    }
+  });
 });

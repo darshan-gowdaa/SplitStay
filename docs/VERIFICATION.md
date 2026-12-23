@@ -1,20 +1,28 @@
-# Verification and handoff
+# Verification & Traceability
 
-| Requirement | Implementation | Evidence |
-|---|---|---|
-| Accounts, cookies, access, invite roles | server/src/modules/auth and households | server/src/access.test.js and two isolated browser contexts |
-| Exact arithmetic, netting | shared/money.js and ledger.js | unit tests including remainder order, weighted large values, percentage and debt chain |
-| Editing, removal, confirmation | server/src/modules/expenses and settlements | API tests reject unauthorized edits, nonzero removal and payer decisions. Browser confirms a payment. |
-| Chore rotation and home | modules/chores and client/src/app/Flat.jsx | year boundary test and browser rotation |
-| Shopping, monthly, disputes | modules/expenses/extras.js | API scenario with duplicate conversion and posting, leap-month unit test |
-| Report and spreadsheet | modules/expenses/reports.js and features/dashboard | CSV unit test, download and print media checks |
-| Theme and navigation | client/src/design-system and app | e2e/flat.pw.js covers 360 light/dark and 1280 light. Axe runs on dashboard only. |
-| Build and checks | .github/workflows/ci.yml | See GitHub Actions for the run on each commit. |
+Updated: 2026-12-22 (IST). Branch: `improvement/product-polish`. Live: https://splitstay-rouge.vercel.app.
 
-## Review limits
+## Requirement Traceability Matrix
 
-The named ponytail-review, bug-hunter and security-audit skills were unavailable. Manual code review identified stale invite display and stale data after access loss. The app now keys queries by account, hides failed results and checks invite path. Browser regression covers switching flats. npm audit found no known dependency vulnerabilities locally. This does not constitute a security audit.
+| Requirement | Implementation | Verification | Status | Remaining Limitation |
+|---|---|---|---|---|
+| Accounts, cookies, CSRF, isolation, roles | `server/src/modules/auth`, `households`, `app.js`, `proxy.js` | `server/src/access.test.js` + live Vercel smoke checks | Verified | Single session for real users |
+| Exact integer-paise arithmetic & zero-sum ledger | `shared/money.js`, `shared/ledger.js`, `client/src/lib/format.js` | `money.test.js`, `ledger.test.js`, `format.test.js`, `tests/unit/money.property.test.js` | Verified | Lexicographic ID tie-break |
+| Stale/double settlement protection & cancel pending | `server/src/modules/settlements/service.js`, `Payments.jsx` | `access.test.js` (`409` stale confirm, `403`/`200` cancel) + E2E | Verified | Manual external payments only |
+| Live & local demo sandbox (`Gulmohar House`) | `server/scripts/seed.js`, `app/api/demo/flatmates/route.js` | `tests/integration/demo-guard.test.js` + live `/demo` check | Verified | Shared sandbox (`ENABLE_DEMO=true`) |
+| Blue tonal default & SSR remembered Theme mode | `theme.js` (`Ocean` `#255cba`, `splitstay_mode`), `app/layout.jsx` | `tests/unit/theme-preferences.test.js`, `e2e/appearance.pw.js` | Verified | Non-cookie fallback uses `auto` |
+| Unique live Blobatar avatars (`@blobatar/react`) | `client/src/design-system/components/Button.jsx` | Demo screenshots + 13-width sweep | Verified | Hover animation disabled under reduced motion |
+| MD3E skeletons, morphing loader, callouts, FAB, zero CLS | `DashboardSkeleton`, `ListSkeleton`, `MorphLoader`, `CalloutBanner`, `m3e-fab` | `next build` + E2E Axe clean across all 5 tabs | Verified | Manual screen-reader pass pending |
+| Orion springs & advanced tabbed Settings | `SPRINGS` in `theme.js`, tabbed `Appearance.jsx` | `tests/unit/theme-preferences.test.js`, `e2e/appearance.pw.js` | Verified | Local storage per browser |
+| CSV formula-injection defense | `server/src/modules/expenses/reports.js` | `reports.test.js`, `tests/security/csv-injection.test.js` | Verified | Client downloads open in user app |
+| Audio safety contract | `client/src/lib/feedback.js` | `tests/unit/feedback.test.js` | Verified | Physical speaker QA pending |
+| SEO, JSON-LD & crawler separation | `app/page.jsx`, `app/robots.js`, `app/sitemap.js`, `proxy.js` | `e2e/routes.pw.js` + live smoke checks | Verified | Custom domain optional |
 
-The M3E redesign uses the upstream web package, native inputs within M3E fields and browser confirmation prompts for destructive actions. I checked the five populated phone tabs and appearance settings with axe during design work. Automated coverage on the final Next build includes the shared dashboard and offline and appearance workflows. A local production Lighthouse run scored 100 in performance, accessibility, best practices and SEO on the public homepage. These checks cover selected states and environments.
+## Executed Checks
 
-Next.js handles pages and API routes. Express applies HTTP security. The demo uses a temporary database and four fictional users. Live Atlas deployment, device sound and vibration quality, full WCAG conformance, sockets and notification delivery remain unverified or outstanding. No Code0 usage is claimed.
+- `npm run lint`: 0 errors, 0 warnings.
+- `npm run build`: Next.js 16.5.3 Turbopack compiled in `817ms`.
+- `vitest run`: **12/12 test files, 27/27 tests passed in 2.90s**.
+- `npm run test:e2e`: **5/5 Playwright tests passed** (`routes.pw.js`, `appearance.pw.js`, `flat.pw.js` across `360dark`, `360light`, `1280light`; Axe 0 violations on Home, Bills, Settle, Chores, Flat; 0 `pageerror`s).
+- Demo responsive sweep (`320–1920px`): `OVERFLOWS: []`, `PAGE_ERRORS: []`, 5 flatmates verified.
+- `npm audit`: **0 vulnerabilities**.

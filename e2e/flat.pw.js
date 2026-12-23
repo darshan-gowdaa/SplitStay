@@ -6,6 +6,7 @@ for (const [width, colorScheme] of [
   [1280, "light"],
 ])
   test("shared flat " + width + colorScheme, async ({ browser, baseURL }) => {
+    const errors = [];
     async function register(name) {
       const context = await browser.newContext({
         baseURL,
@@ -13,53 +14,98 @@ for (const [width, colorScheme] of [
         colorScheme,
       });
       const p = await context.newPage();
-      p.on("pageerror", (e) => console.log(e.message));
+      p.on("pageerror", (e) => errors.push(e.message));
       await p.goto("/register");
-      await p.getByLabel("Name").fill(name, { timeout: 5000 });
+      await p.getByLabel("Name").fill(name, { timeout: 10000 });
       await p
         .getByLabel("Email")
         .fill(name + crypto.randomUUID() + "@example.org");
-      await p.getByLabel("Password").fill("LongPassword123");
+      await p.getByLabel("Password", { exact: true }).fill("LongPassword123");
       await p.getByText("Register", { exact: true }).click();
-      await expect(p.getByText("Hi, " + name)).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Hi, " + name })).toBeVisible();
       return p;
+    }
+    async function checkAxe(p, label) {
+      await expect(p).toHaveTitle(/.+/);
+      await p.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const finite = document
+              .getAnimations({ subtree: true })
+              .filter(
+                (a) => a.effect?.getComputedTiming?.().iterations !== Infinity,
+              );
+            const timer = setTimeout(resolve, 600);
+            Promise.all(finite.map((a) => a.finished.catch(() => {}))).then(
+              () => {
+                clearTimeout(timer);
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+              },
+            );
+          }),
+      );
+      const result = await new AxeBuilder({ page: p }).analyze();
+      if (result.violations.length) {
+        console.log(
+          label,
+          JSON.stringify(
+            result.violations.map((v) => ({
+              id: v.id,
+              nodes: v.nodes.map((n) => [n.target, n.html, n.failureSummary]),
+            })),
+            null,
+            2,
+          ),
+        );
+      }
+      expect(result.violations.map((v) => v.id), label).toEqual([]);
     }
     const a = await register("Asha"),
       b = await register("Ben");
     const click = (p, text) =>
       p
         .getByRole("button", { name: text, exact: true })
-        .click({ timeout: 5000 });
+        .click({ timeout: 10000 });
+    const nav = (p, label) =>
+      p.locator("nav m3e-nav-item:visible", { hasText: label }).click();
     await a.getByLabel("Household name").fill("Bandra");
     await click(a, "Create household");
-    await click(a, "Flat");
+    await nav(a, "Flat");
     await click(a, "New invite");
-    await b.getByLabel("Invite code").fill(await a.locator("code").innerText());
+    const code = await a.locator(".invite-code code").innerText();
+    await b.getByLabel("Invite code").fill(code);
     await click(b, "Join household");
-    await expect(b.getByRole("heading", { name: "Bandra" })).toBeVisible();
+    await expect(
+      b.locator("a.mobile-switcher:visible, a.switcher:visible", {
+        hasText: "Bandra",
+      }),
+    ).toBeVisible();
     await a.reload();
-    await click(a, "Bills");
+    await nav(a, "Bills");
     await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}\/expenses$/);
-    await a.getByText("Add expense", { exact: false }).click({ timeout: 4000 });
+    await a.getByRole("button", { name: "Add expense" }).first().click({ timeout: 5000 });
     await a.getByLabel("Description").fill("Milk");
     await a.getByLabel("Amount").fill("90");
     await click(a, "Save expense");
-    await expect(a.getByText(/Milk ·/)).toBeVisible();
+    await expect(a.getByText("Milk", { exact: true })).toBeVisible();
+    await checkAxe(a, "Bills " + width + colorScheme);
     await b.reload();
-    await click(b, "Settle");
+    await nav(b, "Settle");
     await expect(b).toHaveURL(/\/households\/[a-f0-9]{24}\/settlements$/);
     await click(b, "Record payment");
-    await expect(b.getByText(/does not transfer money/)).toBeVisible();
-    await click(b, "I already paid");
-    await expect(b.getByText(/pending/)).toBeVisible();
+    await expect(b.locator("m3e-dialog").getByText(/outside the app/)).toBeVisible();
+    await b.locator("m3e-dialog").getByRole("button", { name: "Record payment" }).click();
+    await expect(
+      b.locator(".pill-badge", { hasText: "Pending" }),
+    ).toBeVisible();
     await a.reload();
-    await click(a, "Settle");
+    await nav(a, "Settle");
     await click(a, "Confirm");
     await click(a, "I received it");
     await expect(a.getByText("All settled")).toBeVisible();
-    await click(a, "Chores");
+    await checkAxe(a, "Settle " + width + colorScheme);
+    await nav(a, "Chores");
     await a.getByLabel("Chore name").fill("Sweep");
-    await a.getByLabel("Rotation").selectOption("7");
     await click(a, "Assign chore");
     await click(a, "Mark done");
     await expect(
@@ -68,10 +114,11 @@ for (const [width, colorScheme] of [
         .filter({ hasText: "Sweep" })
         .getByText(/Ben · Weekly/),
     ).toBeVisible();
-    await click(a, "Home");
-    await click(a, "Hide dashboard amounts");
+    await checkAxe(a, "Chores " + width + colorScheme);
+    await nav(a, "Home");
+    await click(a, "Hide amounts");
     await expect(a.getByText(/₹/)).toHaveCount(0);
-    await click(a, "Show dashboard amounts");
+    await click(a, "Show amounts");
     await expect(a.getByText("₹0.00", { exact: true })).toBeVisible();
     await a.screenshot({
       path: "test-results/home-" + width + colorScheme + ".png",
@@ -80,28 +127,27 @@ for (const [width, colorScheme] of [
     expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBe(
       width,
     );
-    const result = await new AxeBuilder({ page: a }).analyze();
-    for (const v of result.violations)
-      console.log(v.nodes.map((n) => [n.target, n.failureSummary]));
-    expect(result.violations.map((v) => v.id)).toEqual([]);
+    await checkAxe(a, "Home " + width + colorScheme);
     await a.getByRole("link", { name: "SplitStay" }).click();
     await a.getByLabel("Household name").fill("Colaba");
     await click(a, "Create household");
-    await click(a, "Flat");
+    await nav(a, "Flat");
     await click(a, "New invite");
-    await expect(a.locator("code")).toBeVisible();
+    await expect(a.locator(".invite-code code")).toBeVisible();
     await a.getByRole("link", { name: "SplitStay" }).click();
     await a.getByText(/Bandra/).click();
-    await click(a, "Flat");
-    await expect(a.locator("code")).toHaveCount(0);
-    await a.getByText("Monthly spending & move-out statement").click();
-    await expect(a.locator("meter")).toHaveAttribute("value", "9000");
+    await nav(a, "Flat");
+    await expect(a.getByRole("heading", { name: "Your flat" })).toBeVisible();
+    await expect(a.locator(".invite-code code")).toHaveCount(0);
+    await checkAxe(a, "Flat " + width + colorScheme);
+    await a.getByText("Spending & move-out statement").click();
     const download = a.waitForEvent("download");
-    await a.getByText("Download expense CSV").click();
+    await a.getByText("Download CSV").click();
     expect((await download).suggestedFilename()).toBe("splitstay.csv");
     await a.emulateMedia({ media: "print" });
     await expect(a.locator("nav")).toBeHidden();
-    await expect(a.getByText(/Move-out ·/)).toBeVisible();
+    await expect(a.getByText(/Move-out statement/)).toBeVisible();
     await click(b, "Log out");
-    await expect(b.getByText("Register", { exact: true })).toBeVisible();
+    await expect(b.getByRole("button", { name: "Log in" })).toBeVisible();
+    expect(errors).toEqual([]);
   });

@@ -15,8 +15,10 @@ export async function authenticate(input, register, key) {
   let user = register ? null : await User.findOne({ email });
   const [salt, hash] = user?.hash.split(":") ?? [randomUUID()];
   const bytes = await promisify(scrypt)(password, salt, 64, {
-    N: 131072,
-    maxmem: 256 * 1024 * 1024,
+    N: 32768,
+    r: 8,
+    p: 1,
+    maxmem: 64 * 1024 * 1024,
   });
   if (register)
     user = new User({ name, email, hash: salt + ":" + bytes.toString("hex") });
@@ -30,12 +32,19 @@ export async function authenticate(input, register, key) {
   await user.save();
   return jwt.sign({ sub: user.id, sid: user.session }, key, {
     expiresIn: "7d",
+    issuer: "splitstay",
+    audience: "splitstay",
   });
 }
 export async function current(token, key) {
+  if (!token) return null;
   let payload;
   try {
-    payload = jwt.verify(token, key, { algorithms: ["HS256"] });
+    payload = jwt.verify(token, key, {
+      algorithms: ["HS256"],
+      issuer: "splitstay",
+      audience: "splitstay",
+    });
   } catch {
     return null;
   }

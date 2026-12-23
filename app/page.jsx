@@ -6,7 +6,7 @@ export function generateMetadata() {
   const origin = site();
   const title = "SplitStay | Shared expenses and chores for flatmates";
   const description =
-    "Split shared bills in rupees, track who owes whom and take turns with chores. Built for flatmates in India.";
+    "Know what you owe, what needs doing and what’s happening at home. Split bills in rupees, confirm repayments and rotate chores.";
   return {
     title: { absolute: title },
     description,
@@ -24,8 +24,23 @@ export function generateMetadata() {
   };
 }
 export default function Home() {
+  const origin = site();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "SplitStay",
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Web",
+    description:
+      "Household expense splitting, receiver-confirmed repayments and rotating chores for flatmates in India.",
+    ...(origin ? { url: origin } : {}),
+  };
   return (
     <main className="landing">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header>
         <b>SplitStay</b>
         <Link href="/login">Log in</Link>
@@ -38,14 +53,15 @@ export default function Home() {
             Split the bills.
           </h1>
           <p>
-            Track shared expenses in rupees, take turns with chores and settle
-            up together.
+            Know what you owe, what needs doing and what’s happening at home.
+            Built for Indian flatmates in INR.
           </p>
           <div className="actions">
             <Link className="cta" href="/register">
               Create account
             </Link>
             <Link href="/households">My households</Link>
+            <Link href="/demo">Try live demo</Link>
           </div>
         </div>
         <HouseArt />
@@ -55,14 +71,16 @@ export default function Home() {
           <h2>See who owes what</h2>
           <p>
             Split rent, groceries and utilities equally, by shares, by
-            percentage or in exact amounts. Confirm repayments together.
+            percentage or in exact paise amounts. Confirm external repayments
+            together so balances stay accurate.
           </p>
         </section>
         <section>
           <h2>Take turns at home</h2>
           <p>
-            Rotate weekly chores, share a shopping list and print a move-out
-            statement when it’s time to leave.
+            Rotate daily, weekly, fortnightly or monthly chores, share a
+            shopping list, export safe CSVs and print a move-out statement when
+            someone leaves.
           </p>
         </section>
       </div>

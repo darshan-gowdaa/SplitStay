@@ -33,3 +33,4 @@ out/
 *.tsbuildinfo
 .lighthouseci/
 *.trace.zip
+.vercel/

@@ -6,10 +6,16 @@ export const Flat =
     new mongoose.Schema(
       {
         name: String,
+        demo: Boolean,
         members: [
-          { uid: { type: String, index: true }, name: String, role: String },
+          {
+            uid: { type: String, index: true },
+            name: String,
+            role: String,
+            upiId: String,
+          },
         ],
-        invite: { type: String, index: true },
+        invite: { type: String, index: true, sparse: true },
         expires: Date,
         activity: [String],
         chores: [
@@ -22,9 +28,19 @@ export const Flat =
           },
         ],
         shopping: [{ title: String }],
+        notes: [
+          {
+            text: String,
+            author: String,
+            uid: String,
+            pinned: Boolean,
+            at: String,
+          },
+        ],
         expenses: [
           {
             title: String,
+            note: String,
             category: String,
             next: String,
             last: String,
@@ -41,7 +57,15 @@ export const Flat =
           },
         ],
         payments: [
-          { payer: String, receiver: String, total: Number, status: String },
+          {
+            payer: String,
+            receiver: String,
+            total: Number,
+            status: String,
+            at: String,
+            utr: String,
+            hasProof: Boolean,
+          },
         ],
       },
       { optimisticConcurrency: true },

@@ -25,11 +25,12 @@ const key = z
   .string()
   .min(32)
   .parse(local ? randomBytes(32).toString("hex") : process.env.JWT_SECRET);
+let db;
 if (local) {
   const { MongoMemoryServer } = await import("mongodb-memory-server-core");
   const persistent = !demo && !process.argv.includes("--temporary");
   if (persistent) mkdirSync(".local-db", { recursive: true });
-  const db = await MongoMemoryServer.create({
+  db = await MongoMemoryServer.create({
     instance: {
       dbPath: persistent ? ".local-db" : undefined,
       storageEngine: "wiredTiger",
@@ -58,10 +59,17 @@ const server = app.listen(port, local ? "127.0.0.1" : "0.0.0.0", () => {
   console.log(origin + (demo ? "/demo" : ""));
   process.send?.("ready");
 });
-process.on("message", async (message) => {
-  if (message === "stop") {
-    server.close();
-    await mongoose.disconnect();
-    process.exit(0);
-  }
+let closing = false;
+async function shutdown() {
+  if (closing) return;
+  closing = true;
+  await new Promise((resolve) => server.close(resolve));
+  await mongoose.disconnect().catch(() => {});
+  await db?.stop().catch(() => {});
+  process.exit(0);
+}
+process.on("message", (message) => {
+  if (message === "stop") shutdown();
 });
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
