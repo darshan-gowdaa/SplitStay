@@ -32,7 +32,7 @@ export const HomeView = memo(function HomeView({ props, page, go, toggleAmounts,
   const { flat, user, name, save, busy, calm, hidden, amount } = props;
   const tasks = (flat.chores || []).filter((c) => c.uid === user.id);
   const active = tasks.filter((c) => !c.done).sort((a, b) => a.due.localeCompare(b.due));
-  const review = flat.payments.find((p) => p.receiver === user.id && p.status === "pending");
+  const review = flat.reviewPayment;
   const pinnedNote = (flat.notes || []).find((n) => n.pinned);
 
   return (

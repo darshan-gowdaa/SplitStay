@@ -2,12 +2,13 @@ import { endpoint } from "@server/endpoint";
 import { check } from "@server/middleware/errors";
 import { decodeProof, toImageBuffer } from "@server/modules/settlements/proof";
 import { SettlementProof } from "@server/modules/settlements/proof-model";
+import { isPaymentParticipant } from "@server/modules/settlements/service";
 import { z } from "zod";
 
-export const GET = endpoint(async ({ flat, params }) => {
+export const GET = endpoint(async ({ flat, params, user }) => {
   const paymentId = z.string().regex(/^[a-f0-9]{24}$/).parse(params.paymentId);
   const payment = flat.payments.id(paymentId);
-  check(payment, "Payment not found", 404);
+  check(payment && isPaymentParticipant(payment, user.id), "Payment not found", 404);
   const doc = await SettlementProof.findOne({
     householdId: flat._id.toString(),
     paymentId,

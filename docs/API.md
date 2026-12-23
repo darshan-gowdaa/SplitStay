@@ -1,10 +1,10 @@
 # SplitStay HTTP API
 
-Next.js route handlers under `app/api` run behind Express 5 security middleware. Every endpoint uses `/api` as a prefix. Send JSON and keep the `HttpOnly`, `SameSite=Strict` session cookie. Writes require exact `Origin === process.env.ORIGIN` and `X-SplitStay: 1`. Body limit is `16 KiB` (`413`), except `POST` uploads to `/auth/profile/qr`, `/households/{householdId}/settlements`, and `/households/{householdId}/settlements/{paymentId}/proof` which allow up to `768 KiB` (`MAX_PROOF_REQUEST_BYTES = 786432`) for a `500 KB` compressed PNG, JPEG, or WebP screenshot. API responses are `Cache-Control: private, no-store`.
+Next.js route handlers under `app/api` run on both the Express host and Vercel. Every endpoint uses `/api` as a prefix. Send JSON and keep the `HttpOnly`, `SameSite=Strict` session cookie. Writes require exact `Origin === process.env.ORIGIN` and `X-SplitStay: 1`. Body limit is `16 KiB` (`413`), except `POST` uploads to `/auth/profile/qr`, `/households/{householdId}/settlements`, and `/households/{householdId}/settlements/{paymentId}/proof` which allow up to `768 KiB` (`MAX_PROOF_REQUEST_BYTES = 786432`) for a `500 KB` compressed PNG, JPEG, or WebP screenshot. API responses are `Cache-Control: private, no-store`.
 
 | Method | Path | Purpose or fields |
 |---|---|---|
-| POST | `/auth/register` | `name`, `email`, `password` (10–128 chars) |
+| POST | `/auth/register` | `name`, `email`, `password` (10–128 chars). `@demo.splitstay.invalid` is reserved for seeded demo users. |
 | POST | `/auth/login` | `email`, `password` |
 | POST | `/auth/logout` | Revoke matching session UUID and clear cookie |
 | GET | `/auth/session` | `null` or `{ id, name, flats: [{ _id, name }] }` |
@@ -19,7 +19,7 @@ Remaining paths follow `/households/{householdId}`. Every request checks authent
 
 | Method | Relative path | Purpose or fields |
 |---|---|---|
-| GET | `?page=0` | Overview, `hasInvite`, `inviteExpires`, `balances`, `breakdown` (paid, share, sent, received), `expenseCount`, `transfers`, `report`, `pendingPairs`, `shopping`, `chores`, `members`, paged history (`expenses`, `payments`, `activity`), `more` |
+| GET | `?page=0` | Overview, `hasInvite`, `inviteExpires`, `balances`, `breakdown` (paid, share, sent, received), `expenseCount`, `transfers`, `report`, `pendingPairs`, `shopping`, `chores`, `members`, paged history (`expenses`, `payments`, `activity`), `more`. `reviewPayment` is the newest pending payment addressed to the caller. With `?review={paymentId}`, it returns that pending payment if addressed to the caller. Both lookups work across history pages. Receipt fields (`utr`, `hasProof`) are visible to the payer and receiver only. |
 | POST | `/invites` | Admin creates/replaces 24h invite code (`{ code, expires }`) |
 | DELETE | `/invites` | Admin revokes current invite code |
 | DELETE | `/members/{memberId}` | Admin removes settled member with no pending payments or active chores (`404` missing, `400` self/unsettled) |
@@ -30,7 +30,7 @@ Remaining paths follow `/households/{householdId}`. Every request checks authent
 | PATCH | `/expenses/{expenseId}/recurrence` | `action`: `start`, `stop`, or `generate` (with displayed `due` date) |
 | GET | `/expenses.csv` | Download full formula-safe expense ledger CSV (rate-limited) |
 | POST | `/settlements` | `receiver`, `total` (paise `<=` suggested transfer; partial allowed), optional `utr` (6–32 alphanumeric), optional `proof` screenshot |
-| GET, POST | `/settlements/{paymentId}/proof` | Download attached payment screenshot (`Content-Type`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`; `404` if missing) or upload `{ proof: { mimeType, base64 } }` as payer while payment is `pending` (`403` otherwise) |
+| GET, POST | `/settlements/{paymentId}/proof` | Download the attached screenshot as the payer or receiver (`404` if unavailable). The response includes `Content-Type`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Upload `{ proof: { mimeType, base64 } }` as payer while the payment is `pending` (`403` otherwise). |
 | PATCH | `/settlements/{paymentId}` | Receiver sets `status`: `confirmed` (re-verifies transfers -> `409` if stale) or `rejected` |
 | DELETE | `/settlements/{paymentId}` | Payer cancels their own pending payment |
 | POST | `/chores` | `title`, `uid`, `due`, `days` (`0`, `1`, `7`, `14`, or `30`) |

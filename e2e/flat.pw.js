@@ -172,8 +172,12 @@ for (const [width, colorScheme] of [
     await expect(
       b.locator(".pill-badge", { hasText: "Pending" }),
     ).toBeVisible();
-    await a.reload();
-    await nav(a, "Settle");
+    await nav(a, "Home");
+    await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}$/);
+    await a.goto(a.url() + "?page=1");
+    await click(a, "Review");
+    await expect(a).toHaveURL(/\/settlements\?[^#]*review=[a-f0-9]{24}/);
+    await expect(a.locator('[data-review="true"]')).toContainText("Ben to Asha");
     await click(a, "Confirm");
     await click(a, "I received it");
     await expect(a.getByText("All settled")).toBeVisible();

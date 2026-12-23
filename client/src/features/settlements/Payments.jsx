@@ -9,10 +9,10 @@ import { paise, rupees } from "../../lib/format.js";
 
 export function Payments({ reviewId, flat, path, user, name, save, busy, amount }) {
   const copyText = useCopy();
-  const target = flat.payments.find(
-    (p) => p._id === reviewId && p.receiver === user.id && p.status === "pending",
-  );
-  const history = target ? [target, ...flat.payments.filter((p) => p !== target)] : flat.payments;
+  const target = reviewId && flat.reviewPayment?._id === reviewId ? flat.reviewPayment : null;
+  const history = target
+    ? [target, ...flat.payments.filter((payment) => payment._id !== target._id)]
+    : flat.payments;
 
   const [review, setReview] = useState(null);
   const [upiTransfer, setUpiTransfer] = useState(null);

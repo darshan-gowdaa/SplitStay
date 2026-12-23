@@ -72,8 +72,11 @@ function Screen({ theme }) {
   });
 
   const path = "households/" + id;
-  const page = search.get("page") || 0;
-  const url = path + "?page=" + encodeURIComponent(page);
+  const summaryParams = new URLSearchParams({ page: search.get("page") || "0" });
+  const review = search.get("review");
+  if (pathname.endsWith("/settlements") && review && /^[a-f0-9]{24}$/.test(review))
+    summaryParams.set("review", review);
+  const url = path + "?" + summaryParams;
   const householdKey = ["household", user?.id, path];
   const summaryKey = [...householdKey, "summary", url];
 

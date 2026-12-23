@@ -172,6 +172,29 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
     expect(proofRes.headers["cache-control"]).toContain("no-store");
     await b.get(payment + "/proof").expect(200);
     await c.get(payment + "/proof").expect(404);
+    const receiptInvite = (await a.post(path + "/invites").expect(200)).body;
+    await c.post(base + "/join").send({ code: receiptInvite.code }).expect(200);
+    const memberView = (await c.get(path).expect(200)).body;
+    expect(memberView.payments).toEqual([
+      expect.objectContaining({ _id: pending.payments[0]._id, total: 50, status: "pending" }),
+    ]);
+    expect(memberView.payments[0]).not.toHaveProperty("utr");
+    expect(memberView.payments[0]).not.toHaveProperty("hasProof");
+    expect(memberView.reviewPayment).toBeNull();
+    await c.get(payment + "/proof").expect(404);
+    const summaryPage = `?page=1&review=${pending.payments[0]._id}`;
+    const receiverView = (await a.get(path + summaryPage).expect(200)).body;
+    expect(receiverView.payments).toEqual([]);
+    expect(receiverView.reviewPayment).toMatchObject({
+      _id: pending.payments[0]._id,
+      utr: "435612345679",
+      hasProof: true,
+    });
+    const payerView = (await b.get(`${path}?review=${pending.payments[0]._id}`).expect(200)).body;
+    expect(payerView.reviewPayment).toBeNull();
+    expect(payerView.payments[0]).toMatchObject({ utr: "435612345679", hasProof: true });
+    const thirdMember = (await c.get("/api/auth/session").expect(200)).body.id;
+    await a.delete(path + "/members/" + thirdMember).expect(200);
     await a.get(path + "/settlements/not-an-id/proof").expect(400);
     await a
       .get(path + "/settlements/000000000000000000000000/proof")

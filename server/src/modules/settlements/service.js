@@ -11,6 +11,11 @@ export const utrSchema = z
     (v) => v === "" || /^[A-Z0-9]{6,32}$/.test(v),
     "UTR must be 6–32 letters or digits",
   );
+
+export function isPaymentParticipant(payment, uid) {
+  return payment.payer === uid || payment.receiver === uid;
+}
+
 export function settle(flat, user, input, id, method = "POST", hasProof = false) {
   if (id) {
     const payment = flat.payments.id(id);

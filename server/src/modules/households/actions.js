@@ -4,7 +4,7 @@ import { extra } from "../expenses/extras.js";
 import { chore } from "../chores/service.js";
 import { admin } from "./service.js";
 import { expense } from "../expenses/service.js";
-import { settle } from "../settlements/service.js";
+import { isPaymentParticipant, settle } from "../settlements/service.js";
 import { decodeProof } from "../settlements/proof.js";
 import { SettlementProof } from "../settlements/proof-model.js";
 import { ledger } from "../../../../shared/ledger.js";
@@ -95,12 +95,19 @@ export async function change(flat, user, method, kind, id, input) {
 }
 
 export function summary(flat, query, uid) {
-  const { page } = z
-    .strictObject({ page: z.coerce.number().int().min(0).max(1000).default(0) })
+  const { page, review } = z
+    .strictObject({
+      page: z.coerce.number().int().min(0).max(1000).default(0),
+      review: z.string().regex(/^[a-f0-9]{24}$/).optional(),
+    })
     .parse(query);
   const { members, name, expenses, payments, activity } = flat;
   const slice = (items) => items.slice(page * 20, page * 20 + 20);
   const hasInvite = Boolean(flat.invite && flat.expires && flat.expires > new Date());
+  const reviewPayment = payments.find(
+    (payment) => payment.receiver === uid && payment.status === "pending" &&
+      (!review || String(payment._id) === review),
+  );
   return {
     report: report(flat, uid),
     expenseCount: expenses.length,
@@ -114,7 +121,12 @@ export function summary(flat, query, uid) {
     name,
     ...ledger(flat),
     expenses: slice(expenses),
-    payments: slice(payments),
+    payments: slice(payments).map((payment) => {
+      if (isPaymentParticipant(payment, uid)) return payment;
+      const { _id, payer, receiver, total, status, at } = payment;
+      return { _id, payer, receiver, total, status, at };
+    }),
+    reviewPayment: reviewPayment ?? null,
     activity: slice(activity),
     more: [flat.chores, expenses, payments, activity].some((a) => a.length > (page + 1) * 20),
   };
