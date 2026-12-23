@@ -29,6 +29,7 @@ export function buildUpiQuery(upiId, receiverName, amountPaise, note) {
 }
 
 export function UpiSheet({
+  demo,
   open,
   transfer,
   receiver,
@@ -43,7 +44,9 @@ export function UpiSheet({
   const [utr, setUtr] = useState("");
   const [proof, setProof] = useState(null);
   const [qrState, setQrState] = useState({ query: "", url: "" });
-  const [copied, setCopied] = useState(false);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [copiedUtr, setCopiedUtr] = useState(false);
+  const [sharedReceipt, setSharedReceipt] = useState(false);
 
   let validPaise = transfer?.total || 0;
   let amountErr = "";
@@ -54,18 +57,13 @@ export function UpiSheet({
       amountErr = "Amount exceeds suggested transfer";
     else validPaise = parsed;
   } catch {
-    if (amountStr.trim()) amountErr = "Enter up to 2 decimals";
+    amountErr = amountStr.trim() ? "Enter up to 2 decimals" : "Enter an amount";
   }
 
   const upiId = receiver?.upiId || "";
   const query =
-    upiId && !amountErr && validPaise > 0
-      ? buildUpiQuery(
-          upiId,
-          receiver.name,
-          validPaise,
-          "SplitStay " + flatName,
-        )
+    !demo && upiId && !amountErr && validPaise > 0
+      ? buildUpiQuery(upiId, receiver.name, validPaise, "SplitStay " + flatName)
       : "";
 
   useEffect(() => {
@@ -74,7 +72,7 @@ export function UpiSheet({
     import("qrcode")
       .then((mod) =>
         (mod.default || mod).toDataURL("upi://pay?" + query, {
-          width: 220,
+          width: 200,
           margin: 2,
           color: { dark: "#141c2b", light: "#ffffff" },
         }),
@@ -93,6 +91,20 @@ export function UpiSheet({
 
   if (!open || !transfer) return null;
 
+  const receiptText = `Hi ${receiver?.name || ""}, I paid ${rupees(validPaise)} on UPI for ${flatName}${utr.trim() ? ` (UTR: ${utr.trim()})` : ""}. Please confirm on SplitStay.`;
+
+  function shareReceipt() {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      navigator
+        .share({ title: "SplitStay UPI payment", text: receiptText })
+        .catch(() => {
+          copyText(receiptText, setSharedReceipt);
+        });
+      return;
+    }
+    copyText(receiptText, setSharedReceipt);
+  }
+
   return (
     <m3e-dialog
       open
@@ -103,22 +115,26 @@ export function UpiSheet({
     >
       <h2 slot="header">Pay via UPI</h2>
       <div className="upi-sheet">
-        <div className="row">
-          <Avatar name={receiver?.name || "Member"} size={44} />
+        <div className="ledger-row-head">
+          <Avatar name={receiver?.name || "Member"} size={40} />
           <div className="row-main">
             <b>{receiver?.name || "Member"}</b>
-            <small>{upiId || "No UPI ID saved yet"}</small>
+            <small className="upi-handle">
+              {upiId || "No UPI ID saved yet"}
+            </small>
           </div>
-          {upiId && (
-            <Button
-              variant="text"
-              icon={copied ? "check" : "content_copy"}
-              onClick={() => copyText(upiId, setCopied)}
-            >
-              {copied ? "Copied" : "Copy"}
-            </Button>
-          )}
         </div>
+        {upiId && (
+          <div className="action-row">
+            <Button
+              variant="outlined"
+              icon={copiedUpi ? "check" : "content_copy"}
+              onClick={() => copyText(upiId, setCopiedUpi)}
+            >
+              {copiedUpi ? "Copied UPI ID" : "Copy UPI ID"}
+            </Button>
+          </div>
+        )}
 
         <Field>
           Amount (₹)
@@ -131,10 +147,15 @@ export function UpiSheet({
         </Field>
         {amountErr && <div className="inline-error">{amountErr}</div>}
 
-        {!upiId ? (
+        {demo ? (
+          <CalloutBanner icon="info">
+            Practice recording a payment here. QR codes and payment links are
+            off in the shared demo. Use fictional details only.
+          </CalloutBanner>
+        ) : amountErr ? null : !upiId ? (
           <CalloutBanner variant="tertiary" icon="account_balance_wallet">
             Ask {receiver?.name || "your flatmate"} to add their UPI ID under
-            Flat → My UPI ID to show QR code and direct app buttons.
+            Profile → UPI details to enable QR and app links
           </CalloutBanner>
         ) : (
           <>
@@ -142,10 +163,19 @@ export function UpiSheet({
               {qrUrl ? (
                 <img
                   src={qrUrl}
-                  width={220}
-                  height={220}
-                  alt={"UPI QR code to pay " + rupees(validPaise) + " to " + receiver.name}
+                  width={192}
+                  height={192}
+                  alt={
+                    "UPI QR code to pay " +
+                    rupees(validPaise) +
+                    " to " +
+                    receiver.name
+                  }
                 />
+              ) : qrState.query === query ? (
+                <span role="alert">
+                  QR unavailable. Choose a UPI app below.
+                </span>
               ) : (
                 <m3e-skeleton
                   animation="wave"
@@ -154,9 +184,11 @@ export function UpiSheet({
                   aria-label="Generating QR code"
                 />
               )}
-              <small className="num">
-                Scan with any UPI app · {rupees(validPaise)}
-              </small>
+              {qrUrl && (
+                <small className="num">
+                  Scan with any UPI app · {rupees(validPaise)}
+                </small>
+              )}
             </div>
             <div className="setting-group">
               <h3>Open a UPI app</h3>
@@ -177,37 +209,59 @@ export function UpiSheet({
           </>
         )}
 
-        <Field>
-          UTR / UPI Ref No. (optional)
-          <input
-            value={utr}
-            maxLength={32}
-            onChange={(e) => setUtr(e.target.value.toUpperCase())}
-            placeholder="e.g. 435612345678"
-            className="num"
-          />
-        </Field>
+        <div className="inline-form">
+          <Field>
+            UTR / UPI Ref No. (optional)
+            <input
+              value={utr}
+              maxLength={32}
+              onChange={(e) => setUtr(e.target.value.toUpperCase())}
+              placeholder="e.g. 435612345678"
+              className="num"
+            />
+          </Field>
+          {utr.trim() && (
+            <Button
+              type="button"
+              variant="text"
+              icon={copiedUtr ? "check" : "content_copy"}
+              onClick={() => copyText(utr.trim(), setCopiedUtr)}
+            >
+              {copiedUtr ? "Copied" : "Copy UTR"}
+            </Button>
+          )}
+        </div>
 
         <ProofPicker proof={proof} onChange={setProof} disabled={busy} />
 
-        {upiId && !amountErr && validPaise > 0 && (
-          <m3e-button
-            variant="text"
-            href={whatsappUrl(
-              `Hi ${receiver?.name || ""}, I paid ${rupees(validPaise)} on UPI for ${flatName}${utr.trim() ? ` (UTR: ${utr.trim()})` : ""}. Please confirm on SplitStay!`,
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon slot="icon" name="share" />
-            Share update on WhatsApp
-          </m3e-button>
+        {!demo && upiId && !amountErr && validPaise > 0 && (
+          <div className="action-row">
+            <m3e-button
+              variant="text"
+              href={whatsappUrl(receiptText)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon slot="icon" name="open_in_new" />
+              Open WhatsApp
+            </m3e-button>
+            <Button
+              type="button"
+              variant="text"
+              icon={sharedReceipt ? "check" : "share"}
+              onClick={shareReceipt}
+            >
+              {sharedReceipt ? "Copied" : "Receipt share"}
+            </Button>
+          </div>
         )}
 
-        <CalloutBanner variant="secondary" icon="info">
-          Opens your UPI app directly. Attached screenshots and UTRs help your
-          flatmate verify manually — SplitStay does not verify bank transfers.
-        </CalloutBanner>
+        {!demo && (
+          <CalloutBanner variant="secondary" icon="info">
+            Only record a payment after paying. Your flatmate must confirm it
+            before balances change.
+          </CalloutBanner>
+        )}
       </div>
       <div slot="actions" className="actions">
         <Button variant="text" onClick={onClose}>

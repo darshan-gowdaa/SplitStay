@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { demoEnabled } from "./site";
 import { cookies } from "next/headers";
 import "@fontsource-variable/roboto-flex";
 import "material-symbols/rounded.css";
@@ -20,7 +21,12 @@ export default async function RootLayout({ children }) {
   const colorScheme =
     mode === "auto" ? "light dark" : mode === "light" ? "light" : "dark";
   return (
-    <html lang="en-IN" data-mode={mode} style={{ colorScheme }}>
+    <html
+      lang="en-IN"
+      data-mode={mode}
+      data-demo={demoEnabled()}
+      style={{ colorScheme }}
+    >
       <body>{children}</body>
     </html>
   );

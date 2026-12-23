@@ -64,6 +64,7 @@ function Screen({ theme }) {
   const [toast, setToast] = useState(null);
   const [invites, setInvites] = useState({});
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const showDemo = document.documentElement.dataset.demo === "true";
   const isSpecial = pathname === "/demo" || pathname === "/design";
   const userQuery = useQuery({
     queryKey: ["me"],
@@ -86,13 +87,12 @@ function Screen({ theme }) {
   });
   const path = "households/" + id;
   const page = search.get("page") || 0;
-  const url = path + "?page=" + page;
+  const url = path + "?page=" + encodeURIComponent(page);
   const flatQuery = useQuery({
-    queryKey: ["household", url],
+    queryKey: ["household", user?.id, url],
     queryFn: () => api(url),
-    enabled: Boolean(id && !isSpecial),
+    enabled: Boolean(user && id && !isSpecial),
     retry: false,
-    placeholderData: (prev) => (user ? prev : undefined),
     staleTime: 10000,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
@@ -113,12 +113,24 @@ function Screen({ theme }) {
     mutationFn: ({ path, data, method }) => api(path, data, method),
     onSuccess: async (result, variables) => {
       const { path: reqPath, method, done } = variables;
-      if (reqPath === "auth/logout") {
+      if (reqPath.startsWith("auth/") || reqPath === "demo/flatmates") {
+        // A late response from the previous session must not restore its data.
+        await client.cancelQueries();
         setToast(null);
         setInvites({});
-        client.setQueryData(["me"], null);
         client.removeQueries({ predicate: (q) => q.queryKey.length > 1 });
-        navigate("/login");
+        if (reqPath === "demo/flatmates") {
+          client.removeQueries({ queryKey: ["me"] });
+          navigate("/households/" + result.id);
+          return;
+        }
+        client.setQueryData(["me"], null);
+        if (reqPath === "auth/logout") {
+          navigate("/login");
+          return;
+        }
+        await client.invalidateQueries({ queryKey: ["me"] });
+        navigate("/households");
         return;
       }
       if (reqPath.endsWith("/invites") && id) {
@@ -143,13 +155,9 @@ function Screen({ theme }) {
       if (reqPath.startsWith("households/" + id + "/")) {
         await client.invalidateQueries({ queryKey: ["household"] });
       } else {
-        if (reqPath.startsWith("auth/")) {
-          client.removeQueries({ queryKey: ["household"] });
-        }
         await client.invalidateQueries();
       }
       if (result?.id) navigate("/households/" + result.id);
-      else if (reqPath.startsWith("auth/")) navigate("/households");
       done?.();
     },
   });
@@ -171,9 +179,11 @@ function Screen({ theme }) {
     calm,
   };
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
-  const showFlatError = Boolean(user && id && !isSpecial && flatQuery.error);
+  const showFlatError = user && id && !isSpecial && flatQuery.error;
   const error = mutation.error || showUserError || showFlatError;
-  const hasHouseholdNav = Boolean(id && !isSpecial && (user || userQuery.isPending));
+  const hasHouseholdNav = Boolean(
+    id && !isSpecial && (user || userQuery.isPending),
+  );
   return (
     <main className={hasHouseholdNav ? "shell has-nav" : "shell"}>
       <header>
@@ -205,15 +215,23 @@ function Screen({ theme }) {
                   aria-label="Open profile"
                   title="Profile & received proofs"
                 >
-                  <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
+                  <Avatar
+                    name={user.name}
+                    size={36}
+                    animate={calm ? false : "hover"}
+                  />
                 </Link>
               ) : (
-                <Avatar name={user.name} size={36} animate={calm ? false : "hover"} />
+                <Avatar
+                  name={user.name}
+                  size={36}
+                  animate={calm ? false : "hover"}
+                />
               )}
               <Action
                 label="Log out"
                 icon="logout"
-                disabled={!online}
+                disabled={props.busy}
                 onClick={() =>
                   mutation.mutate({ path: "auth/logout", data: {} })
                 }
@@ -224,8 +242,25 @@ function Screen({ theme }) {
       </header>
       {!online && (
         <div role="alert" className="banner-wrap">
-          <CalloutBanner variant="tertiary" icon="wifi_off" label="Offline">
-            Reconnect before saving changes.
+          <CalloutBanner
+            variant="tertiary"
+            icon="wifi_off"
+            label="Offline"
+            action={
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  if (navigator.onLine) {
+                    onlineManager.setOnline(true);
+                    client.invalidateQueries();
+                  }
+                }}
+              >
+                Retry
+              </Button>
+            }
+          >
+            Reconnect before saving changes
           </CalloutBanner>
         </div>
       )}
@@ -234,17 +269,24 @@ function Screen({ theme }) {
           <CalloutBanner
             variant="error"
             icon="error"
-            label="Something needs attention"
+            label="Action needed"
             action={
-              <Button
-                variant="tonal"
-                onClick={() => {
-                  mutation.reset();
-                  client.invalidateQueries();
-                }}
-              >
-                Dismiss & refresh
-              </Button>
+              <div className="action-row">
+                {mutation.error && (
+                  <Button variant="text" onClick={() => mutation.reset()}>
+                    Dismiss
+                  </Button>
+                )}
+                <Button
+                  variant="tonal"
+                  onClick={() => {
+                    mutation.reset();
+                    client.invalidateQueries();
+                  }}
+                >
+                  Refresh
+                </Button>
+              </div>
             }
           >
             {error.message}
@@ -252,11 +294,7 @@ function Screen({ theme }) {
         </div>
       )}
       {mutation.isPending && (
-        <m3e-linear-progress-indicator
-          variant="wavy"
-          indeterminate
-          aria-label="Saving"
-        />
+        <m3e-linear-progress-indicator indeterminate aria-label="Saving" />
       )}
       {toast && (
         <m3e-snackbar key={toast.key} open dismissible duration={3500}>
@@ -273,17 +311,24 @@ function Screen({ theme }) {
       )}
       {pathname === "/demo" ? (
         <Card>
-          <div className="line intro-tight">
-            <div>
-              <small>Interactive sandbox · fictional data</small>
-              <h1>Explore Gulmohar House</h1>
+          {!demo.error && (
+            <div className="line intro-tight">
+              <div className="card-head-stack">
+                <small>Interactive sandbox · fictional data</small>
+                <h1>Explore Gulmohar House</h1>
+              </div>
+              <span className="ledger-row-icon">
+                <Icon name="apartment" />
+              </span>
             </div>
-            <Icon name="apartment" />
-          </div>
-          <p>
-            Pick a fictional flatmate at Gulmohar House (Bengaluru). Shared
-            demo — please avoid entering real personal or banking details.
-          </p>
+          )}
+          {!demo.error && (
+            <p className="muted-copy">
+              Choose a fictional flatmate to explore shared bills and chores.
+              Everyone can see changes here. Keep personal and banking details
+              private.
+            </p>
+          )}
           {demo.isPending && <DemoGridSkeleton count={5} />}
           {!demo.isPending && demo.data?.people?.length > 0 && (
             <div className="demo-grid">
@@ -293,36 +338,59 @@ function Screen({ theme }) {
                   variant="outlined"
                   className="demo-person"
                   key={name}
-                  disabled={mutation.isPending}
+                  disabled={props.busy}
                   onClick={() =>
-                    mutation.mutate({ path: "demo/flatmates", data: { name } })
+                    props.run({ path: "demo/flatmates", data: { name } })
                   }
                 >
-                  <Avatar
-                    name={name}
-                    size={56}
-                    animate={calm ? false : "always"}
-                  />
-                  <b>{name}</b>
-                  <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
+                  <span className="demo-identity">
+                    <Avatar
+                      name={name}
+                      size={52}
+                      animate={calm ? false : "hover"}
+                    />
+                    <b>{name}</b>
+                    <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
+                  </span>
                 </m3e-card>
               ))}
             </div>
           )}
-          {demo.error && (
-            <Empty icon="info">
-              Demo mode is disabled on this server (run <code>npm run demo</code>{" "}
-              locally or set <code>ENABLE_DEMO=true</code>).
-            </Empty>
+          {demo.error && !showDemo ? (
+            <>
+              {" "}
+              <h1>Demo unavailable</h1>
+              <p>
+                This server has the demo turned off. Log in or create an account
+                to start a household.
+              </p>
+            </>
+          ) : (
+            demo.error && (
+              <Empty
+                icon="info"
+                action={
+                  <Button variant="tonal" onClick={() => demo.refetch()}>
+                    Try again
+                  </Button>
+                }
+              >
+                {demo.error.message}
+              </Empty>
+            )
           )}
-          <div className="actions">
-            <Link href="/login">Log in with an account</Link>
-            <Link href="/register">Create account</Link>
+          <div className="action-row">
+            <Link className="nav-quiet" href="/login">
+              Log in with an account
+            </Link>
+            <Link className="nav-quiet" href="/register">
+              Create account
+            </Link>
           </div>
         </Card>
       ) : pathname === "/design" ? (
-        <States calm={calm} />
-      ) : isAuthPage && !user ? (
+        <States calm={calm} showDemo={showDemo} />
+      ) : !user && (isAuthPage || !userQuery.isPending) ? (
         <div className="auth">
           <div className="welcome">
             <HouseArt />
@@ -331,8 +399,8 @@ function Screen({ theme }) {
               <br />
               Split the bills.
             </h1>
-            <p>
-              Know what you owe, what needs doing and what’s happening at home.
+            <p className="hero-lead">
+              Track shared bills, confirm payments and take turns with chores.
             </p>
           </div>
           <Card>
@@ -342,42 +410,32 @@ function Screen({ theme }) {
               {...props}
             />
             <div className="line auth-links">
-              <Link href={pathname === "/login" ? "/register" : "/login"}>
-                {pathname === "/login"
+              <Link
+                className="nav-quiet"
+                href={pathname !== "/register" ? "/register" : "/login"}
+              >
+                {pathname !== "/register"
                   ? "Create account"
                   : "Already registered? Log in"}
               </Link>
-              <Link href="/demo">Try live demo</Link>
+              {showDemo && (
+                <Link className="nav-quiet" href="/demo">
+                  Try live demo
+                </Link>
+              )}
             </div>
           </Card>
         </div>
       ) : userQuery.isPending ? (
-        id && !isSpecial ? routeSkeleton() : pathname === "/households" ? <HouseListSkeleton /> : (
+        id && !isSpecial ? (
+          routeSkeleton()
+        ) : pathname === "/households" ? (
+          <HouseListSkeleton />
+        ) : (
           <div className="center-loader">
             <MorphLoader label="Opening SplitStay…" contained />
           </div>
         )
-      ) : !user ? (
-        <div className="auth">
-          <div className="welcome">
-            <HouseArt />
-            <h1>
-              Share a home.
-              <br />
-              Split the bills.
-            </h1>
-            <p>
-              Know what you owe, what needs doing and what’s happening at home.
-            </p>
-          </div>
-          <Card>
-            <Account key="fallback-login" register={false} {...props} />
-            <div className="line auth-links">
-              <Link href="/register">Create account</Link>
-              <Link href="/demo">Try live demo</Link>
-            </div>
-          </Card>
-        </div>
       ) : !id ? (
         <House {...props} />
       ) : flatQuery.isPending && !flat ? (
@@ -385,7 +443,7 @@ function Screen({ theme }) {
       ) : (
         flat && (
           <Flat
-            key={id}
+            key={user.id + ":" + id}
             {...props}
             path={path}
             flat={flat}

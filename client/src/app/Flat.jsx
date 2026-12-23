@@ -19,6 +19,7 @@ import {
   SettingsSkeleton,
   SettleSkeleton,
   StatusBadge,
+  StatusInline,
 } from "../design-system/components/Button.jsx";
 import {
   balanceLabel,
@@ -27,6 +28,7 @@ import {
   today,
   friendlyDate,
   categoryIcon,
+  whatsappUrl,
 } from "../lib/format.js";
 const loadTrends = () => import("../features/dashboard/Trends.jsx");
 const loadStatement = () => import("../features/dashboard/Statement.jsx");
@@ -69,6 +71,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const pathname = usePathname();
   const [removeTarget, setRemoveTarget] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [upiCopied, setUpiCopied] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
   const [upiDraft, setUpiDraft] = useState("");
   const [upiEditing, setUpiEditing] = useState(false);
@@ -207,10 +210,9 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const props = { flat, path, user, name, save, busy, admin, hidden, amount };
   const balance = flat.balances?.[user.id] ?? 0;
   const tasks = (flat.chores || []).filter((c) => c.uid === user.id);
-  const active = tasks.filter((c) => !c.done);
-  const latestMonth = Object.keys(flat.report?.months || {}).sort().at(-1);
-  const monthSpend = latestMonth ? flat.report.months[latestMonth] || 0 : 0;
+  const active = tasks.filter((c) => !c.done).sort((a, b) => a.due.localeCompare(b.due));
   const todayIso = today();
+  const monthSpend = flat.report?.months?.[todayIso.slice(0, 7)] ?? 0;
   const overdueChores = useMemo(
     () => (flat.chores || []).filter((c) => !c.done && c.due < todayIso).length,
     [flat.chores, todayIso],
@@ -269,7 +271,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
         transition={springFor(theme?.prefs)}
       >
         <div className="line intro">
-          <div>
+          <div className="intro-heading">
             <Link className="mobile-switcher" href="/households">
               <Icon name="apartment" />
               {flat.name}
@@ -277,7 +279,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             </Link>
             <h1>
               {tab === "Home"
-                ? "Hi, " + user.name
+                ? "Overview"
                 : {
                     Bills: "Expenses",
                     Chores: "Chores",
@@ -287,6 +289,11 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     Profile: "Profile",
                   }[tab] || flat.name}
             </h1>
+            {tab === "Home" && (
+              <small className="intro-sub desktop-only">
+                {flat.name} · {members.length} flatmate{members.length === 1 ? "" : "s"}
+              </small>
+            )}
           </div>
           {tab === "Home" && (
             <div className="actions">
@@ -300,12 +307,15 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   />
                 ))}
               </div>
-              <Action
-                className="desktop-only"
-                icon="keyboard"
-                label="Keyboard shortcuts"
+              <button
+                type="button"
+                className="shortcut-trigger desktop-only"
+                aria-label="Keyboard shortcuts"
                 onClick={() => setShowKeys(true)}
-              />
+              >
+                <kbd className="keycap">?</kbd>
+                <span>Shortcuts</span>
+              </button>
             </div>
           )}
         </div>
@@ -313,7 +323,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           <div className="bento-dashboard">
             {pinnedNote && (
               <m3e-callout
-                variant="primary"
+                variant="secondary"
                 shape="rounded"
                 className="callout-box"
               >
@@ -343,20 +353,20 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     <motion.strong
                       className="num hero-amount"
                       key={String(hidden) + balance}
-                      initial={{ y: 6 }}
+                      initial={calm ? false : { y: 4 }}
                       animate={{ y: 0 }}
                     >
                       {amount(Math.abs(balance))}
                     </motion.strong>
                     <small className="hero-sub">
                       {balance === 0
-                        ? "Everyone in " + flat.name + " is squared up."
+                        ? "All flatmates are squared up"
                         : flat.transfers.length +
                           " simplified transfer" +
                           (flat.transfers.length === 1 ? "" : "s") +
-                          " across " +
+                          " · " +
                           members.length +
-                          " flatmates."}
+                          " flatmates"}
                     </small>
                     <div className="hero-cta">
                       <Button
@@ -376,72 +386,62 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                 </div>
               </Card>
               <div className="kpi-grid">
-                <m3e-card
-                  actionable
-                  variant="filled"
-                  className="kpi-tile kpi-surface"
+                <button
+                  type="button"
+                  className="kpi-card"
                   onClick={() => go({ tab: "Bills" })}
                 >
-                  <div className="kpi-pad">
-                    <div className="kpi-head">
-                      <span className="kpi-icon"><Icon name="monitoring" /></span>
-                      <small>This month</small>
-                    </div>
-                    <strong className="num kpi-val">{amount(monthSpend)}</strong>
-                    <small className="kpi-meta">{flat.expenses.length} logged bills</small>
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="monitoring" /></span>
+                    <small>This month</small>
                   </div>
-                </m3e-card>
-                <m3e-card
-                  actionable
-                  variant="filled"
-                  className="kpi-tile kpi-tertiary"
+                  <strong className="num kpi-val">{amount(monthSpend)}</strong>
+                  <small className="kpi-meta">{flat.expenses.length} logged bills</small>
+                </button>
+                <button
+                  type="button"
+                  className="kpi-card"
                   onClick={() => go({ tab: "Flat" })}
                 >
-                  <div className="kpi-pad">
-                    <div className="kpi-head">
-                      <span className="kpi-icon"><Icon name="diversity_3" /></span>
-                      <small>Harmony</small>
-                    </div>
-                    <strong className="num kpi-val">{harmonyScore}%</strong>
-                    <small className="kpi-meta">
-                      {overdueChores ? overdueChores + " overdue chore" + (overdueChores > 1 ? "s" : "") : "All on track"}
-                    </small>
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="diversity_3" /></span>
+                    <small>Harmony</small>
                   </div>
-                </m3e-card>
-                <m3e-card
-                  actionable
-                  variant="filled"
-                  className="kpi-tile kpi-secondary"
+                  <strong className="num kpi-val">{harmonyScore}%</strong>
+                  <small className="kpi-meta">
+                    {overdueChores
+                      ? overdueChores + " overdue chore" + (overdueChores > 1 ? "s" : "")
+                      : "All on track"}
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  className="kpi-card"
                   onClick={() => go({ tab: "Settle" })}
                 >
-                  <div className="kpi-pad">
-                    <div className="kpi-head">
-                      <span className="kpi-icon"><Icon name="payments" /></span>
-                      <small>Pending</small>
-                    </div>
-                    <strong className="num kpi-val">{flat.report?.pending ?? 0}</strong>
-                    <small className="kpi-meta">
-                      {flat.report?.pending ? "Awaiting review" : "No pending"}
-                    </small>
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="payments" /></span>
+                    <small>Pending</small>
                   </div>
-                </m3e-card>
-                <m3e-card
-                  actionable
-                  variant="filled"
-                  className="kpi-tile kpi-surface"
+                  <strong className="num kpi-val">{flat.report?.pending ?? 0}</strong>
+                  <small className="kpi-meta">
+                    {flat.report?.pending ? "Awaiting review" : "None pending"}
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  className="kpi-card"
                   onClick={() => go({ tab: "Chores" })}
                 >
-                  <div className="kpi-pad">
-                    <div className="kpi-head">
-                      <span className="kpi-icon"><Icon name="task_alt" /></span>
-                      <small>My chores</small>
-                    </div>
-                    <strong className="num kpi-val">{active.length}</strong>
-                    <small className="kpi-meta">
-                      {active.length ? "Due soon" : "All caught up"}
-                    </small>
+                  <div className="kpi-head">
+                    <span className="kpi-icon"><Icon name="task_alt" /></span>
+                    <small>My chores</small>
                   </div>
-                </m3e-card>
+                  <strong className="num kpi-val">{active.length}</strong>
+                  <small className="kpi-meta">
+                    {active.length ? "Due soon" : "All caught up"}
+                  </small>
+                </button>
               </div>
             </div>
             <div className="bento-main">
@@ -458,33 +458,47 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   />
                 </div>
                 {!flat.expenses.length && (
-                  <Empty icon="receipt_long">
-                    Your first shared bill will appear here.
+                  <Empty
+                    icon="receipt_long"
+                    action={
+                      <Button
+                        variant="tonal"
+                        icon="add"
+                        onClick={() => go({ tab: "Bills", add: "1" })}
+                      >
+                        Add expense
+                      </Button>
+                    }
+                  >
+                    No shared bills logged yet
                   </Empty>
                 )}
                 {flat.expenses.length > 0 && (
-                  <m3e-list variant="segmented" className="seg-list">
+                  <div className="ledger-list">
                     {flat.expenses.slice(0, 4).map((e) => {
                       const delta = shareDelta(e);
                       return (
-                        <m3e-list-item key={e._id}>
-                          <span className="tile" slot="leading">
+                        <div className="ledger-row" key={e._id}>
+                          <span className="ledger-row-icon">
                             <Icon name={categoryIcon(e.category)} />
                           </span>
-                          <b className="item-title">{e.title}</b>
-                          <span slot="supporting-text" className="item-sub">
-                            {name(e.payer)} · {friendlyDate(e.date)}
-                          </span>
-                          <div slot="trailing" className="row-amount">
+                          <div className="ledger-row-main">
+                            <b className="item-title">{e.title}</b>
+                            <div className="meta-row">
+                              <span className="meta-item">{name(e.payer)}</span>
+                              <span className="meta-item">{friendlyDate(e.date)}</span>
+                            </div>
+                          </div>
+                          <div className="ledger-row-end row-amount">
                             <b className="num">{amount(e.total)}</b>
                             <small className={"delta-" + delta.tone}>
                               {delta.label}
                             </small>
                           </div>
-                        </m3e-list-item>
+                        </div>
                       );
                     })}
-                  </m3e-list>
+                  </div>
                 )}
               </Card>
               {showChores && (
@@ -505,49 +519,62 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     />
                   </div>
                   {!active.length ? (
-                    <Empty>Nothing due on this page</Empty>
-                  ) : (
-                    <m3e-linear-progress-indicator
-                      aria-label="Chores completed"
-                      variant="wavy"
-                      value={
-                        tasks.length
-                          ? (100 * (tasks.length - active.length)) /
-                            tasks.length
-                          : 0
+                    <Empty
+                      icon="task_alt"
+                      action={
+                        <Button variant="text" onClick={() => go({ tab: "Chores" })}>
+                          View schedule
+                        </Button>
                       }
-                    />
-                  )}
-                  {active.length > 0 && (
-                    <m3e-list variant="segmented" className="seg-list">
-                      {active.slice(0, 3).map((c) => (
-                        <m3e-list-item key={c._id}>
-                          <span className="tile" slot="leading">
-                            <Icon name="task_alt" />
-                          </span>
-                          <b className="item-title">{c.title}</b>
-                          <span slot="supporting-text" className="item-sub">
-                            {friendlyDate(c.due)}
-                          </span>
-                          <Action
-                            slot="trailing"
-                            label={"Complete " + c.title}
-                            disabled={busy}
-                            icon="check"
-                            onClick={() => save("chores", {}, c._id)}
-                          />
-                        </m3e-list-item>
-                      ))}
-                    </m3e-list>
+                    >
+                      Nothing due on this page
+                    </Empty>
+                  ) : (
+                    <>
+                      <m3e-linear-progress-indicator
+                        aria-label="Chores completed"
+                        value={
+                          tasks.length
+                            ? (100 * (tasks.length - active.length)) /
+                              tasks.length
+                            : 0
+                        }
+                      />
+                      <div className="ledger-list">
+                        {active.slice(0, 3).map((c) => (
+                          <div className="ledger-row" key={c._id}>
+                            <span className="ledger-row-icon">
+                              <Icon name="task_alt" />
+                            </span>
+                            <div className="ledger-row-main">
+                              <b className="item-title">{c.title}</b>
+                              <small>{friendlyDate(c.due)}</small>
+                            </div>
+                            <div className="ledger-row-end">
+                              <Action
+                                label={"Complete " + c.title}
+                                disabled={busy}
+                                icon="check"
+                                onClick={() => save("chores", {}, c._id)}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                   {flat.report.pending > 0 && (
-                    <Button
-                      icon="payments"
-                      variant="tonal"
-                      onClick={() => go({ tab: "Settle" })}
-                    >
-                      Pending payments · {flat.report.pending}
-                    </Button>
+                    <div className="action-row card-footer-row">
+                      <StatusInline tone="warn">
+                        {flat.report.pending} pending payment{flat.report.pending === 1 ? "" : "s"}
+                      </StatusInline>
+                      <Button
+                        variant="text"
+                        onClick={() => go({ tab: "Settle" })}
+                      >
+                        Review
+                      </Button>
+                    </div>
                   )}
                 </Card>
               )}
@@ -568,17 +595,19 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                         <Icon name="history" />
                       </div>
                       {!flat.activity.length && (
-                        <Empty icon="history">No activity yet.</Empty>
+                        <Empty icon="history">No activity yet</Empty>
                       )}
                       {flat.activity.length > 0 && (
-                        <m3e-list variant="segmented" className="seg-list activity-list">
+                        <div className="ledger-list activity-list">
                           {flat.activity.slice(0, 6).map((a, i) => (
-                            <m3e-list-item key={i}>
-                              <Icon slot="leading" name="history" />
+                            <div className="ledger-row ledger-row-compact" key={i}>
+                              <span className="ledger-row-icon icon-subtle">
+                                <Icon name="history" />
+                              </span>
                               <span className="event-copy">{a}</span>
-                            </m3e-list-item>
+                            </div>
                           ))}
-                        </m3e-list>
+                        </div>
                       )}
                     </Card>
                   )}
@@ -613,21 +642,22 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
         )}
         {tab === "Profile" && (
           <Suspense fallback={<ProfileSkeleton />}>
-            <Profile user={user} calm={calm} />
+            <Profile user={user} calm={calm} hidden={hidden} />
           </Suspense>
         )}
         {tab === "Flat" && (
-          <>
+          <div className="flat-stack">
             <Card>
-              <div className="line">
-                <h2>Members ({members.length})</h2>
+              <div className="line card-head">
+                <div>
+                  <h2>Members ({members.length})</h2>
+                  <small>{flat.name} household roster</small>
+                </div>
                 {hasInvite && (
-                  <StatusBadge tone="pos" icon="link">
-                    Invite active
-                  </StatusBadge>
+                  <StatusInline tone="pos">Invite active</StatusInline>
                 )}
               </div>
-              <m3e-list variant="segmented" className="seg-list">
+              <div className="ledger-list">
                 {members.map((m) => {
                   const mBal = flat.balances?.[m.uid] ?? 0;
                   const hasPending = flat.payments.some(
@@ -640,42 +670,52 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   );
                   const blocked = mBal !== 0 || hasPending || hasChores;
                   return (
-                    <m3e-list-item key={m.uid}>
-                      <Avatar slot="leading" name={m.name} />
-                      <span className="actions">
-                        <b>{m.name}</b>
-                        <StatusBadge
-                          tone={m.role === "admin" ? "pos" : "neutral"}
-                        >
-                          {m.role === "admin" ? "Admin" : "Member"}
-                        </StatusBadge>
-                      </span>
-                      <span slot="supporting-text" className="num">
-                        {balanceLabel(mBal, amount)}
-                        {m.upiId ? " · " + m.upiId : ""}
-                      </span>
-                      {admin && m.uid !== user.id && (
-                        <Button
-                          slot="trailing"
-                          variant="outlined"
-                          disabled={busy || blocked}
-                          title={
-                            blocked
-                              ? "Settle balance, payments and chores before removing"
-                              : "Remove " + m.name
-                          }
-                          onClick={() => setRemoveTarget(m)}
-                        >
-                          Remove
-                        </Button>
-                      )}
-                    </m3e-list-item>
+                    <div className="ledger-row" key={m.uid}>
+                      <Avatar name={m.name} size={36} animate={calm ? false : "hover"} />
+                      <div className="ledger-row-main">
+                        <div className="member-title-row">
+                          <b className="item-title">{m.name}</b>
+                          <StatusBadge
+                            tone={m.role === "admin" ? "pos" : "neutral"}
+                          >
+                            {m.role === "admin" ? "Admin" : "Member"}
+                          </StatusBadge>
+                        </div>
+                        <div className="meta-row">
+                          {m.upiId && (
+                            <span className="meta-item upi-handle">{m.upiId}</span>
+                          )}
+                          <span className="meta-item mobile-only num">
+                            {balanceLabel(mBal, amount)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="ledger-row-end member-end">
+                        <span className="desktop-only num member-bal">
+                          {balanceLabel(mBal, amount)}
+                        </span>
+                        {admin && m.uid !== user.id && (
+                          <Button
+                            variant="outlined"
+                            disabled={busy || blocked}
+                            title={
+                              blocked
+                                ? "Settle balance, payments and chores before removing"
+                                : "Remove " + m.name
+                            }
+                            onClick={() => setRemoveTarget(m)}
+                          >
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
-              </m3e-list>
+              </div>
               {admin && (
                 <div className="invite-box">
-                  <div className="choices">
+                  <div className="action-row">
                     <Button
                       icon="person_add"
                       disabled={busy}
@@ -700,28 +740,44 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                         <small>Share with flatmates (valid 24 hours)</small>
                         <code>{invite.code}</code>
                       </div>
-                      <Button
-                        variant="tonal"
-                        icon={copied ? "check" : "content_copy"}
-                        onClick={() => copyCode(invite.code)}
-                      >
-                        {copied ? "Copied" : "Copy"}
-                      </Button>
+                      <div className="action-row">
+                        <Button
+                          variant="tonal"
+                          icon={copied ? "check" : "content_copy"}
+                          onClick={() => copyCode(invite.code)}
+                        >
+                          {copied ? "Copied" : "Copy code"}
+                        </Button>
+                        <a
+                          className="action-link"
+                          href={whatsappUrl(
+                            "Join " +
+                              flat.name +
+                              " on SplitStay. Invite code: " +
+                              invite.code,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Icon name="share" />
+                          Share WhatsApp
+                        </a>
+                      </div>
                     </div>
                   )}
                 </div>
               )}
             </Card>
             <Card>
-              <div className="line">
+              <div className="line card-head">
                 <div>
                   <h2>My UPI ID</h2>
                   <small>
                     Shown when flatmates tap Pay via UPI so they get your QR code
-                    & app links.
+                    & app links
                   </small>
                 </div>
-                <span className="tile">
+                <span className="ledger-row-icon">
                   <Icon name="qr_code_2" />
                 </span>
               </div>
@@ -759,9 +815,20 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                       }}
                     />
                   </Field>
-                  <Button icon="save" disabled={busy}>
-                    Save UPI
-                  </Button>
+                  <div className="action-row">
+                    <Button icon="save" disabled={busy}>
+                      Save UPI
+                    </Button>
+                    {currentMember?.upiId && (
+                      <Button
+                        variant="outlined"
+                        icon={upiCopied ? "check" : "content_copy"}
+                        onClick={() => copyText(currentMember.upiId, setUpiCopied)}
+                      >
+                        {upiCopied ? "Copied" : "Copy UPI ID"}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </form>
             </Card>
@@ -771,7 +838,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   <h2>House pinboard</h2>
                   <small>Wi-Fi hints, landlord info, guest dates & flat reminders</small>
                 </div>
-                <span className="tile">
+                <span className="ledger-row-icon">
                   <Icon name="push_pin" />
                 </span>
               </div>
@@ -801,17 +868,26 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                 </div>
               </form>
               {!(flat.notes || []).length ? (
-                <Empty icon="sticky_note_2">No notices pinned yet.</Empty>
+                <Empty icon="sticky_note_2">No notices pinned yet</Empty>
               ) : (
-                <m3e-list variant="segmented" className="seg-list">
+                <div className="ledger-list">
                   {flat.notes.map((n) => (
-                    <m3e-list-item key={n._id}>
-                      <Icon slot="leading" name={n.pinned ? "push_pin" : "sticky_note_2"} filled={Boolean(n.pinned)} />
-                      <span>{n.text}</span>
-                      <span slot="supporting-text">
-                        {n.author}{n.pinned ? " · Pinned to Home" : ""}
+                    <div className="ledger-row" key={n._id}>
+                      <span className="ledger-row-icon icon-subtle">
+                        <Icon name={n.pinned ? "push_pin" : "sticky_note_2"} filled={Boolean(n.pinned)} />
                       </span>
-                      <div slot="trailing" className="actions">
+                      <div className="ledger-row-main">
+                        <span className="note-text">{n.text}</span>
+                        <div className="meta-row">
+                          <span className="meta-item">{n.author}</span>
+                          {n.pinned && (
+                            <span className="meta-item">
+                              <StatusInline tone="pos">Pinned to Home</StatusInline>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="ledger-row-end actions">
                         <Action
                           icon="push_pin"
                           label={n.pinned ? "Unpin note" : "Pin note"}
@@ -827,9 +903,9 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                           />
                         )}
                       </div>
-                    </m3e-list-item>
+                    </div>
                   ))}
-                </m3e-list>
+                </div>
               )}
             </Card>
             <Suspense fallback={<Card><ListSkeleton rows={2} /></Card>}>
@@ -841,7 +917,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                 amount={amount}
               />
             </Suspense>
-          </>
+          </div>
         )}
         {!["Flat", "Settings", "Profile"].includes(tab) && (page > 0 || flat.more) && (
           <div className="pager">
@@ -880,7 +956,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
           aria-label="Keyboard shortcuts"
         >
           <h2 slot="header">Keyboard shortcuts</h2>
-          <m3e-list variant="segmented" className="shortcut-list">
+          <div className="ledger-list shortcut-list">
             {[
               ["n", "Add new expense"],
               ["/", "Focus expense search"],
@@ -891,12 +967,12 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
               ["g then f", "Go to Flat"],
               ["?", "Toggle this dialog"],
             ].map(([key, label]) => (
-              <m3e-list-item key={key}>
-                <span>{label}</span>
-                <kbd slot="trailing" className="shortcut-kbd">{key}</kbd>
-              </m3e-list-item>
+              <div className="ledger-row ledger-row-compact" key={key}>
+                <span className="ledger-row-main">{label}</span>
+                <kbd className="keycap">{key}</kbd>
+              </div>
             ))}
-          </m3e-list>
+          </div>
           <div slot="actions">
             <Button onClick={() => setShowKeys(false)}>Done</Button>
           </div>

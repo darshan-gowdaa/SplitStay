@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import {
+  Action,
   Avatar,
   Button,
   CalloutBanner,
@@ -10,7 +11,6 @@ import {
   Empty,
   Field,
   Icon,
-  StatusBadge,
 } from "../../design-system/components/Button.jsx";
 import { ProofPicker } from "../settlements/ProofPicker.jsx";
 import { api } from "../../lib/http.js";
@@ -35,12 +35,12 @@ function formatProofDate(value) {
 
 function proofStatusMeta(status) {
   if (status === "confirmed") {
-    return { tone: "pos", icon: "check_circle", label: "Confirmed" };
+    return { tone: "pos", label: "Confirmed" };
   }
   if (status === "rejected") {
-    return { tone: "neg", icon: "cancel", label: "Rejected" };
+    return { tone: "neg", label: "Rejected" };
   }
-  return { tone: "warn", icon: "schedule", label: "Pending" };
+  return { tone: "warn", label: "Pending" };
 }
 
 function ProfileHeaderSkeleton() {
@@ -50,7 +50,11 @@ function ProfileHeaderSkeleton() {
       role="status"
       aria-label="Loading profile"
     >
-      <m3e-skeleton animation="wave" shape="circular" className="skel-av-xl" />
+      <m3e-skeleton
+        animation="wave"
+        shape="circular"
+        className="skel-av-hero"
+      />
       <div className="skel-stack">
         <m3e-skeleton animation="wave" shape="rounded" className="skel-title" />
         <m3e-skeleton
@@ -98,14 +102,17 @@ function ProofsListSkeleton({ rows = 3 }) {
 
 /**
  * User Profile: account summary, default UPI ID + QR screenshot manager,
- * and gallery of received UPI payment screenshots across all households.
+ * and received UPI payment screenshots across all households.
  */
-export function Profile({ user, calm = false }) {
+export function Profile({ user, calm = false, hidden = false }) {
   const queryClient = useQueryClient();
   const [upiDraft, setUpiDraft] = useState(null);
   const [upiBusy, setUpiBusy] = useState(false);
   const [upiError, setUpiError] = useState("");
   const [upiSaved, setUpiSaved] = useState(false);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [copiedUtr, setCopiedUtr] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   const [pickedQr, setPickedQr] = useState(null);
   const [qrBusy, setQrBusy] = useState(false);
@@ -135,23 +142,36 @@ export function Profile({ user, calm = false }) {
   const displayName = profile?.name || user?.name || "Member";
   const displayEmail = profile?.email || user?.email || "";
   const effectiveUpi = upiDraft ?? (profile?.upiId || "");
+  const trimmedUpi = effectiveUpi.trim();
   const items = proofsQuery.data?.items || [];
+  const amount = (total) => (hidden ? "••••" : rupees(total));
+
+  async function copyText(text, onDone) {
+    if (!text) return;
+    setCopyError("");
+    try {
+      await navigator.clipboard.writeText(text);
+      onDone(true);
+      setTimeout(() => onDone(false), 2000);
+    } catch {
+      setCopyError("Couldn’t copy. Select the text and copy it manually.");
+    }
+  }
 
   async function saveUpi(e) {
     e.preventDefault();
-    const clean = effectiveUpi.trim();
-    if (clean && !UPI_RE.test(clean)) {
-      setUpiError("Enter a valid UPI ID (e.g. name@okaxis)");
+    if (trimmedUpi && !UPI_RE.test(trimmedUpi)) {
+      setUpiError("Enter a valid UPI ID (example: name@okaxis)");
       return;
     }
     setUpiError("");
     setUpiSaved(false);
     setUpiBusy(true);
     try {
-      await api("auth/profile", { upiId: clean }, "PATCH");
-      setUpiDraft(clean);
+      await api("auth/profile", { upiId: trimmedUpi }, "PATCH");
       setUpiSaved(true);
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
+      setUpiDraft(null);
       queryClient.invalidateQueries({ queryKey: ["me"] });
       setTimeout(() => setUpiSaved(false), 2500);
     } catch (err) {
@@ -209,37 +229,45 @@ export function Profile({ user, calm = false }) {
   return (
     <motion.div
       className="profile-page"
-      initial={calm ? false : { opacity: 0, y: 8 }}
+      initial={calm ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
     >
       <Card className="profile-hero">
-        {profileQuery.isPending && !user ? (
+        {profileQuery.isPending ? (
           <ProfileHeaderSkeleton />
         ) : (
           <div className="profile-hero-row">
             <Avatar
               name={displayName}
-              size={72}
+              size={64}
               animate={calm ? false : "hover"}
             />
             <div className="profile-hero-info">
               <h2>{displayName}</h2>
               {displayEmail && (
-                <p className="profile-hero-email">{displayEmail}</p>
+                <p className="profile-hero-email profile-upi-handle">
+                  {displayEmail}
+                </p>
               )}
-              <div className="profile-badges">
-                <StatusBadge
-                  tone={profile?.upiId ? "pos" : "neutral"}
-                  icon={
-                    profile?.upiId ? "account_balance_wallet" : "qr_code_2"
+              <div className="meta-row">
+                <span
+                  className={
+                    "status-inline " + (profile?.upiId ? "pos" : "neutral")
                   }
                 >
-                  {profile?.upiId ? "UPI ready" : "Add UPI ID"}
-                </StatusBadge>
+                  <span className="status-dot" aria-hidden="true" />
+                  {profile?.upiId ? "UPI ready" : "UPI not set"}
+                </span>
                 {profile?.hasQr && (
-                  <StatusBadge tone="pos" icon="qr_code_scanner">
+                  <span className="status-inline pos">
+                    <span className="status-dot" aria-hidden="true" />
                     QR saved
-                  </StatusBadge>
+                  </span>
+                )}
+                {profile?.upiId && (
+                  <span className="meta-item profile-upi-handle">
+                    {profile.upiId}
+                  </span>
                 )}
               </div>
             </div>
@@ -254,11 +282,11 @@ export function Profile({ user, calm = false }) {
           label="Profile error"
           action={
             <Button variant="tonal" onClick={() => profileQuery.refetch()}>
-              Retry
+              Retry profile
             </Button>
           }
         >
-          {profileQuery.error?.message || "Could not load your profile."}
+          {profileQuery.error?.message || "Could not load your profile"}
         </CalloutBanner>
       )}
 
@@ -266,40 +294,58 @@ export function Profile({ user, calm = false }) {
         <Card className="profile-card">
           <div className="line card-head">
             <div>
-              <h2>My UPI details &amp; QR</h2>
-              <small>Synced across every household you belong to</small>
+              <h2>UPI details &amp; QR</h2>
+              <small>Synced across every household</small>
             </div>
             <Icon name="qr_code_2" />
           </div>
 
           <form className="profile-upi-form" onSubmit={saveUpi} noValidate>
-            <div className="inline-form">
-              <Field>
-                Default UPI ID
-                <input
-                  value={effectiveUpi}
-                  maxLength={120}
-                  autoComplete="off"
-                  placeholder="e.g. name@okaxis"
-                  disabled={upiBusy || profileQuery.isPending}
-                  onChange={(e) => {
-                    setUpiDraft(e.target.value);
-                    setUpiError("");
-                    setUpiSaved(false);
-                  }}
-                />
-              </Field>
+            <Field>
+              Default UPI ID
+              <input
+                value={effectiveUpi}
+                maxLength={120}
+                autoComplete="off"
+                placeholder="name@okaxis"
+                disabled={upiBusy || !profile}
+                aria-invalid={Boolean(upiError)}
+                aria-describedby={upiError ? "upi-error" : undefined}
+                onChange={(e) => {
+                  setUpiDraft(e.target.value);
+                  setUpiError("");
+                  setUpiSaved(false);
+                }}
+              />
+            </Field>
+            <div className="action-row">
               <Button
                 type="submit"
                 icon={upiSaved ? "check" : "save"}
-                disabled={upiBusy || profileQuery.isPending}
+                disabled={
+                  upiBusy || !profile || trimmedUpi === (profile.upiId || "")
+                }
               >
-                {upiSaved ? "Saved" : upiBusy ? "Saving…" : "Save"}
+                {upiSaved ? "Saved" : upiBusy ? "Saving…" : "Save UPI ID"}
+              </Button>
+              <Button
+                type="button"
+                variant="outlined"
+                icon={copiedUpi ? "check" : "content_copy"}
+                disabled={!profile?.upiId || trimmedUpi !== profile.upiId}
+                onClick={() => copyText(profile.upiId, setCopiedUpi)}
+              >
+                {copiedUpi ? "Copied" : "Copy UPI ID"}
               </Button>
             </div>
             {upiError && (
-              <div role="alert" className="inline-error">
+              <div role="alert" id="upi-error" className="inline-error">
                 {upiError}
+              </div>
+            )}
+            {copyError && !viewProof && !showQrDialog && (
+              <div role="alert" className="inline-error">
+                {copyError}
               </div>
             )}
           </form>
@@ -308,11 +354,12 @@ export function Profile({ user, calm = false }) {
 
           <div className="profile-qr-section">
             <div className="line">
-              <h3>My UPI QR screenshot</h3>
+              <h3>UPI QR screenshot</h3>
               {qrSaved && (
-                <StatusBadge tone="pos" icon="check_circle">
+                <span className="status-inline pos">
+                  <span className="status-dot" aria-hidden="true" />
                   Updated
-                </StatusBadge>
+                </span>
               )}
             </div>
 
@@ -325,14 +372,17 @@ export function Profile({ user, calm = false }) {
                 />
                 <div className="row-main">
                   <b>Saved QR screenshot</b>
-                  <small>Flatmates can scan this when settling up</small>
+                  <small>Shown when flatmates settle up</small>
                 </div>
-                <div className="actions">
+                <div className="action-row">
                   <Button
                     type="button"
                     variant="outlined"
                     icon="visibility"
-                    onClick={() => setShowQrDialog(true)}
+                    onClick={() => {
+                      setCopyError("");
+                      setShowQrDialog(true);
+                    }}
                   >
                     View
                   </Button>
@@ -349,6 +399,7 @@ export function Profile({ user, calm = false }) {
             )}
 
             <ProofPicker
+              label="UPI QR image"
               proof={pickedQr}
               onChange={(next) => {
                 setPickedQr(next);
@@ -386,13 +437,19 @@ export function Profile({ user, calm = false }) {
           <div className="line card-head">
             <div>
               <h2>Received payment screenshots</h2>
-              <small>UPI proofs submitted to you across all flats</small>
+              <small>
+                Payment screenshots sent to you across all flats
+                {!proofsQuery.isPending && items.length > 0 && (
+                  <span className="num"> · {items.length}</span>
+                )}
+              </small>
             </div>
-            {!proofsQuery.isPending && items.length > 0 && (
-              <StatusBadge tone="neutral" icon="receipt_long">
-                {items.length}
-              </StatusBadge>
-            )}
+            <Action
+              icon="refresh"
+              label="Refresh received proofs"
+              disabled={proofsQuery.isFetching}
+              onClick={() => proofsQuery.refetch()}
+            />
           </div>
 
           {proofsQuery.isPending && <ProofsListSkeleton rows={3} />}
@@ -404,68 +461,69 @@ export function Profile({ user, calm = false }) {
               label="Received proofs error"
               action={
                 <Button variant="tonal" onClick={() => proofsQuery.refetch()}>
-                  Retry
+                  Retry proofs
                 </Button>
               }
             >
               {proofsQuery.error?.message ||
-                "Could not load received payment screenshots."}
+                "Could not load received payment screenshots"}
             </CalloutBanner>
+          )}
+
+          {!proofsQuery.isPending && !proofsQuery.isError && !items.length && (
+            <Empty icon="receipt_long">No payment proofs received yet</Empty>
           )}
 
           {!proofsQuery.isPending &&
             !proofsQuery.isError &&
-            !items.length && (
-              <Empty icon="receipt_long">
-                No UPI payment screenshots received yet. Proofs sent to you
-                across any flat will appear here.
-              </Empty>
-            )}
-
-          {!proofsQuery.isPending &&
-            !proofsQuery.isError &&
             items.length > 0 && (
-              <m3e-list variant="segmented" className="seg-list profile-proof-list">
+              <div className="ledger-list">
                 {items.map((item) => {
                   const meta = proofStatusMeta(item.status);
                   const dateLabel = formatProofDate(item.at);
                   return (
-                    <m3e-list-item key={item.paymentId}>
-                      <Avatar slot="leading" name={item.payerName} />
-                      <span className="actions">
-                        <b>{item.payerName}</b>
-                        <StatusBadge tone={meta.tone} icon={meta.icon}>
-                          {meta.label}
-                        </StatusBadge>
-                      </span>
-                      <div slot="supporting-text" className="seg-support">
-                        <small className="profile-proof-meta">
-                          {item.householdName}
-                          {dateLabel ? " · " + dateLabel : ""}
-                        </small>
-                        <div className="choices">
-                          {item.utr && (
-                            <StatusBadge tone="neutral" icon="tag">
-                              UTR: {item.utr}
-                            </StatusBadge>
+                    <div className="ledger-row" key={item.paymentId}>
+                      <Avatar name={item.payerName} size={36} />
+                      <div className="row-main">
+                        <div className="meta-row">
+                          <b>{item.payerName}</b>
+                          <span className={"status-inline " + meta.tone}>
+                            <span className="status-dot" aria-hidden="true" />
+                            {meta.label}
+                          </span>
+                        </div>
+                        <div className="meta-row">
+                          <span className="meta-item">
+                            {item.householdName}
+                          </span>
+                          {dateLabel && (
+                            <span className="meta-item num">{dateLabel}</span>
                           )}
+                          {item.utr && (
+                            <span className="meta-item num profile-upi-handle">
+                              UTR {item.utr}
+                            </span>
+                          )}
+                        </div>
+                        <div className="seg-actions">
                           <Button
                             type="button"
-                            variant="outlined"
+                            variant="text"
                             icon="image"
-                            onClick={() => setViewProof(item)}
+                            onClick={() => {
+                              setCopyError("");
+                              setViewProof(item);
+                            }}
                           >
                             View screenshot
                           </Button>
                         </div>
                       </div>
-                      <b slot="trailing" className="num">
-                        {rupees(item.total)}
-                      </b>
-                    </m3e-list-item>
+                      <b className="row-amount num">{amount(item.total)}</b>
+                    </div>
                   );
                 })}
-              </m3e-list>
+              </div>
             )}
         </Card>
       </div>
@@ -475,20 +533,45 @@ export function Profile({ user, calm = false }) {
           open
           dismissible
           close-label="Close QR preview"
-          onclosed={() => setShowQrDialog(false)}
+          onclosed={() => {
+            setCopyError("");
+            setShowQrDialog(false);
+          }}
           aria-label="Saved UPI QR screenshot"
         >
           <h2 slot="header">My UPI QR</h2>
           <div className="upi-sheet">
-            {effectiveUpi && <small>{effectiveUpi}</small>}
+            {copyError && (
+              <div role="alert" className="inline-error">
+                {copyError}
+              </div>
+            )}
+            {profile?.upiId && (
+              <small className="profile-upi-handle">{profile.upiId}</small>
+            )}
             <img
               src={"/api/auth/profile/qr?v=" + qrVersion}
               alt="My saved UPI QR code"
               className="proof-full"
             />
           </div>
-          <div slot="actions" className="actions">
-            <Button variant="text" onClick={() => setShowQrDialog(false)}>
+          <div slot="actions" className="action-row">
+            {profile?.upiId && (
+              <Button
+                variant="outlined"
+                icon={copiedUpi ? "check" : "content_copy"}
+                onClick={() => copyText(profile.upiId, setCopiedUpi)}
+              >
+                {copiedUpi ? "Copied" : "Copy UPI ID"}
+              </Button>
+            )}
+            <Button
+              variant="text"
+              onClick={() => {
+                setCopyError("");
+                setShowQrDialog(false);
+              }}
+            >
               Close
             </Button>
           </div>
@@ -500,14 +583,23 @@ export function Profile({ user, calm = false }) {
           open
           dismissible
           close-label="Close screenshot"
-          onclosed={() => setViewProof(null)}
+          onclosed={() => {
+            setViewProof(null);
+            setCopyError("");
+            setCopiedUtr(false);
+          }}
           aria-label="Received payment screenshot"
         >
-          <h2 slot="header">Payment proof · {rupees(viewProof.total)}</h2>
+          <h2 slot="header">Payment proof · {amount(viewProof.total)}</h2>
           <div className="upi-sheet">
-            <small>
+            {copyError && (
+              <div role="alert" className="inline-error">
+                {copyError}
+              </div>
+            )}
+            <small className="profile-upi-handle">
               {viewProof.payerName} · {viewProof.householdName}
-              {viewProof.utr ? " · UTR: " + viewProof.utr : ""}
+              {viewProof.utr ? " · UTR " + viewProof.utr : ""}
             </small>
             <img
               src={
@@ -521,12 +613,27 @@ export function Profile({ user, calm = false }) {
               className="proof-full"
             />
             <CalloutBanner variant="secondary" icon="info">
-              Verify this transfer directly in your bank or UPI app before
-              confirming.
+              Verify this transfer in your bank or UPI app before confirming
             </CalloutBanner>
           </div>
-          <div slot="actions" className="actions">
-            <Button variant="text" onClick={() => setViewProof(null)}>
+          <div slot="actions" className="action-row">
+            {viewProof.utr && (
+              <Button
+                variant="outlined"
+                icon={copiedUtr ? "check" : "content_copy"}
+                onClick={() => copyText(viewProof.utr, setCopiedUtr)}
+              >
+                {copiedUtr ? "Copied UTR" : "Copy UTR"}
+              </Button>
+            )}
+            <Button
+              variant="text"
+              onClick={() => {
+                setViewProof(null);
+                setCopyError("");
+                setCopiedUtr(false);
+              }}
+            >
               Close
             </Button>
           </div>
@@ -536,7 +643,7 @@ export function Profile({ user, calm = false }) {
       <ConfirmDialog
         open={confirmRemoveQr}
         title="Remove saved QR screenshot?"
-        body="Flatmates will no longer see your uploaded QR screenshot until you upload a new one."
+        body="Flatmates will no longer see your uploaded QR screenshot until you upload a new one"
         confirmLabel="Remove QR"
         destructive
         busy={qrBusy}

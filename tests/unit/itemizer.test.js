@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { itemizeSplit } from "../../client/src/features/expenses/Itemizer.jsx";
+import { itemizeSplit, receiptPreview } from "../../client/src/features/expenses/Itemizer.jsx";
 
 describe("Itemized receipt GST/tip splitter", () => {
+  it("rounds half a paisa up and breaks ties by member ID", () => {
+    const items = [{ cost: "25", who: ["b", "a"] }];
+    const { result } = receiptPreview(items, "1.14", "0", ["b", "a"]);
+    expect(result.taxPaise).toBe(29);
+    expect(result.perMember).toEqual({ a: 1265, b: 1264 });
+  });
+
+  it.each([
+    ["2", [], "5", "0"],
+    ["2.345", ["a"], "5", "0"],
+    ["2", ["a"], "-1", "0"],
+    ["2", ["a"], "5", "oops"],
+    ["100000000", ["a"], "5", "0"],
+  ])("blocks partial totals for incomplete or invalid receipts", (cost, who, tax, tip) => {
+    const items = [{ cost: "10", who: ["a"] }, { cost, who }];
+    const preview = receiptPreview(items, tax, tip, ["a"]);
+    expect(preview.error).toBeTruthy();
+    expect(preview.result).toBeUndefined();
+  });
+
   it("conserves every paisa across uneven shared items, GST, and tip", () => {
     const members = ["u1", "u2", "u3"];
     const res = itemizeSplit(

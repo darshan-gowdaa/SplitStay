@@ -3,7 +3,6 @@ import {
   Button,
   Card,
   Icon,
-  StatusBadge,
 } from "../../design-system/components/Button.jsx";
 import { today } from "../../lib/format.js";
 
@@ -113,13 +112,12 @@ export function Harmony({ flat, calm = false }) {
       <div className="line">
         <div>
           <h2>House harmony</h2>
-          <small>Shared flat progress — no rankings or streak guilt</small>
+          <small>Shared progress · no rankings or streaks</small>
         </div>
         <strong className="harmony-score num">{info.score}%</strong>
       </div>
       <m3e-linear-progress-indicator
         aria-label="House harmony score"
-        variant="wavy"
         value={info.score}
       />
       <div className="harmony-stats">
@@ -143,15 +141,15 @@ export function Harmony({ flat, calm = false }) {
           {info.earnedCount} / {info.milestones.length} unlocked
         </small>
       </div>
-      <div className="choices">
+      <div className="milestone-grid">
         {info.milestones.map((m) => (
-          <StatusBadge
+          <div
             key={m.id}
-            tone={m.earned ? "pos" : "neutral"}
-            icon={m.earned ? m.icon : "lock"}
+            className={"milestone-item" + (m.earned ? " earned" : "")}
           >
-            {m.label}
-          </StatusBadge>
+            <Icon name={m.earned ? "check_circle" : "radio_button_unchecked"} />
+            <span>{m.label}</span>
+          </div>
         ))}
       </div>
       {info.allSettled && !calm && (
@@ -160,10 +158,7 @@ export function Harmony({ flat, calm = false }) {
         </Button>
       )}
       {!info.allSettled && (
-        <small className="actions">
-          <Icon name="volunteer_activism" />
-          <span>Earned together as everyone pitches in.</span>
-        </small>
+        <small>Earned together as everyone pitches in</small>
       )}
     </Card>
   );

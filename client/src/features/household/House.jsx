@@ -9,38 +9,57 @@ import {
 export function House({ user, run, busy }) {
   const router = useRouter();
   return (
-    <>
-      <h1>Hi, {user.name}</h1>
-      <p className="subtitle">
-        Pick a flat or create a new one with your flatmates.
-      </p>
+    <div className="house-page">
+      <div className="intro-block">
+        <h1>Hi, {user.name}</h1>
+        <p className="subtitle">Pick a flat or create a new one</p>
+      </div>
       {!user.flats.length ? (
         <Card>
           <Empty icon="apartment">
-            No households yet. Create your first flat or join with an invite
-            code.
+            No households yet. Create a flat or join with an invite code
           </Empty>
         </Card>
       ) : (
-        <m3e-list variant="segmented" className="house-list">
-          {user.flats.map((f) => (
-            <m3e-list-item-button
-              key={f._id}
-              onClick={() => router.push("/households/" + f._id)}
-            >
-              <span className="tile" slot="leading">
-                <Icon name="apartment" />
-              </span>
-              <b>{f.name}</b>
-              <Icon slot="trailing" name="arrow_forward" />
-            </m3e-list-item-button>
-          ))}
-        </m3e-list>
+        <Card>
+          <div className="line card-head">
+            <h2>Your households</h2>
+            <small className="num">{user.flats.length}</small>
+          </div>
+          <div className="ledger-list">
+            {user.flats.map((f) => (
+              <button
+                type="button"
+                className="ledger-row ledger-row-button"
+                key={f._id}
+                onClick={() => router.push("/households/" + f._id)}
+              >
+                <span className="ledger-row-icon">
+                  <Icon name="apartment" />
+                </span>
+                <span className="ledger-row-main">
+                  <b>{f.name}</b>
+                  <small>Open household ledger</small>
+                </span>
+                <span className="ledger-row-end">
+                  <Icon name="arrow_forward" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </Card>
       )}
       <div className="grid">
         {["name", "code"].map((field) => (
           <Card key={field}>
-            <h2>{field === "name" ? "Start a flat" : "Join your flatmates"}</h2>
+            <div className="card-head-stack">
+              <h2>{field === "name" ? "Start a flat" : "Join your flatmates"}</h2>
+              <small>
+                {field === "name"
+                  ? "Creates a shared ledger with you as admin"
+                  : "Paste the 12-character invite code"}
+              </small>
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -55,6 +74,9 @@ export function House({ user, run, busy }) {
                 <input
                   name={field}
                   required
+                  minLength={field === "code" ? 12 : 1}
+                  autoCapitalize={field === "code" ? "none" : "words"}
+                  spellCheck={field !== "code"}
                   maxLength={field === "code" ? 12 : 60}
                   placeholder={field === "code" ? "12-character code" : "e.g. Gulmohar House"}
                 />
@@ -69,6 +91,6 @@ export function House({ user, run, busy }) {
           </Card>
         ))}
       </div>
-    </>
+    </div>
   );
 }

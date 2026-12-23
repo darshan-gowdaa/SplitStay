@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import {
+  Action,
+  Avatar,
   Button,
   CalloutBanner,
   Card,
-  Avatar,
+  ConfirmDialog,
   Empty,
   Field,
   Icon,
   StatusBadge,
-  ConfirmDialog,
 } from "../../design-system/components/Button.jsx";
 import { UpiSheet } from "./UpiSheet.jsx";
 import { ProofPicker } from "./ProofPicker.jsx";
@@ -26,6 +27,22 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
   const [amountError, setAmountError] = useState("");
   const [cancelTarget, setCancelTarget] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState("");
+
+  function copyWithKey(text, key) {
+    copyText(text, (ok) => setCopiedKey(ok ? key : ""));
+  }
+
+  function shareReceipt(p) {
+    const text = `SplitStay receipt (${flat.name}): ${name(p.payer)} → ${name(p.receiver)} ${rupees(p.total)} · ${p.status}${p.utr ? ` · UTR ${p.utr}` : ""}`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      navigator.share({ title: "SplitStay receipt", text }).catch(() => {
+        copyWithKey(text, "receipt-" + p._id);
+      });
+      return;
+    }
+    copyWithKey(text, "receipt-" + p._id);
+  }
 
   function copyTransfers() {
     const text = flat.transfers.length
@@ -35,14 +52,13 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
             (t) => `• ${name(t.payer)} → ${name(t.receiver)}: ${rupees(t.total)}`,
           ),
         ].join("\n")
-      : `SplitStay — ${flat.name}: Everyone is all settled!`;
+      : `SplitStay — ${flat.name}: Everyone is all settled`;
     copyText(text, setCopied);
   }
 
   const notes = {
-    confirmed: "Receiver confirmed. Included in balances.",
-    rejected:
-      "Receiver declined. Check the amount together before recording again.",
+    confirmed: "Receiver confirmed · included in balances",
+    rejected: "Receiver declined · confirm amount before recording again",
   };
 
   function openRecord(t) {
@@ -89,7 +105,6 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
     ? flat.members.find((m) => m.uid === upiTransfer.receiver)
     : null;
 
-  // Compute raw unsimplified pairwise IOU count to show graph simplification savings
   const rawEdgesCount = useMemo(() => {
     const rawEdges = new Set();
     for (const e of flat.expenses || []) {
@@ -102,6 +117,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
     return rawEdges.size;
   }, [flat.expenses]);
   const savedTransfers = Math.max(0, rawEdgesCount - flat.transfers.length);
+  const myUpiId = flat.members.find((m) => m.uid === user.id)?.upiId || "";
 
   return (
     <div className="grid">
@@ -113,90 +129,102 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
             icon={copied ? "check" : "content_copy"}
             onClick={copyTransfers}
           >
-            {copied ? "Copied" : "Copy"}
+            {copied ? "Copied" : "Copy list"}
           </Button>
         </div>
         <CalloutBanner variant="secondary" icon="info">
-          SplitStay records payments made outside the app (UPI, bank, or cash).
+          Records payments made outside the app (UPI, bank, cash)
           {savedTransfers > 0
-            ? ` Simplified ${rawEdgesCount} pairwise IOUs into ${flat.transfers.length} transfer${flat.transfers.length === 1 ? "" : "s"}.`
+            ? ` · ${rawEdgesCount} IOUs simplified to ${flat.transfers.length}`
             : ""}
         </CalloutBanner>
         {!flat.transfers.length && <Empty>All settled</Empty>}
         {flat.transfers.length > 0 && (
-          <m3e-list variant="segmented" className="seg-list">
+          <div className="ledger-list">
             {flat.transfers.map((t) => {
               const waiting = flat.pendingPairs.includes(
                 t.payer + "/" + t.receiver,
               );
+              const receiverMember = flat.members.find(
+                (m) => m.uid === t.receiver,
+              );
+              const receiverUpi = receiverMember?.upiId || "";
+              const upiKey = "upi-" + t.payer + "-" + t.receiver;
               return (
-                <m3e-list-item key={t.payer + t.receiver}>
-                  <Avatar slot="leading" name={name(t.payer)} />
-                  <b className="item-title">{name(t.payer)}</b>
-                  <span slot="supporting-text">
-                    {waiting ? (
-                      <span className="inline-status">
-                        <Icon name="schedule" />
-                        <span>to {name(t.receiver)} · Pending</span>
-                      </span>
-                    ) : t.payer === user.id ? (
-                      <>
-                        <small>to {name(t.receiver)}</small>
-                        <div className="choices seg-actions">
+                <div className="ledger-row-stack" key={t.payer + t.receiver}>
+                  <div className="ledger-row-head">
+                    <Avatar name={name(t.payer)} size={36} />
+                    <div className="row-main">
+                      <b>{name(t.payer)}</b>
+                      {waiting ? (
+                        <small className="inline-status status-inline warn">
+                          <Icon name="schedule" />
+                          <span>to {name(t.receiver)} · Pending</span>
+                        </small>
+                      ) : (
+                        <small>
+                          to {t.receiver === user.id ? "you" : name(t.receiver)}
+                        </small>
+                      )}
+                    </div>
+                    <b className="num">{amount(t.total)}</b>
+                  </div>
+                  {!waiting && t.payer === user.id && (
+                    <div className="action-row">
+                      <Button
+                        disabled={busy}
+                        icon="qr_code_2"
+                        onClick={() => setUpiTransfer(t)}
+                      >
+                        Pay via UPI
+                      </Button>
+                      <Button
+                        variant="tonal"
+                        disabled={busy}
+                        icon="payments"
+                        onClick={() => openRecord(t)}
+                      >
+                        Record payment
+                      </Button>
+                      {receiverUpi && (
                         <Button
-                          disabled={busy}
-                          icon="qr_code_2"
-                          onClick={() => setUpiTransfer(t)}
+                          variant="text"
+                          icon={copiedKey === upiKey ? "check" : "content_copy"}
+                          onClick={() => copyWithKey(receiverUpi, upiKey)}
                         >
-                          Pay via UPI
+                          {copiedKey === upiKey ? "UPI copied" : "Copy UPI ID"}
                         </Button>
-                        <Button
-                          variant="tonal"
-                          disabled={busy}
-                          icon="payments"
-                          onClick={() => openRecord(t)}
-                        >
-                          Record payment
-                        </Button>
-                        </div>
-                      </>
-                    ) : t.receiver === user.id ? (
-                      <>
-                        <small>to you</small>
-                        <div className="choices seg-actions">
-                        <m3e-button
-                          variant="outlined"
-                          href={whatsappUrl(
-                            `Hey ${name(t.payer)}, friendly reminder from ${flat.name} on SplitStay: ${rupees(t.total)} is due whenever you get a chance${flat.members.find((m) => m.uid === user.id)?.upiId ? ` (UPI: ${flat.members.find((m) => m.uid === user.id).upiId})` : ""}. Thanks!`,
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <Icon slot="icon" name="notifications_active" />
-                          Remind on WhatsApp
-                        </m3e-button>
-                        </div>
-                      </>
-                    ) : (
-                      "to " + name(t.receiver)
-                    )}
-                  </span>
-                  <b slot="trailing" className="num">
-                    {amount(t.total)}
-                  </b>
-                </m3e-list-item>
+                      )}
+                    </div>
+                  )}
+                  {!waiting && t.receiver === user.id && (
+                    <div className="action-row">
+                      <m3e-button
+                        variant="outlined"
+                        href={whatsappUrl(
+                          `Hi ${name(t.payer)}, reminder from ${flat.name} on SplitStay: ${rupees(t.total)} is pending${myUpiId ? ` (UPI: ${myUpiId})` : ""}.`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Icon slot="icon" name="open_in_new" />
+                        Open WhatsApp
+                      </m3e-button>
+                    </div>
+                  )}
+                </div>
               );
             })}
-          </m3e-list>
+          </div>
         )}
       </Card>
       <Card>
         <h2>Payment history</h2>
         {!flat.payments.length && (
-          <Empty icon="payments">No payments recorded yet.</Empty>
+          <Empty icon="payments">No payments recorded yet</Empty>
         )}
         {flat.payments.length > 0 && (
-          <m3e-list variant="segmented" className="seg-list">
+          <div className="ledger-list">
             {flat.payments.map((p) => {
               const tone =
                 p.status === "confirmed"
@@ -216,44 +244,57 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                   : p.status === "rejected"
                     ? "Rejected"
                     : "Pending";
+              const utrKey = "utr-" + p._id;
+              const receiptKey = "receipt-" + p._id;
               return (
-                <m3e-list-item key={p._id}>
-                  <Avatar slot="leading" name={name(p.payer)} />
-                  <span className="actions">
-                    <b>
-                      {name(p.payer)} to {name(p.receiver)}
-                    </b>
+                <div className="ledger-row-stack" key={p._id}>
+                  <div className="ledger-row-head">
+                    <Avatar name={name(p.payer)} size={36} />
+                    <div className="row-main">
+                      <b>
+                        {name(p.payer)} to {name(p.receiver)}
+                      </b>
+                      <small className="meta-row">
+                        <span className="meta-item">
+                          {notes[p.status] ||
+                            "Waiting for " +
+                              name(p.receiver) +
+                              " to confirm"}
+                        </span>
+                      </small>
+                    </div>
+                    <b className="num">{amount(p.total)}</b>
+                  </div>
+                  <div className="meta-row">
                     <StatusBadge tone={tone} icon={icon}>
                       {label}
                     </StatusBadge>
-                  </span>
-                  <span slot="supporting-text" className="seg-support">
-                    <small className="status">
-                      {notes[p.status] ||
-                        "Waiting for " +
-                          name(p.receiver) +
-                          ". Balances have not changed."}
-                    </small>
-                    {(p.utr || p.hasProof) && (
-                      <div className="choices">
-                        {p.utr && (
-                          <StatusBadge tone="neutral" icon="tag">
-                            UTR: {p.utr}
-                          </StatusBadge>
-                        )}
-                        {p.hasProof && (
-                          <Button
-                            variant="outlined"
-                            icon="image"
-                            onClick={() => setViewProof(p)}
-                          >
-                            View screenshot
-                          </Button>
-                        )}
-                      </div>
+                    {p.utr && (
+                      <span className="utr-chip-row">
+                        <StatusBadge tone="neutral" icon="tag">
+                          <span className="num">UTR: {p.utr}</span>
+                        </StatusBadge>
+                        <Action
+                          type="button"
+                          icon={copiedKey === utrKey ? "check" : "content_copy"}
+                          label={copiedKey === utrKey ? "UTR copied" : "Copy UTR"}
+                          onClick={() => copyWithKey(p.utr, utrKey)}
+                        />
+                      </span>
                     )}
+                    {p.hasProof && (
+                      <Button
+                        variant="outlined"
+                        icon="image"
+                        onClick={() => setViewProof(p)}
+                      >
+                        View screenshot
+                      </Button>
+                    )}
+                  </div>
+                  <div className="action-row">
                     {p.receiver === user.id && p.status === "pending" && (
-                      <div className="choices seg-actions">
+                      <>
                         <Button
                           disabled={busy}
                           icon="check"
@@ -273,10 +314,10 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                         >
                           Reject
                         </Button>
-                      </div>
+                      </>
                     )}
                     {p.payer === user.id && p.status === "pending" && (
-                      <div className="choices">
+                      <>
                         <Button
                           variant="tonal"
                           icon="add_photo_alternate"
@@ -293,18 +334,22 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                           disabled={busy}
                           onClick={() => setCancelTarget(p)}
                         >
-                          Cancel pending record
+                          Cancel record
                         </Button>
-                      </div>
+                      </>
                     )}
-                  </span>
-                  <b slot="trailing" className="num">
-                    {amount(p.total)}
-                  </b>
-                </m3e-list-item>
+                    <Button
+                      variant="text"
+                      icon={copiedKey === receiptKey ? "check" : "share"}
+                      onClick={() => shareReceipt(p)}
+                    >
+                      {copiedKey === receiptKey ? "Copied" : "Receipt share"}
+                    </Button>
+                  </div>
+                </div>
               );
             })}
-          </m3e-list>
+          </div>
         )}
       </Card>
       <UpiSheet
@@ -314,6 +359,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
             : "closed"
         }
         open={Boolean(upiTransfer)}
+        demo={user.demo}
         transfer={upiTransfer}
         receiver={upiReceiver}
         flatName={flat.name}
@@ -338,10 +384,27 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
         >
           <h2 slot="header">Payment proof · {amount(viewProof.total)}</h2>
           <div className="upi-sheet">
-            <small>
-              {name(viewProof.payer)} to {name(viewProof.receiver)}
-              {viewProof.utr ? " · UTR: " + viewProof.utr : ""}
-            </small>
+            <div className="line">
+              <small className="num">
+                {name(viewProof.payer)} to {name(viewProof.receiver)}
+                {viewProof.utr ? " · UTR: " + viewProof.utr : ""}
+              </small>
+              {viewProof.utr && (
+                <Button
+                  variant="text"
+                  icon={
+                    copiedKey === "dlg-utr-" + viewProof._id
+                      ? "check"
+                      : "content_copy"
+                  }
+                  onClick={() =>
+                    copyWithKey(viewProof.utr, "dlg-utr-" + viewProof._id)
+                  }
+                >
+                  {copiedKey === "dlg-utr-" + viewProof._id ? "Copied" : "Copy UTR"}
+                </Button>
+              )}
+            </div>
             <img
               src={"/api/" + path + "/settlements/" + viewProof._id + "/proof"}
               alt={"Payment screenshot from " + name(viewProof.payer)}
@@ -368,7 +431,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
         >
           <h2 slot="header">Attach payment screenshot</h2>
           <div className="upi-sheet">
-            <small>
+            <small className="num">
               {name(attachTarget.payer)} to {name(attachTarget.receiver)} ·{" "}
               {amount(attachTarget.total)}
             </small>
@@ -480,7 +543,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
       <ConfirmDialog
         open={Boolean(cancelTarget)}
         title="Cancel pending payment?"
-        body="This removes your unconfirmed payment record so you can enter the correct amount."
+        body="Removes your unconfirmed payment record so you can enter the correct amount."
         confirmLabel="Cancel record"
         destructive
         busy={busy}

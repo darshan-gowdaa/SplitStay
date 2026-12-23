@@ -135,6 +135,14 @@ export function StatusBadge({ tone = "neutral", icon, children }) {
     </m3e-chip>
   );
 }
+export function StatusInline({ tone = "neutral", children }) {
+  return (
+    <span className={"status-inline " + tone}>
+      <span className="status-dot" aria-hidden="true" />
+      <span>{children}</span>
+    </span>
+  );
+}
 export function MorphLoader({ label = "Loading", contained = true }) {
   return (
     <div className="morph-loader" role="status" aria-live="polite">

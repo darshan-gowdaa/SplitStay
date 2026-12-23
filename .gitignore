@@ -36,3 +36,6 @@ out/
 .vercel/
 .taste-skill/
 .ui-review/
+# Local browser audit snapshots and recordings
+.playwright-mcp/
+playwright/.cache-results/
