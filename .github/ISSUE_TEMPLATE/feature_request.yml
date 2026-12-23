@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest a practical improvement for shared flats and PGs
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is annoying or missing in day-to-day flatmate use?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Smallest change that solves it clearly.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Expenses / Reports
+        - Settlements / UPI
+        - Chores / Shopping
+        - UI / Accessibility
+        - Performance / Security
+        - Docs / Testing

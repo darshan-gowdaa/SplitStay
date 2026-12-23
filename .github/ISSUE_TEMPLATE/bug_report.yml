@@ -1,0 +1,38 @@
+name: Bug report
+description: Report broken behavior, calculation issues, layout shifts, or errors
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error / wrong balance
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Expenses / Splitting math
+        - Settlements / UPI proofs
+        - Chores / Shopping list
+        - Navigation / Skeletons / CLS
+        - Theme / Settings / Profile
+        - Backend API / Auth
+        - Other
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "e.g. Chrome 131, Android 360px, local or splitstay-rouge.vercel.app"
