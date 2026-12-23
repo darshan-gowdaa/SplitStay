@@ -1,6 +1,6 @@
 # Known Limitations
 
-- **Single active session per user**: Logging in on a second device replaces the previous `session` UUID.
+- **Single active session per real account**: Logging in on a second device replaces the previous `session` UUID. Demo accounts support the 100 most recent active sessions per character and share fictional household data.
 - **Embedded household document**: Up to 30 current members and 2,000 combined expenses, payments, and chores per flat. `activity` is capped at latest 500 entries to stay well under MongoDB's 16 MB BSON limit.
 - **Shared pagination offset**: `?page=` applies uniformly across Home/Expenses/Settlements/Chores tabs (20 items per page).
 - **Manual recurring posting**: Monthly bills do not auto-post via cron; creators/admins click `Post YYYY-MM-DD` when due (idempotent per month).

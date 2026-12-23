@@ -39,3 +39,5 @@ out/
 # Local browser audit snapshots and recordings
 .playwright-mcp/
 playwright/.cache-results/
+# Downloaded appearance backups can contain personal settings
+splitstay*preferences*.json

@@ -36,7 +36,7 @@ npm run build
 npm run demo
 ```
 
-Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, 4 months of realistic INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). Local demo runs only on `127.0.0.1` with a disposable database.
+Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, sample INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). No password is required. Use fictional data only. Visitors share demo changes. The payment dialog disables UPI links and payment QR generation in demo mode. Local demo runs only on `127.0.0.1` with a disposable database.
 
 ## Architecture
 
@@ -66,7 +66,7 @@ npm audit
 
 ## Screenshots
 
-[Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png)
+[Demo](docs/demo.png) · [Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png) · [Profile](docs/profile-360.png) · [UPI practice](docs/upi.png) · [Statement](docs/reports.png)
 
 ## Documentation
 
