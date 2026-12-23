@@ -71,7 +71,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
 
   return (
     <>
-      <HouseholdNav tab={tab} path={path} sections={SECTIONS} onSelect={selectTab} />
+      <HouseholdNav tab={tab} onSelect={selectTab} />
       <motion.div key={tab + page} initial={calm ? false : { y: 14, scale: 0.992 }} animate={{ y: 0, scale: 1 }} transition={springFor(theme?.prefs)}>
         <div className="line intro">
           <div className="intro-heading">

@@ -9,20 +9,14 @@ const TABS = [
   ["Flat", "group"],
 ];
 
-function NavItems({ tab, path, sections, onSelect }) {
+function NavItems({ tab, onSelect }) {
   return TABS.map(([title, icon]) => (
     <m3e-nav-item
       key={title}
       aria-label={title}
-      href={"/" + path + sections[title]}
+      aria-current={title === tab ? "page" : undefined}
       selected={title === tab}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-          return;
-        }
-        event.preventDefault();
-        onSelect(title);
-      }}
+      onClick={() => onSelect(title)}
     >
       <Icon slot="icon" name={icon} />
       <Icon slot="selected-icon" name={icon} filled />
@@ -31,19 +25,14 @@ function NavItems({ tab, path, sections, onSelect }) {
   ));
 }
 
-export const HouseholdNav = memo(function HouseholdNav({
-  tab,
-  path,
-  sections,
-  onSelect,
-}) {
+export const HouseholdNav = memo(function HouseholdNav({ tab, onSelect }) {
   return (
     <nav aria-label="Household" className="household-nav">
       <m3e-nav-rail aria-label="Household pages">
-        <NavItems tab={tab} path={path} sections={sections} onSelect={onSelect} />
+        <NavItems tab={tab} onSelect={onSelect} />
       </m3e-nav-rail>
       <m3e-nav-bar aria-label="Household pages" mode="compact">
-        <NavItems tab={tab} path={path} sections={sections} onSelect={onSelect} />
+        <NavItems tab={tab} onSelect={onSelect} />
       </m3e-nav-bar>
     </nav>
   );

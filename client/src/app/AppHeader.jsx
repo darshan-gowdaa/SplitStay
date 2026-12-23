@@ -31,16 +31,9 @@ export const AppHeader = memo(function AppHeader({
         )}
         {showHouseholdSettings && (
           <m3e-icon-button
-            href={`/households/${householdId}/settings`}
             aria-label="Household settings"
             aria-current={isSettings ? "page" : undefined}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                return;
-              }
-              event.preventDefault();
-              onOpenSettings();
-            }}
+            onClick={onOpenSettings}
           >
             <Icon name="tune" />
           </m3e-icon-button>
