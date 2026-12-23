@@ -213,6 +213,8 @@ Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **
 
 ## Testing & verification
 
+<img src="docs/playwright-logo.svg" width="24" height="24" alt=""> Playwright runs the browser and Axe accessibility checks.
+
 ```sh
 npm run lint                                    # ESLint across app, client, server, tests, e2e
 npm test                                        # Production Next build + Vitest & Supertest (19/19 files)
