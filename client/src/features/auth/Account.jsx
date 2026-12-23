@@ -3,6 +3,7 @@ import {
   Action,
   Button,
   Field,
+  Icon,
 } from "../../design-system/components/Button.jsx";
 function passwordStrength(value) {
   if (!value) return { score: 0, label: "", tone: "neutral" };
@@ -12,17 +13,23 @@ function passwordStrength(value) {
   if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
   if (/\d|[^A-Za-z0-9]/.test(value)) score += 1;
   const clamped = Math.min(4, Math.max(1, score));
-  if (value.length < 10) return { score: 1, label: "Too short (min 10)", tone: "neg" };
+  if (value.length < 10)
+    return { score: 1, label: "Too short (min 10)", tone: "neg" };
   if (clamped <= 2) return { score: 2, label: "Fair", tone: "warn" };
   if (clamped === 3) return { score: 3, label: "Good", tone: "pos" };
   return { score: 4, label: "Strong", tone: "pos" };
 }
-export function Account({ register, run, busy }) {
+export function Account({ register, run, busy, pending, error, clearError }) {
   const [showPw, setShowPw] = useState(false);
   const [pwValue, setPwValue] = useState("");
   const strength = register ? passwordStrength(pwValue) : null;
+  const submitLabel = pending
+    ? register ? "Creating account…" : "Logging in…"
+    : register ? "Register" : "Log in";
   return (
     <form
+      aria-busy={pending}
+      onInput={error ? clearError : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         run({
@@ -32,11 +39,14 @@ export function Account({ register, run, busy }) {
       }}
     >
       <div className="form-head">
-        <h2>{register ? "Create account" : "Log in"}</h2>
+        <span className="ledger-row-icon">
+          <Icon name={register ? "group_add" : "login"} />
+        </span>
+        <h1>{register ? "Create your account" : "Log in to SplitStay"}</h1>
         <small>
           {register
-            ? "Use an email and a 10+ character password"
-            : "Access your household ledger"}
+            ? "Then create a household or join with an invite code."
+            : "Pick up where you left off with your flatmates."}
         </small>
       </div>
       {register && (
@@ -47,7 +57,13 @@ export function Account({ register, run, busy }) {
       )}
       <Field>
         Email
-        <input type="email" name="email" required autoComplete="email" />
+        <input
+          type="email"
+          name="email"
+          required
+          maxLength={254}
+          autoComplete="username"
+        />
       </Field>
       <div className="pw-field-group">
         <div className="pw-row">
@@ -61,7 +77,9 @@ export function Account({ register, run, busy }) {
               maxLength="128"
               placeholder={register ? "At least 10 characters" : ""}
               autoComplete={register ? "new-password" : "current-password"}
-              onChange={register ? (e) => setPwValue(e.target.value) : undefined}
+              onChange={
+                register ? (e) => setPwValue(e.target.value) : undefined
+              }
             />
           </Field>
           <Action
@@ -79,7 +97,9 @@ export function Account({ register, run, busy }) {
                   key={level}
                   className={
                     "pw-strength-bar" +
-                    (level <= strength.score ? " is-filled " + strength.tone : "")
+                    (level <= strength.score
+                      ? " is-filled " + strength.tone
+                      : "")
                   }
                 />
               ))}
@@ -90,7 +110,20 @@ export function Account({ register, run, busy }) {
           </div>
         )}
       </div>
-      <Button disabled={busy}>{register ? "Register" : "Log in"}</Button>
+      {error && (
+        <p role="alert" className="inline-error">
+          {error === "Invalid login"
+            ? "Email or password is incorrect. Check both and try again."
+            : error}
+        </p>
+      )}
+      <Button
+        disabled={busy}
+        aria-label={submitLabel}
+        icon={pending ? "hourglass_top" : "arrow_forward"}
+      >
+        {submitLabel}
+      </Button>
     </form>
   );
 }

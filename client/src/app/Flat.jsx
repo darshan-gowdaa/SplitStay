@@ -316,7 +316,6 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                     key={m.uid}
                     name={m.name}
                     size={32}
-                    animate={calm ? false : "hover"}
                   />
                 ))}
               </div>
@@ -609,7 +608,6 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                       <Avatar
                         name={m.name}
                         size={36}
-                        animate={calm ? false : "hover"}
                       />
                       <div className="ledger-row-main">
                         <div className="member-title-row">

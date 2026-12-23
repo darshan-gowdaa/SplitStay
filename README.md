@@ -2,6 +2,8 @@
 
 Flatmates can split INR expenses, confirm repayments, share a shopping list and rotate chores. Dates follow `Asia/Kolkata`.
 
+Try the grocery split on the welcome page without signing up. In the demo, open **Preview app states** to switch between payment, chore and connection examples.
+
 > **Core promise:** Know what you owe, what needs doing and what’s happening at home.
 
 ## Features
@@ -65,6 +67,8 @@ npm audit
 ```
 
 ## Screenshots
+
+[Welcome](docs/welcome-360.png) · [Login](docs/login-360.png)
 
 [Demo](docs/demo.png) · [Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png) · [Profile](docs/profile-360.png) · [UPI practice](docs/upi.png) · [Statement](docs/reports.png)
 

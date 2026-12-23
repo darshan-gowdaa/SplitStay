@@ -21,7 +21,7 @@ for (const [width, colorScheme] of [
         .getByLabel("Email")
         .fill(name + crypto.randomUUID() + "@example.org");
       await p.getByLabel("Password", { exact: true }).fill("LongPassword123");
-      await p.getByText("Register", { exact: true }).click();
+      await p.getByRole("button", { name: "Register", exact: true }).click();
       await expect(
         p.getByRole("heading", { name: "Hi, " + name }),
       ).toBeVisible();

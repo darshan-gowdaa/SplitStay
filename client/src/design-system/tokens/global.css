@@ -41,6 +41,10 @@ m3e-theme,
   --fw-ui: 500;
   --fw-strong: 600;
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --avatar-hop: 2.4s;
+  --welcome-shape: 36px;
+  --welcome-duration: 220ms;
+  --welcome-sky: color-mix(in srgb, var(--brand) 14%, var(--base));
   --gap: 20px;
   --space: 16px;
   --md-sys-typescale-font-plain: var(--font);
@@ -505,6 +509,24 @@ section form,
   gap: 48px;
   margin-top: 4vh;
 }
+.auth-entry {
+  max-width: 980px;
+  margin-inline: auto;
+}
+.auth-card > .pad {
+  padding: clamp(20px, 4vw, 40px);
+}
+.auth-card .form-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.auth-card .form-head .ledger-row-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--wash);
+  color: var(--onwash);
+}
 .auth-links {
   flex-wrap: wrap;
   padding-top: 8px;
@@ -930,6 +952,26 @@ m3e-avatar {
   width: 100%;
   height: 100%;
   display: block;
+}
+@keyframes avatar-hop {
+  0%, 42%, 100% { transform: none; }
+  10% { transform: scale(1.08, .91); }
+  23% { transform: translateY(-9%) scale(.96, 1.04); }
+  35% { transform: scale(1.04, .97); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .blob-avatar[data-avatar-motion="always"] > svg {
+    animation: avatar-hop var(--avatar-hop) ease-in-out infinite;
+    transform-origin: center 80%;
+  }
+  :nth-child(2n) > .blob-avatar > svg { animation-delay: -.35s; }
+  :nth-child(3n) > .blob-avatar > svg { animation-delay: -.65s; }
+}
+m3e-theme[data-density="compact"] :is(.ledger-row, .ledger-row-stack, .task) {
+  padding-block: 8px;
+}
+m3e-theme[data-density="compact"] :is(.bento-dashboard, .bento-main, .bento-top, .pad, .settings-grid) {
+  gap: 8px;
 }
 .stack .blob-avatar {
   margin-left: -8px;

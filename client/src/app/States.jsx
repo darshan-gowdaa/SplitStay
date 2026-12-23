@@ -176,7 +176,6 @@ export function States({ calm: motionDisabled = false, showDemo }) {
                 <Avatar
                   name="Ananya"
                   size={48}
-                  animate={calm ? false : "hover"}
                 />
                 <div className="profile-hero-info">
                   <b>Ananya Sharma</b>
@@ -206,7 +205,6 @@ export function States({ calm: motionDisabled = false, showDemo }) {
                   <Avatar
                     name={n}
                     size={48}
-                    animate={calm ? false : "always"}
                   />
                   <b>{n}</b>
                 </div>

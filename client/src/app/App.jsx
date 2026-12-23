@@ -25,7 +25,8 @@ import {
   SettleSkeleton,
 } from "../design-system/components/Button.jsx";
 import { Appearance } from "./Appearance.jsx";
-import { HouseArt } from "./HouseArt.jsx";
+import { Welcome } from "../features/auth/Welcome.jsx";
+import { DemoStates } from "../features/auth/DemoStates.jsx";
 import Link from "next/link";
 import {
   useRouter,
@@ -166,7 +167,7 @@ function Screen({ theme }) {
     const timer = setTimeout(() => setToast(null), 3800);
     return () => clearTimeout(timer);
   }, [toast]);
-  const calm = theme?.prefs?.motion === "off";
+  const calm = theme.calm;
   const props = {
     user,
     run: (vars) => {
@@ -180,7 +181,13 @@ function Screen({ theme }) {
   };
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
   const showFlatError = user && id && !isSpecial && flatQuery.error;
-  const error = mutation.error || showUserError || showFlatError;
+  const accountPath = pathname === "/register" ? "auth/register" : "auth/login";
+  const authError =
+    !user && !isSpecial && mutation.variables?.path === accountPath
+      ? mutation.error
+      : null;
+  const error =
+    (authError ? null : mutation.error) || showUserError || showFlatError;
   const hasHouseholdNav = Boolean(
     id && !isSpecial && (user || userQuery.isPending),
   );
@@ -215,18 +222,10 @@ function Screen({ theme }) {
                   aria-label="Open profile"
                   title="Profile & received proofs"
                 >
-                  <Avatar
-                    name={user.name}
-                    size={36}
-                    animate={calm ? false : "hover"}
-                  />
+                  <Avatar name={user.name} size={36} />
                 </Link>
               ) : (
-                <Avatar
-                  name={user.name}
-                  size={36}
-                  animate={calm ? false : "hover"}
-                />
+                <Avatar name={user.name} size={36} />
               )}
               <Action
                 label="Log out"
@@ -344,11 +343,7 @@ function Screen({ theme }) {
                   }
                 >
                   <span className="demo-identity">
-                    <Avatar
-                      name={name}
-                      size={52}
-                      animate={calm ? false : "hover"}
-                    />
+                    <Avatar name={name} size={52} />
                     <b>{name}</b>
                     <small>{idx === 0 ? "Admin" : "Flatmate"}</small>
                   </span>
@@ -387,27 +382,20 @@ function Screen({ theme }) {
               Create account
             </Link>
           </div>
+          <DemoStates />
         </Card>
       ) : pathname === "/design" ? (
         <States calm={calm} showDemo={showDemo} />
       ) : !user && (isAuthPage || !userQuery.isPending) ? (
-        <div className="auth">
-          <div className="welcome">
-            <HouseArt />
-            <h1>
-              Share a home.
-              <br />
-              Split the bills.
-            </h1>
-            <p className="hero-lead">
-              Track shared bills, confirm payments and take turns with chores.
-            </p>
-          </div>
-          <Card>
+        <div className="auth auth-entry">
+          <Card className="auth-card">
             <Account
               key={pathname}
               register={pathname === "/register"}
               {...props}
+              pending={mutation.isPending}
+              error={authError?.message}
+              clearError={mutation.reset}
             />
             <div className="line auth-links">
               <Link
@@ -425,6 +413,7 @@ function Screen({ theme }) {
               )}
             </div>
           </Card>
+          <Welcome compact />
         </div>
       ) : userQuery.isPending ? (
         id && !isSpecial ? (

@@ -6,6 +6,7 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import {
   Action,
   Avatar,
+  AvatarMotion,
   Button,
   Card,
   Field,
@@ -345,17 +346,7 @@ export function SettingsPanel({
         <Card className="preview settings-preview">
           <div className="settings-preview-head">
             <span className="settings-preview-meta">
-              <Avatar
-                name="Ananya"
-                size={36}
-                animate={
-                  calm || p.avatarMotion === "static"
-                    ? false
-                    : p.avatarMotion === "always"
-                      ? "always"
-                      : "hover"
-                }
-              />
+              <Avatar name="Ananya" size={36} />
               <span className="settings-preview-stack">
                 <small>Live preview</small>
                 <span className="settings-preview-sub">
@@ -563,18 +554,16 @@ export function SettingsPanel({
                 max={36}
                 step={2}
                 unit="px"
-                value={
-                  p.radius == null || p.radius === defaults.radius
-                    ? 20
-                    : p.radius
-                }
+                value={p.radius}
                 onChange={(radius) => update({ radius })}
               />
             </SettingRow>
             {choiceRow(
               "sentiment_satisfied",
               "Avatar motion",
-              "How jelly avatars animate",
+              calm
+                ? "Animations are paused by reduced motion or Motion off."
+                : "Always on makes flatmates bounce, including on phones.",
               "avatarMotion",
               {
                 hover: "On hover",
@@ -858,7 +847,12 @@ export function Appearance({ children }) {
     });
   }
 
-  const theme = { open: () => show(true), prefs: p, update };
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.fontSize = p.scale + "%";
+    return () => root.style.removeProperty("font-size");
+  }, [p.scale]);
+  const theme = { open: () => show(true), prefs: p, update, calm };
 
   return (
     <m3e-theme
@@ -876,31 +870,30 @@ export function Appearance({ children }) {
           p.font === "System"
             ? "system-ui"
             : '"Roboto Flex Variable",sans-serif',
-        ...(p.radius != null && p.radius !== defaults.radius
-          ? { "--round": p.radius + "px" }
-          : {}),
-        fontSize: p.scale + "%",
+        "--round": p.radius + "px",
       }}
     >
       <MotionConfig
         reducedMotion={calm ? "always" : "user"}
         transition={activeSpring}
       >
-        {children(theme)}
-        {open && (
-          <m3e-dialog
-            open
-            dismissible
-            close-label="Close appearance settings"
-            onclosed={() => show(false)}
-            aria-label="Appearance settings"
-          >
-            <div slot="header" className="line">
-              <h2>Appearance</h2>
-            </div>
-            <SettingsPanel theme={theme} onDone={() => show(false)} />
-          </m3e-dialog>
-        )}
+        <AvatarMotion.Provider value={calm ? "static" : p.avatarMotion}>
+          {children(theme)}
+          {open && (
+            <m3e-dialog
+              open
+              dismissible
+              close-label="Close appearance settings"
+              onclosed={() => show(false)}
+              aria-label="Appearance settings"
+            >
+              <div slot="header" className="line">
+                <h2>Appearance</h2>
+              </div>
+              <SettingsPanel theme={theme} onDone={() => show(false)} />
+            </m3e-dialog>
+          )}
+        </AvatarMotion.Provider>
       </MotionConfig>
     </m3e-theme>
   );

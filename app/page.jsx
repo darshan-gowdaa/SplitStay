@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { demoEnabled, site } from "./site";
-import { HouseArt } from "@ui/app/HouseArt";
+import { Welcome } from "@ui/features/auth/Welcome";
 export const dynamic = "force-dynamic";
 export function generateMetadata() {
   const origin = site();
@@ -75,23 +75,21 @@ export default function Home() {
             )}
           </div>
         </div>
-        <div className="landing-art">
-          <HouseArt />
-        </div>
+        <Welcome />
       </div>
       <div className="grid landing-pillars">
         <section className="pillar-card">
           <h2>See who owes what</h2>
           <p>
-            Split a ₹900 dinner three ways or enter each person’s share. Once
-            the receiver confirms a payment, everyone’s balance updates.
+            See what each flatmate paid and what they owe. Balances update when
+            the receiver confirms a repayment.
           </p>
         </section>
         <section className="pillar-card">
-          <h2>Take turns at home</h2>
+          <h2>Set up your flat</h2>
           <p>
-            Rotate kitchen duty each week and turn a shared shopping list into
-            expenses. When someone moves out, print a final statement.
+            Create a household or join with an invite code. Add your first bill
+            or share a rotating chore schedule.
           </p>
         </section>
       </div>

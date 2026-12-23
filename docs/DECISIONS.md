@@ -40,3 +40,10 @@ The small-flat model embeds lists to make one optimistic save atomic. Read pages
 Each balance comes from bills paid minus personal shares plus confirmed transfers sent minus confirmed transfers received. The [Splitwise explanation of simplified debts](https://kb.splitwise.com/balances-and-expenses/what-is-simplify-debts) informed the separation between net balance and suggested transfers. Monthly figures use expense dates and count all matching bills.
 
 The WhatsApp PNG is the green digital glyph from [Meta’s brand kit](https://www.meta.com/brand/resources/whatsapp/whatsapp-brand/). The UPI PNG is the [NPCI logo rendered by Wikimedia Commons](https://commons.wikimedia.org/wiki/File:UPI_logo.svg). Both are served locally, preserve the original artwork and identify actions. The trademarks belong to their owners.
+
+## First visit and returning flatmates
+
+- The welcome page lets visitors change the group size on a sample ₹900 bill. The result updates immediately, and the live demo offers a populated flat with no account setup. This follows the recommendation to let people learn through use and keep onboarding optional. [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/onboarding)
+- Registration explains the next choice before submission. Both account forms support password managers, show or hide the password, and keep entered values when the server rejects a submission. The error appears beside the submit action. [web.dev sign-in form guidance](https://web.dev/articles/sign-in-form-best-practices)
+- The demo explains pending payments, overdue chores and recovery actions in context. Its examples are independent of the shared ledger. The approach follows usability research on when to show help. [Nielsen Norman Group research](https://www.nngroup.com/articles/onboarding-tutorials/)
+- No retention lift has been measured. The flows target plausible abandonment points such as account setup before seeing value, confusing payment states and losing form input after an error.

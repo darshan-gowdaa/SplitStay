@@ -49,7 +49,7 @@ export const defaults = {
   motion: "expressive",
   springPreset: "balanced",
   density: "comfortable",
-  radius: 28,
+  radius: 20,
   font: "Roboto Flex",
   scale: 100,
   avatarMotion: "hover",
@@ -71,13 +71,27 @@ export function preferences() {
     const legacyHide = localStorage.getItem("hide-dashboard") === "yes";
     const mode = VALID_MODES.includes(raw.mode) ? raw.mode : defaults.mode;
     const savedPalettes = Array.isArray(raw.savedPalettes)
-      ? raw.savedPalettes.filter(
-          (x) => x && typeof x.name === "string" && /^#[0-9a-f]{6}$/i.test(x.color),
-        ).slice(0, 12)
+      ? raw.savedPalettes
+          .filter(
+            (x) =>
+              x &&
+              typeof x.name === "string" &&
+              /^#[0-9a-f]{6}$/i.test(x.color),
+          )
+          .slice(0, 12)
       : [];
     return {
       ...defaults,
       ...raw,
+      scale: Number.isFinite(raw.scale)
+        ? Math.min(135, Math.max(90, raw.scale))
+        : defaults.scale,
+      radius: Number.isFinite(raw.radius)
+        ? Math.min(36, Math.max(12, raw.radius))
+        : defaults.radius,
+      avatarMotion: ["always", "static", "hover"].includes(raw.avatarMotion)
+        ? raw.avatarMotion
+        : defaults.avatarMotion,
       mode,
       savedPalettes,
       hideAmounts:
@@ -95,9 +109,7 @@ export function savePreferences(next) {
     localStorage.setItem("hide-dashboard", next.hideAmounts ? "yes" : "no");
     const mode = VALID_MODES.includes(next.mode) ? next.mode : "auto";
     document.cookie =
-      "splitstay_mode=" +
-      mode +
-      "; path=/; max-age=31536000; SameSite=Lax";
+      "splitstay_mode=" + mode + "; path=/; max-age=31536000; SameSite=Lax";
     document.documentElement.dataset.mode = mode;
     document.documentElement.style.colorScheme = colorSchemeFor(mode);
   } catch {

@@ -26,7 +26,10 @@ import "@m3e/web/button-group";
 import "@m3e/web/search";
 import "@m3e/web/tooltip";
 import { Blobatar } from "@blobatar/react";
-import { cloneElement, useEffect, useId, useRef } from "react";
+import 'blobatar/motion.css';
+import { cloneElement, createContext, useContext, useEffect, useId, useRef } from "react";
+
+export const AvatarMotion = createContext("hover");
 export function Icon({ name, slot, filled = false }) {
   return (
     <m3e-icon
@@ -112,11 +115,13 @@ export function Field({ children }) {
  * on hover (or always on featured pickers) while respecting fixed dimensions
  * for zero CLS.
  */
-export function Avatar({ name, size = 40, animate = "hover", ...rest }) {
+export function Avatar({ name, size = 40, ...rest }) {
+  const mode = useContext(AvatarMotion);
   const safe = String(name || "Member");
   return (
     <span
       className="blob-avatar"
+      data-avatar-motion={mode}
       style={{ width: size, height: size }}
       aria-hidden="true"
       {...rest}
@@ -124,7 +129,7 @@ export function Avatar({ name, size = 40, animate = "hover", ...rest }) {
       <Blobatar
         name={safe}
         size={size}
-        animate={animate || undefined}
+        animate={mode === "static" ? undefined : mode}
         alt=""
       />
     </span>

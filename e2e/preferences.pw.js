@@ -2,6 +2,41 @@ import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
+test("avatar motion affects actual faces outside settings and respects reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/design");
+  const open = () =>
+    page.getByRole("button", { name: "Appearance settings" }).click();
+  await open();
+  await page.getByText("Always on", { exact: true }).click();
+  await page.getByText("Done", { exact: true }).click();
+  await page.reload();
+  const face = page.locator(".gallery-stack .blob-avatar").first();
+  await expect(face).toHaveAttribute("data-avatar-motion", "always");
+  const animations = () =>
+    face.evaluate((node) =>
+      node
+        .getAnimations({ subtree: true })
+        .filter((a) => a.playState === "running")
+        .map((a) => a.animationName),
+    );
+  await expect.poll(animations).toContain("avatar-hop");
+  await expect.poll(async () => (await animations()).length).toBeGreaterThan(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(face).toHaveAttribute("data-avatar-motion", "static");
+  expect(await animations()).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await open();
+  await page.getByText("Static", { exact: true }).click();
+  await page.getByText("Done", { exact: true }).click();
+  await expect(face).toHaveAttribute("data-avatar-motion", "static");
+  expect(await animations()).toEqual([]);
+});
+
 test("gallery validates paise, filters sample rows and recovers from empty results", async ({
   page,
 }) => {

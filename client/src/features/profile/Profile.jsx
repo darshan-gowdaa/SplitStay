@@ -241,7 +241,6 @@ export function Profile({ user, calm = false, hidden = false }) {
             <Avatar
               name={displayName}
               size={64}
-              animate={calm ? false : "hover"}
             />
             <div className="profile-hero-info">
               <h2>{displayName}</h2>
