@@ -1,25 +1,12 @@
 # SplitStay Architecture
 
-## Stack
+SplitStay serves one web workspace for household expenses, settlements, chores and shopping. This guide follows the data from the browser to MongoDB and back. See the [system overview](../README.md#architecture) for the application boundary.
 
-- **Frontend**: Next.js 16.5.3 App Router, React 19.3.1, TanStack Query 5, Motion 15, `@m3e/web` 2.16.0, `@material/material-color-utilities` 0.4, CSS custom properties (no Tailwind/MUI/shadcn).
-- **Backend**: Express 5.3.0 security host (Helmet, CSP nonces, `TRUST_PROXY`, rate limiting, `X-Robots-Tag`, `Cache-Control: private, no-store`) delegating pages & `/api/**` route handlers to Next.js.
-- **Database**: MongoDB via Mongoose 9.13.6 (`optimisticConcurrency: true` on `Flat`).
-- **Validation**: Strict Zod 4 schemas on every API mutation and environment variable.
-- **Shared math**: Pure integer-paise allocation (`shared/money.js`) and ledger netting (`shared/ledger.js`).
+## Runtime and request boundary
 
-```mermaid
-flowchart LR
-  U[Browser] --> E[Express 5 Security Layer]
-  E -->|Helmet, CSP nonce, Rate limit| N[Next.js 16 App Router]
-  N -->|SSR + Metadata + JSON-LD| P[Public Homepage /]
-  N -->|Client dynamic M3E boundary| W[Workspace SPA Shell]
-  W -->|TanStack Query + X-SplitStay:1| R[Next Route Handlers /api/**]
-  R --> C[Controllers & Auth Guard]
-  C --> S[Domain Services]
-  S --> L[shared/money.js + ledger.js]
-  S --> M[Mongoose / MongoDB]
-```
+- **Vercel.** [Next.js Proxy](../proxy.js) sets response headers. Route handlers connect to MongoDB lazily through [the shared Mongoose connector](../server/src/db.js).
+- **Node host.** [Express](../server/src/app.js) applies Helmet, CSP nonces, request limits and route-level throttles before handing off to Next.js. `npm run dev`, `npm run demo` and `npm start` use this host.
+- **Both runtimes.** [`endpoint()`](../server/src/endpoint.js) checks origin and `X-SplitStay: 1` on writes, resolves the session cookie, and loads a household by ID and membership for scoped routes. Domain services validate action inputs and enforce permissions such as who can edit an expense or confirm a repayment.
 
 ## Layering
 
@@ -31,8 +18,134 @@ flowchart LR
 - `server/src/` — Express host, rate limits, error handler, auth/household/expense/settlement/chore services, `seed.js`.
 - `shared/` — Pure deterministic financial allocation & netting logic reused by server and tests.
 
-## Data Model
+## MongoDB entity relationships
 
-- `User`: `name`, unique lowercase `email`, salted scrypt `hash`, active `session` UUID.
-- `Flat` (`optimisticConcurrency: true`): `name`, `members[]` (max 30), sparse `invite` SHA-256 digest + `expires`, bounded `activity[]` (max 500), `chores[]`, `shopping[]` (max 100), `expenses[]`, `payments[]`.
-- Balances are **never stored** — always derived from `expenses` + `confirmed` `payments`.
+Solid lines show embedded documents. Dotted lines show application references across the model. `FLAT`, `USER`, `USER_QR` and `SETTLEMENT_PROOF` are separate collections. The diagram focuses on membership and money. A flat also embeds chores, shopping items, notes and activity.
+
+```mermaid
+erDiagram
+  USER ||..o{ MEMBER : "referenced by uid"
+  USER ||..o| USER_QR : "has optional UPI QR"
+  FLAT ||--|{ MEMBER : "embeds"
+  FLAT ||--o{ EXPENSE : "embeds"
+  FLAT ||--o{ PAYMENT : "embeds"
+  EXPENSE ||--|{ EXPENSE_PART : "allocates"
+  PAYMENT ||..o| SETTLEMENT_PROOF : "has optional proof"
+
+  USER {
+    ObjectId _id PK
+    string email UK
+    string session
+  }
+  FLAT {
+    ObjectId _id PK
+    string name
+    boolean demo
+    int __v "version"
+  }
+  MEMBER {
+    string uid "user ID"
+    string role
+  }
+  EXPENSE {
+    ObjectId _id
+    string payer "user ID"
+    int total "paise"
+    string mode
+    string date
+  }
+  EXPENSE_PART {
+    string id "user ID"
+    int amount "paise"
+  }
+  PAYMENT {
+    ObjectId _id
+    string payer "user ID"
+    string receiver "user ID"
+    int total "paise"
+    string status
+  }
+  USER_QR {
+    string uid UK
+    string mimeType
+    Buffer data
+  }
+  SETTLEMENT_PROOF {
+    string householdId
+    string paymentId
+    string uploadedBy
+    Buffer data
+  }
+```
+
+The [Flat schema](../server/src/modules/households/model.js) enables optimistic concurrency. `UserQr` has a [unique user index](../server/src/modules/auth/qr-model.js), and `SettlementProof` has a [compound unique index](../server/src/modules/settlements/proof-model.js) on household and payment IDs. The ER diagram uses `int` to show the paise invariant. Mongoose represents those fields as `Number`.
+
+## Data flow for expenses and balances
+
+The browser previews proportional splits with the shared allocator. The server validates the submitted split and computes the parts it stores. Reads derive balances from expenses and confirmed payments.
+
+```mermaid
+flowchart TB
+  Member["Flatmate"]
+  Accounts[("User collection")]
+  Flats[("Flat collection")]
+
+  subgraph App["SplitStay"]
+    Guard("Resolve session and household membership")
+    Record("Validate expense and allocate paise")
+    Summary("Compute balances and suggested transfers")
+  end
+
+  Member -->|"Session, flat ID and request"| Guard
+  Accounts -->|"User and active session"| Guard
+  Flats -->|"Household and member IDs"| Guard
+  Guard -->|"Authorized expense mutation"| Record
+  Guard -->|"Authorized household snapshot"| Summary
+  Record -->|"Expense, allocated parts and activity"| Flats
+  Record -->|"Save result"| Member
+  Summary -->|"Balances and transfers"| Member
+
+  style App fill:transparent,stroke:#73839b
+  classDef process fill:#edf3fb,stroke:#7387a1,color:#142947
+  classDef storage fill:#e0ecff,stroke:#5577ae,color:#142947
+  class Member,Guard,Record,Summary process
+  class Accounts,Flats storage
+```
+
+[`split()` and `ledger()`](../shared/ledger.js) share deterministic integer-paise rules with the [allocator](../shared/money.js). The [household summary](../server/src/modules/households/actions.js) calculates each balance as `paid − share + sent − received`. Pending and rejected payments are excluded from `sent` and `received`.
+
+## Settlement confirmation sequence
+
+The payer sends money outside SplitStay and records a pending payment. The receiver confirms it in the app. This sequence shows the confirmation path after a pending payment already exists.
+
+```mermaid
+sequenceDiagram
+  actor R as Receiver
+  participant A as Household API
+  participant S as Settlement service
+  participant D as MongoDB
+
+  R->>A: PATCH settlement with status confirmed
+  A->>D: Resolve session and load member-scoped flat
+  D-->>A: Household snapshot and document version
+  A->>S: Validate pending payment and receiver
+  S->>S: Recompute transfers with ledger(flat)
+  alt Current transfer no longer covers the payment
+    S-->>A: Stale repayment
+    A-->>R: 409 Conflict
+  else Current transfer covers the payment
+    S-->>A: Mark confirmed in the household document
+    A->>D: Save with optimistic concurrency
+    alt Household version changed before save
+      D-->>A: Version conflict
+      A-->>R: 409 Conflict
+    else Save succeeds
+      D-->>A: Confirmation persisted
+      A-->>R: 200 OK
+      R->>A: Reload household summary
+      A-->>R: Balances include the confirmed payment
+    end
+  end
+```
+
+[`settle()`](../server/src/modules/settlements/service.js) checks the actor, pending status and current transfer. The [household action](../server/src/modules/households/actions.js) saves the document, and the [error handler](../server/src/middleware/errors.js) maps a version conflict to `409`.

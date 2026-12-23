@@ -112,14 +112,31 @@ All 8 curated Material Color Utilities seed palettes and all 4 visual modes (`Li
 ## Architecture
 
 ```mermaid
-flowchart LR
-  UI["Next.js 16 + React 19 + TanStack Query"] -->|"Same-origin JSON + X-SplitStay:1"| SEC["Express 5 Security Host (Helmet, CSP, CSRF, Rate Limits)"]
-  SEC --> API["Next.js /api/** Route Handlers"]
-  API --> RBAC["RBAC & Membership Guard ({ _id, members.uid })"]
-  RBAC --> SVC["Domain Services (auth, households, expenses, settlements, chores)"]
-  SVC --> DB["MongoDB + Mongoose 9 (Flat, User, UserQr, SettlementProof)"]
-  SVC --> MATH["Shared Integer-Paise Math (shared/money.js, shared/ledger.js)"]
+flowchart TB
+  UI["Flatmate's browser<br/>React · M3E · TanStack Query"]
+
+  subgraph Server["SplitStay · one application origin"]
+    Entry["HTTP entry<br/>Vercel: Next.js Proxy · Node: Express"]
+    Pages["Next.js pages<br/>Landing, demo and workspace"]
+    API["Next.js API<br/>Session and membership checks"]
+    Domain["Household services<br/>Rules, paise splits and balances"]
+
+    Entry -->|"Pages"| Pages
+    Entry -->|"JSON"| API
+    API --> Domain
+  end
+
+  UI -->|"Same-origin HTTP"| Entry
+  Domain -->|"Read and write"| Store[("MongoDB<br/>Accounts, flats and attachments")]
+
+  style Server fill:transparent,stroke:#73839b
+  classDef runtime fill:#edf3fb,stroke:#7387a1,color:#142947
+  classDef storage fill:#e0ecff,stroke:#5577ae,color:#142947
+  class UI,Entry,Pages,API,Domain runtime
+  class Store storage
 ```
+
+[Data model, expense data flow, and settlement confirmation](docs/ARCHITECTURE.md)
 
 ### Project layout
 
