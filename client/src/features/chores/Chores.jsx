@@ -68,9 +68,9 @@ export function Chores({ flat, user, admin, name, save, busy }) {
           label="Filter chores"
           value={filter}
           options={[
-            ["all", "All"],
-            ["mine", "Mine"],
-            ["overdue", "Overdue"],
+            ["all", "All (" + flat.chores.length + ")"],
+            ["mine", "Mine (" + flat.chores.filter((c) => c.uid === user.id).length + ")"],
+            ["overdue", "Overdue (" + flat.chores.filter((c) => !c.done && c.due < now).length + ")"],
           ]}
           onChange={setFilter}
         />
@@ -132,7 +132,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
                     {c.uid !== user.id && (
                       <Button
                         icon="front_hand"
-                        variant="outlined"
+                        variant="text"
                         disabled={busy}
                         onClick={() =>
                           save("chores", { uid: user.id }, c._id, undefined, "PATCH")

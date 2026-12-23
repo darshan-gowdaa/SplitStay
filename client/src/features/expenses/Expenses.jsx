@@ -216,60 +216,69 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           onChange={(e) => setTotalStr(e.target.value)}
         />
       </Field>
-      <Field>
-        Note / memo (optional)
-        <input
-          name="note"
-          maxLength="180"
-          placeholder="e.g. Swiggy ₹120 coupon applied"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
+      <div className="editor-grid-2">
+        <M3eSelect
+          label="Paid by"
+          name="payer"
+          value={payer}
+          options={flat.members.map((m) => ({ value: m.uid, label: m.name }))}
+          onChange={setPayer}
         />
-      </Field>
-      {!item._id && (
-        <Itemizer
-          members={flat.members}
-          amount={amount}
-          onApply={(res) => {
-            setMode("exact");
-            setTotalStr(String(res.grandTotal / 100));
-            setWeightsMap(
-              Object.fromEntries(
-                flat.members.map((m) => [
-                  m.uid,
-                  res.perMember[m.uid] > 0
-                    ? String(res.perMember[m.uid] / 100)
-                    : "",
-                ]),
-              ),
-            );
-            setFormError("");
-          }}
+        <M3eSelect
+          label="Category"
+          name="category"
+          value={category}
+          options={EXPENSE_CATEGORIES}
+          onChange={setCategory}
         />
-      )}
-      <M3eSelect
-        label="Category"
-        name="category"
-        value={category}
-        options={EXPENSE_CATEGORIES}
-        onChange={setCategory}
-      />
-      <Field>
-        Date
-        <input
-          name="date"
-          type="date"
-          required
-          defaultValue={item.date || today()}
-        />
-      </Field>
-      <M3eSelect
-        label="Paid by"
-        name="payer"
-        value={payer}
-        options={flat.members.map((m) => ({ value: m.uid, label: m.name }))}
-        onChange={setPayer}
-      />
+      </div>
+      <m3e-expansion-panel className="itemizer-panel">
+        <div slot="header">
+          <Icon name="tune" /> More options (date, memo{!item._id ? ", itemize GST" : ""})
+        </div>
+        <div className="pad">
+          <Field>
+            Date
+            <input
+              name="date"
+              type="date"
+              required
+              defaultValue={item.date || today()}
+            />
+          </Field>
+          <Field>
+            Note / memo (optional)
+            <input
+              name="note"
+              maxLength="180"
+              placeholder="e.g. Swiggy ₹120 coupon applied"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+          {!item._id && (
+            <Itemizer
+              members={flat.members}
+              amount={amount}
+              onApply={(res) => {
+                setMode("exact");
+                setTotalStr(String(res.grandTotal / 100));
+                setWeightsMap(
+                  Object.fromEntries(
+                    flat.members.map((m) => [
+                      m.uid,
+                      res.perMember[m.uid] > 0
+                        ? String(res.perMember[m.uid] / 100)
+                        : "",
+                    ]),
+                  ),
+                );
+                setFormError("");
+              }}
+            />
+          )}
+        </div>
+      </m3e-expansion-panel>
       <div className="setting-group">
         <h3>Split method</h3>
         <M3eSegmentedChoices
@@ -433,6 +442,7 @@ function DiscussionForm({ expenseId, disputed, canResolve, save, busy }) {
 export function Expenses(props) {
   const { flat, name, user, admin, save, busy, amount } = props;
   const [item, setItem] = useState(null);
+  const [subView, setSubView] = useState("bills");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -471,109 +481,121 @@ export function Expenses(props) {
 
   return (
     <>
-      <m3e-expansion-panel className="shopping">
-        <div slot="header">
-          <Icon name="shopping_cart" /> Shopping list ({flat.shopping.length})
-        </div>
-        <div className="pad">
-          {!flat.shopping.length && (
-            <Empty icon="shopping_cart">Nothing to buy yet.</Empty>
-          )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              save(
-                "shopping",
-                { title: form.elements.item.value.trim() },
-                null,
-                () => form.reset(),
-              );
-            }}
+      <div className="line view-switch-bar">
+        <M3eSegmentedChoices
+          label="Expenses view"
+          value={subView}
+          options={[
+            { value: "bills", label: "Bills (" + flat.expenses.length + ")", icon: "receipt_long" },
+            { value: "shopping", label: "Shopping (" + flat.shopping.length + ")", icon: "shopping_cart" },
+          ]}
+          onChange={setSubView}
+        />
+        {subView === "bills" && (
+          <Button
+            className="desktop-only"
+            icon="add"
+            onClick={() => setItem({})}
           >
-            <div className="inline-form">
-              <Field>
-                Add item
-                <input name="item" required maxLength="80" placeholder="e.g. Milk" />
-              </Field>
-              <Button disabled={busy} icon="add">
-                Add
-              </Button>
-            </div>
-          </form>
-          <div className="setting-group">
-            <small>Quick-add staples</small>
-            <div className="choices">
-              {SHOPPING_QUICK_ADD.map((staple) => {
-                const already = flat.shopping.some(
-                  (s) => s.title.toLowerCase() === staple.toLowerCase(),
-                );
-                return (
-                  <m3e-filter-chip
-                    key={staple}
-                    disabled={busy || already}
-                    selected={already}
-                    onClick={() => save("shopping", { title: staple })}
-                  >
-                    {staple}
-                  </m3e-filter-chip>
-                );
-              })}
-            </div>
-          </div>
-          {flat.shopping.map((shopItem) => (
+            Add expense
+          </Button>
+        )}
+      </div>
+
+      {subView === "shopping" ? (
+        <div className="card-block">
+          <div className="pad shop-card">
+            <h2>Shared shopping list</h2>
+            <small>Add items fast; tap “I paid · split” after buying to log a bill.</small>
+            {!flat.shopping.length && (
+              <Empty icon="shopping_cart">Nothing to buy yet.</Empty>
+            )}
             <form
-              className="shop-row"
-              key={shopItem._id}
               onSubmit={(event) => {
                 event.preventDefault();
-                try {
-                  const cost = paise(event.currentTarget.elements.cost.value);
-                  if (cost <= 0) return;
-                  save("shopping", { total: cost }, shopItem._id);
-                } catch {
-                  // HTML pattern guards input
-                }
+                const form = event.currentTarget;
+                save(
+                  "shopping",
+                  { title: form.elements.item.value.trim() },
+                  null,
+                  () => form.reset(),
+                );
               }}
             >
-              <div className="line">
-                <b>{shopItem.title}</b>
-                <Action
-                  type="button"
-                  label={"Remove " + shopItem.title}
-                  icon="delete"
-                  disabled={busy}
-                  onClick={() => setDeleteShop(shopItem)}
-                />
-              </div>
               <div className="inline-form">
                 <Field>
-                  Amount paid (₹)
-                  <input
-                    required
-                    name="cost"
-                    inputMode="decimal"
-                    pattern="[0-9]+([.][0-9]{1,2})?"
-                    placeholder="0.00"
-                  />
+                  Add item
+                  <input name="item" required maxLength="80" placeholder="e.g. Milk" />
                 </Field>
-                <Button disabled={busy}>I paid · split</Button>
+                <Button disabled={busy} icon="add">
+                  Add
+                </Button>
               </div>
             </form>
-          ))}
+            <div className="setting-group">
+              <small>Quick-add staples</small>
+              <div className="choices">
+                {SHOPPING_QUICK_ADD.map((staple) => {
+                  const already = flat.shopping.some(
+                    (s) => s.title.toLowerCase() === staple.toLowerCase(),
+                  );
+                  return (
+                    <m3e-filter-chip
+                      key={staple}
+                      disabled={busy || already}
+                      selected={already}
+                      onClick={() => save("shopping", { title: staple })}
+                    >
+                      {staple}
+                    </m3e-filter-chip>
+                  );
+                })}
+              </div>
+            </div>
+            {flat.shopping.map((shopItem) => (
+              <form
+                className="shop-row"
+                key={shopItem._id}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  try {
+                    const cost = paise(event.currentTarget.elements.cost.value);
+                    if (cost <= 0) return;
+                    save("shopping", { total: cost }, shopItem._id);
+                  } catch {
+                    // HTML pattern guards input
+                  }
+                }}
+              >
+                <div className="line">
+                  <b>{shopItem.title}</b>
+                  <Action
+                    type="button"
+                    label={"Remove " + shopItem.title}
+                    icon="delete"
+                    disabled={busy}
+                    onClick={() => setDeleteShop(shopItem)}
+                  />
+                </div>
+                <div className="inline-form">
+                  <Field>
+                    Amount paid (₹)
+                    <input
+                      required
+                      name="cost"
+                      inputMode="decimal"
+                      pattern="[0-9]+([.][0-9]{1,2})?"
+                      placeholder="0.00"
+                    />
+                  </Field>
+                  <Button disabled={busy}>I paid · split</Button>
+                </div>
+              </form>
+            ))}
+          </div>
         </div>
-      </m3e-expansion-panel>
-
-      <div className="line">
-        <h2>Shared bills</h2>
-        <Button
-          className="desktop-only"
-          icon="add"
-          onClick={() => setItem({})}
-        >
-          Add expense
-        </Button>
-      </div>
+      ) : (
+        <>
 
       <div className="filter-bar">
         <m3e-search-bar
@@ -781,6 +803,8 @@ export function Expenses(props) {
           </m3e-expansion-panel>
         );
       })}
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

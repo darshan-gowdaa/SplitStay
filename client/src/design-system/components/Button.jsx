@@ -26,7 +26,7 @@ import "@m3e/web/button-group";
 import "@m3e/web/search";
 import "@m3e/web/tooltip";
 import { Blobatar } from "@blobatar/react";
-import { cloneElement, useId, useRef } from "react";
+import { cloneElement, useEffect, useId, useRef } from "react";
 export function Icon({ name, slot, filled = false }) {
   return (
     <m3e-icon
@@ -147,14 +147,37 @@ export function MorphLoader({ label = "Loading", contained = true }) {
   );
 }
 export function CalloutBanner({ variant = "secondary", icon, label, children, action }) {
+  const ref = useRef(null);
   const fallback =
     variant === "error"
       ? "Error notice"
       : variant === "tertiary"
         ? "Offline notice"
         : "Information notice";
+  useEffect(() => {
+    let active = true;
+    const apply = () => {
+      if (!active) return;
+      const aside = ref.current?.shadowRoot?.querySelector("aside");
+      if (aside) aside.setAttribute("role", "note");
+    };
+    apply();
+    if (
+      typeof customElements !== "undefined" &&
+      !ref.current?.shadowRoot?.querySelector("aside")
+    ) {
+      customElements.whenDefined("m3e-callout").then(() => {
+        if (!active) return;
+        Promise.resolve(ref.current?.updateComplete).then(apply);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <m3e-callout
+      ref={ref}
       variant={variant}
       shape="rounded"
       className="callout-box"

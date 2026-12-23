@@ -117,16 +117,11 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
           </Button>
         </div>
         <CalloutBanner variant="secondary" icon="info">
-          SplitStay records payments made outside the app. Pay via UPI or cash,
-          then wait for the receiver to confirm.
+          SplitStay records payments made outside the app (UPI, bank, or cash).
+          {savedTransfers > 0
+            ? ` Simplified ${rawEdgesCount} pairwise IOUs into ${flat.transfers.length} transfer${flat.transfers.length === 1 ? "" : "s"}.`
+            : ""}
         </CalloutBanner>
-        {savedTransfers > 0 && (
-          <div className="split-preview num">
-            Debt simplifier collapsed {rawEdgesCount} pairwise IOUs into{" "}
-            {flat.transfers.length} transfer{flat.transfers.length === 1 ? "" : "s"}{" "}
-            ({savedTransfers} fewer payment{savedTransfers === 1 ? "" : "s"} needed).
-          </div>
-        )}
         {!flat.transfers.length && <Empty>All settled</Empty>}
         {flat.transfers.length > 0 && (
           <m3e-list variant="segmented" className="seg-list">

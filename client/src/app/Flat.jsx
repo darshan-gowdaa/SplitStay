@@ -573,135 +573,6 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
         )}
         {tab === "Flat" && (
           <>
-            <Suspense fallback={<Card><ListSkeleton rows={2} /></Card>}>
-              <Statement
-                flat={flat}
-                name={name}
-                path={path}
-                hidden={hidden}
-                amount={amount}
-              />
-            </Suspense>
-            <Card>
-              <div className="line card-head">
-                <div>
-                  <h2>House pinboard</h2>
-                  <small>Wi-Fi hints, landlord info, guest dates & flat reminders</small>
-                </div>
-                <span className="tile">
-                  <Icon name="push_pin" />
-                </span>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const clean = noteDraft.trim();
-                  if (!clean) return;
-                  save("notes", { text: clean, pinned: !(flat.notes || []).some((n) => n.pinned) }, null, () =>
-                    setNoteDraft(""),
-                  );
-                }}
-              >
-                <div className="inline-form">
-                  <Field>
-                    Post a note for flatmates
-                    <input
-                      maxLength="240"
-                      placeholder="e.g. Gas cylinder delivery tomorrow 10 AM"
-                      value={noteDraft}
-                      onChange={(e) => setNoteDraft(e.target.value)}
-                    />
-                  </Field>
-                  <Button icon="add" disabled={busy || !noteDraft.trim()}>
-                    Post
-                  </Button>
-                </div>
-              </form>
-              {!(flat.notes || []).length ? (
-                <Empty icon="sticky_note_2">No notices pinned yet.</Empty>
-              ) : (
-                <m3e-list variant="segmented" className="seg-list">
-                  {flat.notes.map((n) => (
-                    <m3e-list-item key={n._id}>
-                      <Icon slot="leading" name={n.pinned ? "push_pin" : "sticky_note_2"} filled={Boolean(n.pinned)} />
-                      <span>{n.text}</span>
-                      <span slot="supporting-text">
-                        {n.author}{n.pinned ? " · Pinned to Home" : ""}
-                      </span>
-                      <div slot="trailing" className="actions">
-                        <Action
-                          icon="push_pin"
-                          label={n.pinned ? "Unpin note" : "Pin note"}
-                          disabled={busy}
-                          onClick={() => save("notes", { pinned: !n.pinned }, n._id, undefined, "PATCH")}
-                        />
-                        {(admin || n.uid === user.id) && (
-                          <Action
-                            icon="delete"
-                            label="Delete note"
-                            disabled={busy}
-                            onClick={() => save("notes", undefined, n._id, undefined, "DELETE")}
-                          />
-                        )}
-                      </div>
-                    </m3e-list-item>
-                  ))}
-                </m3e-list>
-              )}
-            </Card>
-            <Card>
-              <div className="line">
-                <div>
-                  <h2>My UPI ID</h2>
-                  <small>
-                    Shown when flatmates tap Pay via UPI so they get your QR code
-                    & app links.
-                  </small>
-                </div>
-                <span className="tile">
-                  <Icon name="qr_code_2" />
-                </span>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  save(
-                    "members",
-                    { upiId: upiDraft.trim() },
-                    user.id,
-                    () => setUpiEditing(false),
-                    "PATCH",
-                  );
-                }}
-              >
-                <div className="inline-form">
-                  <Field>
-                    UPI ID (optional)
-                    <input
-                      name="upiId"
-                      placeholder="name@okhdfcbank"
-                      maxLength="120"
-                      value={
-                        upiEditing ? upiDraft : currentMember?.upiId || ""
-                      }
-                      onFocus={() => {
-                        if (!upiEditing) {
-                          setUpiDraft(currentMember?.upiId || "");
-                          setUpiEditing(true);
-                        }
-                      }}
-                      onChange={(e) => {
-                        setUpiEditing(true);
-                        setUpiDraft(e.target.value);
-                      }}
-                    />
-                  </Field>
-                  <Button icon="save" disabled={busy}>
-                    Save UPI
-                  </Button>
-                </div>
-              </form>
-            </Card>
             <Card>
               <div className="line">
                 <h2>Members ({members.length})</h2>
@@ -796,6 +667,135 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                 </div>
               )}
             </Card>
+            <Card>
+              <div className="line">
+                <div>
+                  <h2>My UPI ID</h2>
+                  <small>
+                    Shown when flatmates tap Pay via UPI so they get your QR code
+                    & app links.
+                  </small>
+                </div>
+                <span className="tile">
+                  <Icon name="qr_code_2" />
+                </span>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save(
+                    "members",
+                    { upiId: upiDraft.trim() },
+                    user.id,
+                    () => setUpiEditing(false),
+                    "PATCH",
+                  );
+                }}
+              >
+                <div className="inline-form">
+                  <Field>
+                    UPI ID (optional)
+                    <input
+                      name="upiId"
+                      placeholder="name@okhdfcbank"
+                      maxLength="120"
+                      value={
+                        upiEditing ? upiDraft : currentMember?.upiId || ""
+                      }
+                      onFocus={() => {
+                        if (!upiEditing) {
+                          setUpiDraft(currentMember?.upiId || "");
+                          setUpiEditing(true);
+                        }
+                      }}
+                      onChange={(e) => {
+                        setUpiEditing(true);
+                        setUpiDraft(e.target.value);
+                      }}
+                    />
+                  </Field>
+                  <Button icon="save" disabled={busy}>
+                    Save UPI
+                  </Button>
+                </div>
+              </form>
+            </Card>
+            <Card>
+              <div className="line card-head">
+                <div>
+                  <h2>House pinboard</h2>
+                  <small>Wi-Fi hints, landlord info, guest dates & flat reminders</small>
+                </div>
+                <span className="tile">
+                  <Icon name="push_pin" />
+                </span>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = noteDraft.trim();
+                  if (!clean) return;
+                  save("notes", { text: clean, pinned: !(flat.notes || []).some((n) => n.pinned) }, null, () =>
+                    setNoteDraft(""),
+                  );
+                }}
+              >
+                <div className="inline-form">
+                  <Field>
+                    Post a note for flatmates
+                    <input
+                      maxLength="240"
+                      placeholder="e.g. Gas cylinder delivery tomorrow 10 AM"
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
+                    />
+                  </Field>
+                  <Button icon="add" disabled={busy || !noteDraft.trim()}>
+                    Post
+                  </Button>
+                </div>
+              </form>
+              {!(flat.notes || []).length ? (
+                <Empty icon="sticky_note_2">No notices pinned yet.</Empty>
+              ) : (
+                <m3e-list variant="segmented" className="seg-list">
+                  {flat.notes.map((n) => (
+                    <m3e-list-item key={n._id}>
+                      <Icon slot="leading" name={n.pinned ? "push_pin" : "sticky_note_2"} filled={Boolean(n.pinned)} />
+                      <span>{n.text}</span>
+                      <span slot="supporting-text">
+                        {n.author}{n.pinned ? " · Pinned to Home" : ""}
+                      </span>
+                      <div slot="trailing" className="actions">
+                        <Action
+                          icon="push_pin"
+                          label={n.pinned ? "Unpin note" : "Pin note"}
+                          disabled={busy}
+                          onClick={() => save("notes", { pinned: !n.pinned }, n._id, undefined, "PATCH")}
+                        />
+                        {(admin || n.uid === user.id) && (
+                          <Action
+                            icon="delete"
+                            label="Delete note"
+                            disabled={busy}
+                            onClick={() => save("notes", undefined, n._id, undefined, "DELETE")}
+                          />
+                        )}
+                      </div>
+                    </m3e-list-item>
+                  ))}
+                </m3e-list>
+              )}
+            </Card>
+            <Suspense fallback={<Card><ListSkeleton rows={2} /></Card>}>
+              <Statement
+                flat={flat}
+                name={name}
+                path={path}
+                hidden={hidden}
+                amount={amount}
+              />
+            </Suspense>
           </>
         )}
         {!["Flat", "Settings"].includes(tab) && (page > 0 || flat.more) && (

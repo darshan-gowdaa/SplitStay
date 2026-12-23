@@ -26,6 +26,24 @@ for (const [width, colorScheme] of [
       return p;
     }
     async function checkAxe(p, label) {
+      await expect(p).toHaveTitle(/.+/);
+      await p.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const finite = document
+              .getAnimations({ subtree: true })
+              .filter(
+                (a) => a.effect?.getComputedTiming?.().iterations !== Infinity,
+              );
+            const timer = setTimeout(resolve, 600);
+            Promise.all(finite.map((a) => a.finished.catch(() => {}))).then(
+              () => {
+                clearTimeout(timer);
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+              },
+            );
+          }),
+      );
       const result = await new AxeBuilder({ page: p }).analyze();
       if (result.violations.length) {
         console.log(
