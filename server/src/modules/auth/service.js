@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { check } from "../../middleware/errors.js";
+export const DEMO_EMAIL_SUFFIX = "@demo.splitstay.invalid";
 export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,80}@[a-zA-Z]{2,32}$/;
 export const upiIdSchema = z
   .string()
@@ -30,6 +31,8 @@ export async function authenticate(input, register, key) {
   const { name, email, password } = (
     register ? login.extend({ name: z.string().trim().min(1).max(48) }) : login
   ).parse(input);
+  if (register)
+    check(!email.endsWith(DEMO_EMAIL_SUFFIX), "Use a non-demo email address");
   let user = register ? null : await User.findOne({ email });
   const [salt, hash] = user?.hash.split(":") ?? [randomUUID()];
   const bytes = await promisify(scrypt)(password, salt, 64, {

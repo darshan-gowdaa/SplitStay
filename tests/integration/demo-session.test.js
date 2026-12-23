@@ -13,6 +13,16 @@ it("allows two reviewers to use the same fictional flatmate and sign out indepen
     await once(server, "message", { signal: AbortSignal.timeout(90000) });
     const visitor = () =>
       request.agent(origin).set("Origin", origin).set("X-SplitStay", "1");
+    const reservedSignup = await visitor()
+      .post("/api/auth/register")
+      .send({
+        name: "Reviewer",
+        email: "reviewer@DEMO.SPLITSTAY.INVALID",
+        password: "review password",
+      })
+      .expect(400);
+    expect(reservedSignup.body).toEqual({ error: "Use a non-demo email address" });
+    expect(reservedSignup.headers["set-cookie"]).toBeUndefined();
     const first = visitor(),
       second = visitor();
     const pick = (agent) =>

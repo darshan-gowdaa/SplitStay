@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { User } from "../src/modules/auth/model.js";
+import { DEMO_EMAIL_SUFFIX } from "../src/modules/auth/service.js";
 import { Flat } from "../src/modules/households/model.js";
 import { expense } from "../src/modules/expenses/service.js";
 
 export const DEMO_NAMES = ["Ananya", "Kabir", "Meera", "Rohan", "Isha"];
-const demoEmail = (name) => name.toLowerCase() + "@demo.splitstay.invalid";
+const demoEmail = (name) => name.toLowerCase() + DEMO_EMAIL_SUFFIX;
 
 function populateDemoFlat(people) {
   const date = (offset = 0) =>
