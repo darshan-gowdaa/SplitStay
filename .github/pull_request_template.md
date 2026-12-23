@@ -1,10 +1,10 @@
 ## What changed
 
-- 
+-
 
 ## Why
 
-- 
+-
 
 ## Checklist
 
