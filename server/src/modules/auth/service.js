@@ -59,8 +59,19 @@ export async function demoToken(user, key) {
   );
   return sign(user.id, sid, key);
 }
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+
 function sign(sub, sid, key) {
-  return jwt.sign({ sub, sid }, key, {
+  return jwt.sign({ sub, sid, jti: randomUUID() }, key, {
+    algorithm: "HS256",
     expiresIn: "7d",
     issuer: "splitstay",
     audience: "splitstay",
@@ -74,16 +85,24 @@ export async function current(token, key) {
       algorithms: ["HS256"],
       issuer: "splitstay",
       audience: "splitstay",
+      maxAge: "7d",
     });
   } catch {
     return null;
   }
+  if (
+    typeof payload?.sub !== "string" ||
+    !OBJECT_ID_RE.test(payload.sub) ||
+    typeof payload?.sid !== "string" ||
+    !UUID_RE.test(payload.sid)
+  )
+    return null;
   const user = await User.findById(payload.sub);
-  if (!user || !payload.sid) return null;
-  if (!user.demo) return user.session === payload.sid ? user : null;
+  if (!user) return null;
+  if (!user.demo) return safeEqual(user.session, payload.sid) ? user : null;
   if (
     process.env.ENABLE_DEMO !== "true" ||
-    !user.demoSessions?.includes(payload.sid)
+    !user.demoSessions?.some((sid) => safeEqual(sid, payload.sid))
   )
     return null;
   user.$locals.demoSid = payload.sid;

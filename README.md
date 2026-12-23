@@ -108,6 +108,7 @@ e2e/            Playwright browser, Axe accessibility, and SEO checks
 - **Standalone MongoDB safety:** Multi-collection updates (profile UPI sync, QR uploads, payment proof attachments) write primary state first and compensate on secondary failure instead of requiring a replica-set transaction.
 - **SPA navigation without shadow-DOM reloads:** `<m3e-nav-item>` and header Settings `<m3e-icon-button>` run in pure button mode (no internal `href` anchor bypassing `preventDefault()`), keeping transitions fast with instant skeletons and zero white flashes.
 - **Strict module size:** Every production JS/JSX file under `client/src/` and `server/src/` is kept at or below 200 lines.
+- **Layered security (OWASP-aligned):** Salted `scrypt` password hashing (`N=32768`, `timingSafeEqual`), `HS256` JWT with `jti`/`iss`/`aud`/`maxAge` and constant-time DB session-UUID revocation (`HttpOnly`, `SameSite=Strict`, `Secure` cookies), centralized RBAC policy (`server/src/modules/households/rbac.js`) plus `{ _id, "members.uid" }` tenant scoping, strict `Origin` + `X-SplitStay: 1` CSRF protection, Helmet per-request CSP nonces, Zod strict validation, SHA-256 hashed 24h invite digests, CSV formula neutralization, and magic-byte proof upload verification. No system is "unhackable"; see [docs/SECURITY.md](docs/SECURITY.md) for trade-offs and limits.
 
 ## Run locally
 
