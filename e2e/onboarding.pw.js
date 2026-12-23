@@ -29,6 +29,17 @@ test("welcome lets guests try the split and sign in without losing a failed draf
   );
   await expect(page.getByLabel("Email")).toHaveValue("unknown@example.org");
   await expect(password).toHaveValue("example-only-password");
+  await page.evaluate(async () => {
+    await Promise.race([
+      Promise.allSettled(
+        document
+          .getAnimations({ subtree: true })
+          .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+          .map((a) => a.finished),
+      ),
+      new Promise((r) => setTimeout(r, 600)),
+    ]);
+  });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

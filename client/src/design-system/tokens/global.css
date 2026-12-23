@@ -366,10 +366,14 @@ m3e-theme {
   --nav-rail-width: 96px;
   --success-bg: #d6f2dd;
   --success-fg: #13552a;
+  --error-bg: #ffdad6;
+  --error-fg: #410002;
 }
 m3e-theme:is([data-mode="dark"], [data-mode="dusk"], [data-mode="oled"]) {
   --success-bg: #153722;
   --success-fg: #a9ecc0;
+  --error-bg: #690005;
+  --error-fg: #ffdad6;
 }
 @media (prefers-color-scheme: dark) {
   m3e-theme[data-mode="auto"] {
@@ -377,6 +381,8 @@ m3e-theme:is([data-mode="dark"], [data-mode="dusk"], [data-mode="oled"]) {
     --success-fg: #a9ecc0;
     --warn-bg: #453300;
     --warn-fg: #ffdfa0;
+    --error-bg: #690005;
+    --error-fg: #ffdad6;
   }
 }
 .household-nav {
@@ -1861,7 +1867,15 @@ m3e-divider {
   margin-block: 8px;
 }
 m3e-tooltip {
+  --md-sys-motion-duration-short1: 0ms;
+  --md-sys-motion-duration-short2: 0ms;
   --md-sys-motion-duration-short3: 0ms;
+  --md-sys-motion-duration-short4: 0ms;
+  --m3e-tooltip-container-color: var(--md-sys-color-inverse-surface, #2f3036);
+  --m3e-tooltip-supporting-text-color: var(
+    --md-sys-color-inverse-on-surface,
+    #f2f0f7
+  );
 }
 m3e-theme[data-motion="off"] m3e-skeleton {
   --m3e-skeleton-accent-opacity: 0;
@@ -1881,8 +1895,8 @@ m3e-theme[data-motion="off"] m3e-skeleton {
 .app-snackbar[data-tone="success"] { --snackbar-bg: var(--success-bg); --snackbar-fg: var(--success-fg); }
 .app-snackbar[data-tone="warning"] { --snackbar-bg: var(--warn-bg); --snackbar-fg: var(--warn-fg); }
 .app-snackbar[data-tone="error"] {
-  --snackbar-bg: var(--md-sys-color-error-container);
-  --snackbar-fg: var(--md-sys-color-on-error-container);
+  --snackbar-bg: var(--error-bg);
+  --snackbar-fg: var(--error-fg);
 }
 .snackbar-message { display: flex; align-items: center; gap: 12px; color: var(--snackbar-fg); }
 .snackbar-message m3e-icon { flex: none; }

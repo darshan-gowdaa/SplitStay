@@ -92,6 +92,10 @@ for (const [width, colorScheme] of [
         hasText: "Bandra",
       }),
     ).toBeVisible();
+    await expect(a.locator("nav m3e-nav-item[selected]:visible")).toHaveText(
+      /Flat/,
+    );
+    await nav(a, "Home");
     await a.reload();
     await expect(a.locator("nav m3e-nav-item:visible")).toHaveCount(5);
     await expect(a.locator("nav m3e-nav-item[selected]:visible")).toHaveText(
