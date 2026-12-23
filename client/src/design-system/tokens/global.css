@@ -361,9 +361,11 @@ kbd.keycap,
 }
 
 /* Material 3 navigation uses five equal destinations on phones. */
-m3e-theme {
+:root {
   --nav-height: 72px;
   --nav-rail-width: 96px;
+}
+m3e-theme {
   --success-bg: #d6f2dd;
   --success-fg: #13552a;
   --error-bg: #ffdad6;
@@ -2298,7 +2300,9 @@ m3e-dialog p {
 .profile-hero-email {
   margin: 0;
   color: var(--muted);
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .profile-badges {
   display: flex;
@@ -2411,6 +2415,7 @@ m3e-dialog p {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 12px;
+  min-height: 138px;
 }
 m3e-card.demo-person {
   --m3e-card-shape: var(--radius-md);

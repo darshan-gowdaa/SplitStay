@@ -36,12 +36,12 @@ describe("optimistic household updates", () => {
     expect(next.notes).toHaveLength(2);
   });
 
-  it("marks chore done optimistically without touching balances", () => {
+  it("marks chore done optimistically on PATCH completion without touching balances", () => {
     const next = applyOptimisticUpdate(
       base,
       "households/h1/chores/c1/completion",
       {},
-      "POST",
+      "PATCH",
       user,
     );
     expect(next.chores[0].done).toBe(true);

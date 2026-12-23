@@ -73,7 +73,7 @@ export function applyOptimisticUpdate(previous, resource, data, method, user) {
         ],
       };
     }
-    if (recordId && extra === "completion" && method === "POST") {
+    if (recordId && extra === "completion" && ["POST", "PATCH"].includes(method)) {
       return {
         ...previous,
         chores: rows.map((row) =>
