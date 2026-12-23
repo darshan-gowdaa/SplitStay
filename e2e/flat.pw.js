@@ -96,6 +96,7 @@ for (const [width, colorScheme] of [
       /Flat/,
     );
     await nav(a, "Home");
+    await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}$/);
     await a.reload();
     await expect(a.locator("nav m3e-nav-item:visible")).toHaveCount(5);
     await expect(a.locator("nav m3e-nav-item[selected]:visible")).toHaveText(
