@@ -85,41 +85,94 @@ All 8 curated Material Color Utilities seed palettes and all 4 visual modes (`Li
 
 ## Tech stack
 
+<p align="center">
+  <img src="https://cdn.simpleicons.org/mongodb/47A248" alt="MongoDB" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/express/888888" alt="Express" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/react/61DAFB" alt="React" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" alt="Node.js" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/nextdotjs/888888" alt="Next.js" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/materialdesign/757575" alt="Material 3" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/reactquery/FF4154" alt="TanStack Query" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/zod/3E67B1" alt="Zod" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/mongoose/880000" alt="Mongoose" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/vitest/6E9F18" alt="Vitest" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/playwright/2EAD33" alt="Playwright" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/eslint/4B32C3" alt="ESLint" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="28" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/vercel/888888" alt="Vercel" height="28" />
+</p>
+
 | Layer | Technology |
 |---|---|
-| Frontend | React, Next.js 16 App Router, TanStack Query, Motion, Recharts, CSS Modules & semantic tokens |
-| Design system | Material 3 Expressive (`@m3e/web` 2.16.0), Material Color Utilities, `@blobatar/react`, Roboto Flex |
-| Backend | Node.js, Express 5 (security host: Helmet, CSP nonce, CORS, CSRF header, rate limiting), Next.js `/api/**` Route Handlers |
-| Database | MongoDB, Mongoose 9 (standalone-safe compensation rollbacks, indexed `SettlementProof` & `UserQr` collections) |
-| Validation & math | Zod (strict schemas), shared pure integer-paise `allocatePaise` & `ledger` |
-| Testing & CI | Vitest, Supertest, Playwright, `@axe-core/playwright`, ESLint, GitHub Actions (`npm audit`, failure artifacts) |
+| Frontend | <img src="https://cdn.simpleicons.org/react/61DAFB" height="14" alt="" /> React 19, <img src="https://cdn.simpleicons.org/nextdotjs/888888" height="14" alt="" /> Next.js 16 App Router, <img src="https://cdn.simpleicons.org/reactquery/FF4154" height="14" alt="" /> TanStack Query 5, Motion, Recharts, CSS Modules & semantic tokens |
+| Design system | <img src="https://cdn.simpleicons.org/materialdesign/757575" height="14" alt="" /> Material 3 Expressive (`@m3e/web` 2.16.0), Material Color Utilities, `@blobatar/react`, Roboto Flex |
+| Backend | <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" height="14" alt="" /> Node.js 26, <img src="https://cdn.simpleicons.org/express/888888" height="14" alt="" /> Express 5 (security host: Helmet, CSP nonce, CORS, CSRF header, rate limiting), Next.js `/api/**` Route Handlers |
+| Database | <img src="https://cdn.simpleicons.org/mongodb/47A248" height="14" alt="" /> MongoDB, <img src="https://cdn.simpleicons.org/mongoose/880000" height="14" alt="" /> Mongoose 9 (standalone-safe compensation rollbacks, indexed `SettlementProof` & `UserQr` collections) |
+| Validation & math | <img src="https://cdn.simpleicons.org/zod/3E67B1" height="14" alt="" /> Zod 4 (strict schemas), shared pure integer-paise `allocatePaise` (`BigInt`) & `ledger` |
+| Testing & CI | <img src="https://cdn.simpleicons.org/vitest/6E9F18" height="14" alt="" /> Vitest, Supertest, <img src="https://cdn.simpleicons.org/playwright/2EAD33" height="14" alt="" /> Playwright, `@axe-core/playwright`, <img src="https://cdn.simpleicons.org/eslint/4B32C3" height="14" alt="" /> ESLint, <img src="https://cdn.simpleicons.org/githubactions/2088FF" height="14" alt="" /> GitHub Actions, <img src="https://cdn.simpleicons.org/vercel/888888" height="14" alt="" /> Vercel |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI["Next.js 16 + React + TanStack Query"] -->|"Same-origin JSON + X-SplitStay:1"| API["Express 5 Security Host + Next Route Handlers"]
-  API --> SVC["Domain Services (auth, households, expenses, settlements, chores)"]
-  SVC --> DB["MongoDB + Mongoose 9"]
+  UI["Next.js 16 + React 19 + TanStack Query"] -->|"Same-origin JSON + X-SplitStay:1"| SEC["Express 5 Security Host (Helmet, CSP, CSRF, Rate Limits)"]
+  SEC --> API["Next.js /api/** Route Handlers"]
+  API --> RBAC["RBAC & Membership Guard ({ _id, members.uid })"]
+  RBAC --> SVC["Domain Services (auth, households, expenses, settlements, chores)"]
+  SVC --> DB["MongoDB + Mongoose 9 (Flat, User, UserQr, SettlementProof)"]
   SVC --> MATH["Shared Integer-Paise Math (shared/money.js, shared/ledger.js)"]
 ```
 
+### Project layout
+
 ```text
-app/            SSR pages, metadata, manifest.js, loading skeletons, /api/** Route Handlers
-client/src/     M3E shell (<= 200 LOC per file), design tokens, Appearance settings, features
-server/src/     Express 5 security middleware, domain services, Mongoose models, seed/demo
-shared/         Pure split allocation (BigInt) and debt-simplification ledger math
-tests/          Unit, security, and integration tests
-e2e/            Playwright browser, Axe accessibility, and SEO checks
+app/
+  page.jsx, layout.jsx, manifest.js, robots.js, sitemap.js   SSR landing, SEO metadata, PWA manifest
+  loading.jsx, Workspace.jsx                                 Route-matched SSR skeletons (zero rail overlap)
+  households/[householdId]/                                  Home, expenses, settlements, chores, members, profile, settings
+  api/
+    auth/                                                    session, login, register, logout, profile, profile/qr, received-proofs
+    demo/flatmates/                                          Isolated Gulmohar House demo login (ENABLE_DEMO=true only)
+    households/[householdId]/                                expenses, expenses.csv, settlements, proof, chores, shopping-items, notes, invites, members
+client/src/                                                  All production JS/JSX <= 200 LOC
+  app/                                                       App shell, memoized AppHeader & HouseholdNav, optimistic.js, Appearance settings, States gallery
+  design-system/                                             M3E wrappers (Button, Controls, Skeletons, Feedback, CalloutBanner) & global.css tokens
+  features/                                                  auth, household, dashboard, expenses, settlements, chores, profile
+  lib/                                                       HTTP client (X-SplitStay:1), formatting, client proof image compression, Web Audio feedback
+server/src/                                                  All production JS/JSX <= 200 LOC
+  app.js, db.js                                              Express 5 security host, Helmet CSP nonce, rate limiters, Mongo connection
+  middleware/                                                errors.js (safe error shaping), limit.js (rate-limit presets)
+  modules/
+    auth/                                                    scrypt hashing, HS256 JWT + jti/maxAge, safeEqual revocation, User & UserQr models
+    households/                                              rbac.js (role/permission matrix), service.js, actions.js, members-notes.js
+    expenses/                                                CRUD, browse (filter/sort + _id tie-breakers), recurrence, reports, CSV export
+    settlements/                                             Confirm/reject with ledger re-check (409), proof.js (magic bytes), SettlementProof model
+    chores/                                                  Fair-load rotation (daily/weekly/fortnightly/monthly) & completion
+shared/                                                      Pure integer-paise split allocation (BigInt) & debt simplification ledger
+tests/                                                       Unit (money property, itemizer, RBAC/JWT, optimistic), security (CSV, proof), integration
+e2e/                                                         Playwright + Axe checks (flat, onboarding, appearance, routes, session)
+docs/                                                        Architecture, API, security, research, interview Q&As, theme screenshots & GIF
 ```
+
+### Backend & security controls
+
+| Control | Implementation |
+|---|---|
+| Password hashing | Salted Node `scrypt` (`N=32768, r=8, p=1, maxmem=64MB`, 64-byte key), `timingSafeEqual`, equalized work for unknown emails |
+| Sessions & JWT | `HS256` JWT (`iss`/`aud="splitstay"`, unique `jti`, explicit `maxAge: "7d"`), strict ObjectId `sub` + UUID `sid` guards before DB lookup, constant-time DB session revocation in `HttpOnly`, `SameSite=Strict`, `Secure` cookies |
+| RBAC & tenant isolation | Centralized policy in `server/src/modules/households/rbac.js` (`admin` vs `member` + record owner checks); every household query scopes `{ _id, "members.uid": user.id }`, returning `404` to non-members (including CSV & proof routes) |
+| CSRF & headers | Exact `Origin === process.env.ORIGIN` plus custom header `X-SplitStay: 1` on mutating routes; Helmet with per-request CSP nonce; `Cache-Control: private, no-store` on `/api/**`; `X-Content-Type-Options: nosniff` |
+| Input & upload safety | Strict Zod 4 schemas rejecting unknown keys; `16 KiB` body cap (`768 KiB` exception only for proof/QR POSTs); magic-byte MIME verification on uploaded PNG/JPEG/WebP proofs; CSV formula neutralization |
+| Financial & write integrity | Integer paise + `BigInt` largest-remainder splits; settlement confirm re-checks `ledger(flat).transfers` (`409` on stale/duplicate); standalone-safe compensation rollbacks for `User`/`Flat`/`UserQr`/`SettlementProof`; per-user cap (`<100` flats) & `$limit: 100` on `received-proofs` aggregation |
+| Rate limits | `20 / 10m` auth, demo, join, invites, QR write · `30 / 10m` profile PATCH & CSV export · `60 / 1m` QR read & received-proofs · `120 / 1m` household writes |
 
 ### Engineering choices
 
 - **Integer paise everywhere:** Decimal strings are parsed strictly; floating-point arithmetic is never used for splits or balances. Every household's net balances sum to zero.
-- **Standalone MongoDB safety:** Multi-collection updates (profile UPI sync, QR uploads, payment proof attachments) write primary state first and compensate on secondary failure instead of requiring a replica-set transaction.
+- **Standalone MongoDB safety:** Multi-collection updates write primary state first and compensate on secondary failure instead of requiring a replica-set transaction.
 - **SPA navigation without shadow-DOM reloads:** `<m3e-nav-item>` and header Settings `<m3e-icon-button>` run in pure button mode (no internal `href` anchor bypassing `preventDefault()`), keeping transitions fast with instant skeletons and zero white flashes.
 - **Strict module size:** Every production JS/JSX file under `client/src/` and `server/src/` is kept at or below 200 lines.
-- **Layered security (OWASP-aligned):** Salted `scrypt` password hashing (`N=32768`, `timingSafeEqual`), `HS256` JWT with `jti`/`iss`/`aud`/`maxAge` and constant-time DB session-UUID revocation (`HttpOnly`, `SameSite=Strict`, `Secure` cookies), centralized RBAC policy (`server/src/modules/households/rbac.js`) plus `{ _id, "members.uid" }` tenant scoping, strict `Origin` + `X-SplitStay: 1` CSRF protection, Helmet per-request CSP nonces, Zod strict validation, SHA-256 hashed 24h invite digests, CSV formula neutralization, and magic-byte proof upload verification. No system is "unhackable"; see [docs/SECURITY.md](docs/SECURITY.md) for trade-offs and limits.
+- **Honest security posture:** No system is "unhackable"; see [docs/SECURITY.md](docs/SECURITY.md) for threat model details and known limits (e.g., default in-memory rate-limit store).
 
 ## Run locally
 
