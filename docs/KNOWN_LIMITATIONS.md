@@ -8,5 +8,5 @@
 - **No automatic bank/UPI transfers**: SplitStay strictly records external payments made outside the app.
 - **Departed member expenses locked**: Historical expenses involving removed members cannot be edited/deleted to preserve ledger integrity.
 - **In-memory rate limiting**: Resets on server restart; use a shared store (e.g. Redis) when running multiple instances.
-- **Hosting & cross-browser verification**: Live MongoDB Atlas deployment, physical mobile haptics/audio, full manual screen-reader/WCAG conformance, and Firefox/WebKit Playwright runs were not executed in this local environment.
+- **Device verification**: Physical mobile haptics and sound, real UPI transfers and manual screen-reader verification remain open. Automated accessibility scans cover selected screens and workflows.
 - Expense browsing filters all bills in the household and returns 20 results per page.

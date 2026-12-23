@@ -1,0 +1,16 @@
+# Local data and artifacts must stay out of CLI deployment uploads.
+.env
+.env.*
+!.env.example
+.local-db/
+.ui-review/
+.taste-skill/
+.playwright-mcp/
+test-results/
+playwright-report/
+coverage/
+*.log
+*.key
+*.pem
+*.pfx
+.npmrc

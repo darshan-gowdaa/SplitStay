@@ -1,6 +1,10 @@
 # Verification & Traceability
 
-Local production build reviewed on 23 December 2026 (IST) on `improvement/product-polish`. Hosted deployment was not rechecked.
+Local production build reviewed on 23 December 2026 (IST) on `improvement/product-polish`.
+
+The hosted app passed smoke checks in Chromium, Firefox and WebKit for the interactive welcome example, login form, demo preview, fictional flatmate session, balance breakdown and UPI asset. Local ESLint, the production build, 47 Vitest tests and all 12 Chromium Playwright tests passed. npm audit reported zero known vulnerabilities.
+
+Run Playwright once per browser with `--browser=chromium`, `--browser=firefox` or `--browser=webkit`. Separate runs start fresh local servers. A single `--browser=all` run can exhaust the shared rate limit.
 
 ## Requirement Traceability Matrix
 
