@@ -14,7 +14,8 @@ export const write =
         params.paymentId ??
         params.choreId ??
         params.memberId ??
-        params.itemId,
+        params.itemId ??
+        params.noteId,
       body,
     );
 export const download = ({ flat }) =>

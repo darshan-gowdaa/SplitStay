@@ -241,6 +241,17 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
     const choreId = (await a.get(path)).body.chores[0]._id;
     await a.delete(path + "/chores/" + choreId).expect(200);
 
+    await a.post(path + "/notes").send({ text: "Bins out Friday" }).expect(200);
+    const [note] = (await a.get(path).expect(200)).body.notes;
+    const notePath = path + "/notes/" + note._id;
+    await b.patch(notePath).send({ pinned: true }).expect(200);
+    expect((await a.get(path).expect(200)).body.notes[0].pinned).toBe(true);
+    await b.delete(notePath).expect(403);
+    await a.patch(notePath).send({ pinned: false }).expect(200);
+    expect((await a.get(path).expect(200)).body.notes[0].pinned).toBe(false);
+    await a.delete(notePath).expect(200);
+    expect((await a.get(path).expect(200)).body.notes).toEqual([]);
+
     await a
       .delete(path + "/expenses/" + (await a.get(path)).body.expenses[0]._id)
       .expect(200);

@@ -32,6 +32,9 @@ Remaining paths follow `/households/{householdId}`. Every request checks authent
 | POST | `/chores` | `title`, `uid`, `due`, `days` (`0`, `1`, `7`, `14`, or `30`) |
 | PATCH | `/chores/{choreId}/completion` | Empty object `{}` to complete or rotate to next member |
 | DELETE | `/chores/{choreId}` | Delete chore as admin or assignee |
+| POST | `/notes` | Post a house notice with `text` and optional `pinned` |
+| PATCH | `/notes/{noteId}` | Pin or unpin with `{ pinned: true }` or `{ pinned: false }` |
+| DELETE | `/notes/{noteId}` | Delete a notice as its author or a household admin |
 | POST | `/shopping-items` | `title` |
 | PATCH | `/shopping-items/{itemId}/purchase` | `total` paid by caller, split equally across current members |
 | DELETE | `/shopping-items/{itemId}` | Remove item without adding an expense |

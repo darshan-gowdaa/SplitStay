@@ -180,6 +180,15 @@ for (const [width, colorScheme] of [
     await nav(a, "Flat");
     await expect(a.getByRole("heading", { name: "Your flat" })).toBeVisible();
     await expect(a.locator(".invite-code code")).toHaveCount(0);
+    await a.getByLabel("Post a note for flatmates").fill("Recycling on Friday");
+    await click(a, "Post");
+    await expect(a.getByText("Recycling on Friday", { exact: true })).toBeVisible();
+    await click(a, "Unpin note");
+    await expect(a.getByText("Pinned to Home")).toHaveCount(0);
+    await click(a, "Pin note");
+    await expect(a.getByText("Pinned to Home")).toBeVisible();
+    await click(a, "Delete note");
+    await expect(a.getByText("Recycling on Friday", { exact: true })).toHaveCount(0);
     await checkAxe(a, "Flat " + width + colorScheme);
     await a.getByText("Spending & move-out statement").click();
     const download = a.waitForEvent("download");
