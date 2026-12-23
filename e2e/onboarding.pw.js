@@ -16,6 +16,7 @@ test("welcome lets guests try the split and sign in without losing a failed draf
   await expect(
     page.getByRole("heading", { name: "Log in to SplitStay" }),
   ).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByLabel("Email").fill("unknown@example.org");
   const password = page.getByLabel("Password", { exact: true });
   await password.fill("example-only-password");

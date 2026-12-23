@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Action,
   Button,
   Field,
   Icon,
@@ -82,12 +81,14 @@ export function Account({ register, run, busy, pending, error, clearError }) {
               }
             />
           </Field>
-          <Action
+          <Button
             type="button"
-            label={showPw ? "Hide password" : "Show password"}
-            icon={showPw ? "visibility_off" : "visibility"}
+            variant="text"
+            aria-label={showPw ? "Hide password" : "Show password"}
             onClick={() => setShowPw((v) => !v)}
-          />
+          >
+            {showPw ? "Hide" : "Show"}
+          </Button>
         </div>
         {register && pwValue.length > 0 && (
           <div className="pw-strength" aria-live="polite">
@@ -117,13 +118,7 @@ export function Account({ register, run, busy, pending, error, clearError }) {
             : error}
         </p>
       )}
-      <Button
-        disabled={busy}
-        aria-label={submitLabel}
-        icon={pending ? "hourglass_top" : "arrow_forward"}
-      >
-        {submitLabel}
-      </Button>
+      <Button disabled={busy}>{submitLabel}</Button>
     </form>
   );
 }

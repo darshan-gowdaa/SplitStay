@@ -186,9 +186,15 @@ for (const [width, colorScheme] of [
     await a.getByText("Download CSV").click();
     expect((await download).suggestedFilename()).toBe("splitstay.csv");
     await a.emulateMedia({ media: "print" });
-    await expect(a.locator("nav")).toBeHidden();
-    await expect(a.getByText(/Move-out statement/)).toBeVisible();
+    try {
+      await expect(a.locator("nav")).toBeHidden();
+      await expect(a.getByText(/Move-out statement/)).toBeVisible();
+    } finally {
+      await a.emulateMedia({ media: "screen" });
+    }
     await click(b, "Log out");
     await expect(b.getByRole("button", { name: "Log in" })).toBeVisible();
     expect(errors).toEqual([]);
+    await a.context().close();
+    await b.context().close();
   });
