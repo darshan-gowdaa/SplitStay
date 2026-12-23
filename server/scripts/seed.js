@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { User } from "../src/modules/auth/model.js";
-import { authenticate, current } from "../src/modules/auth/service.js";
 import { Flat } from "../src/modules/households/model.js";
 import { expense } from "../src/modules/expenses/service.js";
 
@@ -87,36 +86,7 @@ function populateDemoFlat(people) {
   return flat;
 }
 
-// Called inside local disposable --demo database.
-export async function seed(key) {
-  const people = [];
-  for (const name of DEMO_NAMES) {
-    const email = demoEmail(name);
-    const password = randomUUID();
-    const token = await authenticate({ name, email, password }, true, key);
-    const user = await current(token, key);
-    user.demo = true;
-    await user.save();
-    people.push({
-      uid: user.id,
-      name,
-      role: people.length ? "member" : "admin",
-      upiId: name.toLowerCase() + "@demo.upi",
-      email,
-      password,
-    });
-  }
-  const flat = populateDemoFlat(people);
-  await flat.save();
-  await Flat.create({ name: "New flat", demo: true, members: [people[0]] });
-  return { people, flatId: flat.id };
-}
-
-/**
- * Idempotently ensure the isolated fictional demo household exists when
- * ENABLE_DEMO=true in production. Concurrent reviewers share each demo user's
- * stable session UUID so signing in as Ananya never kicks another visitor.
- */
+/** Create fictional records only for a demo-enabled server. */
 export async function ensureLiveDemo() {
   const existingFlat = await Flat.findOne({ demo: true, name: "Gulmohar House" });
   const users = [];
@@ -128,12 +98,9 @@ export async function ensureLiveDemo() {
         name,
         email,
         hash: randomUUID() + ":" + randomUUID(),
-        session: randomUUID(),
         demo: true,
+        upiId: name.toLowerCase() + "@demo.upi",
       });
-    } else if (!user.session) {
-      user.session = randomUUID();
-      await user.save();
     }
     users.push(user);
   }

@@ -47,8 +47,9 @@ await mongoose.connect(
 process.env.ORIGIN = origin;
 process.env.JWT_SECRET = key;
 if (demo) {
-  const { seed } = await import("../scripts/seed.js");
-  mongoose.connection.demo = await seed(key);
+  process.env.ENABLE_DEMO = "true";
+  const { ensureLiveDemo } = await import("../scripts/seed.js");
+  await ensureLiveDemo();
 }
 const dev = process.argv.includes("--dev") && local;
 const { default: next } = await import("next");

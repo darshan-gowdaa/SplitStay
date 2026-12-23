@@ -97,7 +97,7 @@ export async function change(flat, user, method, kind, id, input) {
             ...proofDoc,
             createdAt: new Date(),
           },
-          { upsert: true, new: true },
+          { upsert: true, returnDocument: "after" },
         );
       } catch (err) {
         const saved = flat.payments.id(createdPaymentId);

@@ -8,6 +8,7 @@ export async function list(user) {
   return {
     id: user.id,
     name: user.name,
+    demo: Boolean(user.demo),
     upiId: user.upiId || "",
     hasQr: Boolean(user.hasQr),
     flats: await Flat.find({ "members.uid": user.id }, "name")
@@ -28,6 +29,7 @@ export async function open(user, input, join) {
       .strictObject({ code: z.string().trim().regex(/^[A-Za-z0-9_-]{12}$/) })
       .parse(input);
     flat = await Flat.findOne({
+      demo: user.demo ? true : { $ne: true },
       invite: digest(code),
       expires: { $gt: new Date() },
     });
@@ -40,6 +42,7 @@ export async function open(user, input, join) {
     flat = new Flat(
       z.strictObject({ name: z.string().trim().min(1).max(60) }).parse(input),
     );
+  if (!join) flat.demo = Boolean(user.demo);
   flat.members.push(member);
   flat.activity.unshift(user.name + " joined");
   await flat.save();

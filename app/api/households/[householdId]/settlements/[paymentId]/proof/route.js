@@ -42,7 +42,7 @@ export const POST = endpoint(async ({ flat, user, body, params }) => {
       ...proofDoc,
       createdAt: new Date(),
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   payment.hasProof = true;
   flat.activity.unshift(

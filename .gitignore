@@ -34,3 +34,5 @@ out/
 .lighthouseci/
 *.trace.zip
 .vercel/
+.taste-skill/
+.ui-review/

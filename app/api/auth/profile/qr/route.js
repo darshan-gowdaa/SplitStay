@@ -39,7 +39,7 @@ export const POST = endpoint(async ({ user, body }) => {
   await UserQr.findOneAndUpdate(
     { uid: user.id },
     { uid: user.id, ...proofDoc, updatedAt: new Date() },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   await User.updateOne({ _id: user.id }, { $set: { hasQr: true } });
   return { ok: true };
