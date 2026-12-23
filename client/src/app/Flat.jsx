@@ -1,3 +1,4 @@
+import { useCopy } from "../design-system/components/Feedback.jsx";
 import {
   Suspense,
   lazy,
@@ -10,7 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { Harmony } from "../features/dashboard/Harmony.jsx";
-import { motion } from "motion/react";
+import { motion, useInView } from "motion/react";
 import { Summary } from "../features/dashboard/Summary.jsx";
 import {
   Brand,
@@ -33,7 +34,6 @@ import {
 } from "../design-system/components/Button.jsx";
 import {
   balanceLabel,
-  copyText,
   rupees,
   friendlyDate,
   categoryIcon,
@@ -47,6 +47,27 @@ const loadExpenses = () => import("../features/expenses/Expenses.jsx");
 const loadPayments = () => import("../features/settlements/Payments.jsx");
 const loadProfile = () => import("../features/profile/Profile.jsx");
 const Trends = lazy(() => loadTrends().then((m) => ({ default: m.Trends })));
+
+function DeferredTrends(props) {
+  const section = useRef(null);
+  const visible = useInView(section, { once: true, margin: "160px" });
+  const placeholder = (
+    <Card>
+      <ListSkeleton rows={3} />
+    </Card>
+  );
+  return (
+    <div ref={section}>
+      {visible ? (
+        <Suspense fallback={placeholder}>
+          <Trends {...props} />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </div>
+  );
+}
 const Statement = lazy(() =>
   loadStatement().then((m) => ({ default: m.Statement })),
 );
@@ -73,6 +94,7 @@ const sections = {
   Profile: "/profile",
 };
 export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
+  const copyText = useCopy();
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -104,23 +126,6 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
     },
     [path, pathname, router],
   );
-  useEffect(() => {
-    const warm = () => {
-      loadExpenses();
-      loadPayments();
-      loadChores();
-      loadSettings();
-      loadProfile();
-      loadTrends();
-      loadStatement();
-    };
-    if ("requestIdleCallback" in window) {
-      const idleId = window.requestIdleCallback(warm, { timeout: 2500 });
-      return () => window.cancelIdleCallback(idleId);
-    }
-    const timer = window.setTimeout(warm, 900);
-    return () => window.clearTimeout(timer);
-  }, []);
   useEffect(() => {
     function onKey(e) {
       const tag = e.target?.tagName;
@@ -236,15 +241,20 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
     Settle: "handshake",
     Chores: "task_alt",
     Flat: "group",
-    Settings: "tune",
   };
   function items() {
     return Object.entries(tabs).map(([title, icon]) => (
       <m3e-nav-item
         key={title}
         aria-label={title}
+        href={"/" + path + sections[title]}
         selected={title === tab}
-        onClick={() => go({ tab: title })}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+          event.preventDefault();
+          go({ tab: title });
+        }}
       >
         <Icon slot="icon" name={icon} />
         <Icon slot="selected-icon" name={icon} filled />
@@ -272,9 +282,11 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   const pinnedNote = (flat.notes || []).find((n) => n.pinned);
   return (
     <>
-      <nav aria-label="Household">
-        <m3e-nav-rail>{items()}</m3e-nav-rail>
-        <m3e-nav-bar mode="compact">{items()}</m3e-nav-bar>
+      <nav aria-label="Household" className="household-nav">
+        <m3e-nav-rail aria-label="Household pages">{items()}</m3e-nav-rail>
+        <m3e-nav-bar aria-label="Household pages" mode="compact">
+          {items()}
+        </m3e-nav-bar>
       </nav>
       <motion.div
         key={tab + page}
@@ -312,11 +324,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             <div className="actions">
               <div className="stack">
                 {members.slice(0, 5).map((m) => (
-                  <Avatar
-                    key={m.uid}
-                    name={m.name}
-                    size={32}
-                  />
+                  <Avatar key={m.uid} name={m.name} size={32} />
                 ))}
               </div>
               <button
@@ -504,15 +512,11 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
             {(showSpending || showActivity) && (
               <div className="bento-main">
                 {showSpending && (
-                  <Suspense
-                    fallback={
-                      <Card>
-                        <ListSkeleton rows={3} />
-                      </Card>
-                    }
-                  >
-                    <Trends report={flat.report} flat={flat} hidden={hidden} />
-                  </Suspense>
+                  <DeferredTrends
+                    report={flat.report}
+                    flat={flat}
+                    hidden={hidden}
+                  />
                 )}
                 <div className="side-stack">
                   <Harmony flat={flat} calm={calm} />
@@ -605,10 +609,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                   const blocked = mBal !== 0 || hasPending || hasChores;
                   return (
                     <div className="ledger-row" key={m.uid}>
-                      <Avatar
-                        name={m.name}
-                        size={36}
-                      />
+                      <Avatar name={m.name} size={36} />
                       <div className="ledger-row-main">
                         <div className="member-title-row">
                           <b className="item-title">{m.name}</b>
@@ -823,7 +824,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
                 </div>
               </form>
               {!(flat.notes || []).length ? (
-                <Empty icon="sticky_note_2">No notices pinned yet</Empty>
+                <Empty icon="sticky_note_2">No notices yet</Empty>
               ) : (
                 <div className="ledger-list">
                   {flat.notes.map((n) => (

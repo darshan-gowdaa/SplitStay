@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import Link from "next/link";
+import { useFeedback } from "../design-system/components/Feedback.jsx";
 import { useReducedMotion } from "motion/react";
 import { tryPaise } from "../lib/format.js";
 import {
@@ -78,6 +79,7 @@ const SAMPLE_LEDGER = [
 ];
 
 export function States({ calm: motionDisabled = false, showDemo }) {
+  const notify = useFeedback();
   const calm = useReducedMotion() || motionDisabled;
   const [amount, setAmount] = useState("-1");
   const invalid = !(tryPaise(amount) > 0);
@@ -216,6 +218,11 @@ export function States({ calm: motionDisabled = false, showDemo }) {
 
           <div className="gallery-section">
             <h2>Actions &amp; controls</h2>
+            <div className="choices" aria-label="Notification examples">
+              <Button variant="tonal" onClick={() => notify("Expense saved")}>Success snackbar</Button>
+              <Button variant="outlined" onClick={() => notify("Waiting for the receiver", "warning")}>Warning snackbar</Button>
+              <Button variant="outlined" onClick={() => notify("Couldn’t save. Your draft is still here.", "error")}>Error snackbar</Button>
+            </div>
             <div className="choices">
               {["filled", "tonal", "outlined", "text", "elevated"].map(
                 (variant) => (

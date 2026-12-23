@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { onlineManager } from "@tanstack/react-query";
 import { unlock, feedback, notice } from "../lib/feedback.js";
 import { preferences } from "../design-system/tokens/theme.js";
-import { motion } from "motion/react";
+import { useFeedback } from "../design-system/components/Feedback.jsx";
 const subscribe = (fn) => onlineManager.subscribe(fn);
 import {
   Button,
@@ -62,36 +62,38 @@ function Screen({ theme }) {
   const pathname = usePathname();
   const search = useSearchParams();
   const { householdId: id } = useParams();
-  const [toast, setToast] = useState(null);
+  const notify = useFeedback();
   const [invites, setInvites] = useState({});
   const isAuthPage = pathname === "/login" || pathname === "/register";
   const showDemo = document.documentElement.dataset.demo === "true";
   const isSpecial = pathname === "/demo" || pathname === "/design";
   const userQuery = useQuery({
     queryKey: ["me"],
-    queryFn: () => api("auth/session"),
+    queryFn: ({ signal }) => api("auth/session", undefined, "GET", signal),
     enabled: !isSpecial,
     staleTime: 10000,
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
     refetchInterval: (query) => (query.state.data ? 30000 : false),
   });
-  const user = userQuery.error ? null : userQuery.data;
+  const user = userQuery.data;
   useEffect(() => {
     if (user && isAuthPage) replace("/households");
   }, [user, isAuthPage, replace]);
   const demo = useQuery({
     queryKey: ["demo"],
-    queryFn: () => api("demo/flatmates"),
+    queryFn: ({ signal }) => api("demo/flatmates", undefined, "GET", signal),
     enabled: pathname === "/demo",
     refetchInterval: false,
   });
   const path = "households/" + id;
   const page = search.get("page") || 0;
   const url = path + "?page=" + encodeURIComponent(page);
+  const householdKey = ["household", user?.id, path];
+  const summaryKey = [...householdKey, "summary", url];
   const flatQuery = useQuery({
-    queryKey: ["household", user?.id, url],
-    queryFn: () => api(url),
+    queryKey: summaryKey,
+    queryFn: ({ signal }) => api(url, undefined, "GET", signal),
     enabled: Boolean(user && id && !isSpecial),
     retry: false,
     staleTime: 10000,
@@ -99,7 +101,8 @@ function Screen({ theme }) {
     refetchIntervalInBackground: false,
     refetchInterval: 30000,
   });
-  const flat = user && !flatQuery.error ? flatQuery.data : null;
+  const accessLost = [401, 403, 404].includes(flatQuery.error?.status);
+  const flat = user && !accessLost ? flatQuery.data : null;
   function routeSkeleton() {
     if (pathname.endsWith("/expenses")) return <BillsSkeleton />;
     if (pathname.endsWith("/settlements")) return <SettleSkeleton />;
@@ -112,25 +115,59 @@ function Screen({ theme }) {
   const mutation = useMutation({
     networkMode: "always",
     mutationFn: ({ path, data, method }) => api(path, data, method),
+    onMutate: async ({ path: resource, data, method }) => {
+      const [, flatId, collection, recordId, extra] = resource.split("/");
+      const canPreview =
+        resource.startsWith("households/") &&
+        flatId === id &&
+        recordId &&
+        !extra &&
+        ((collection === "notes" && ["PATCH", "DELETE"].includes(method)) ||
+          (collection === "shopping-items" && method === "DELETE"));
+      if (!canPreview) return;
+      await client.cancelQueries({ queryKey: summaryKey, exact: true });
+      const previous = client.getQueryData(summaryKey);
+      if (!previous) return;
+      const field = collection === "notes" ? "notes" : "shopping";
+      const rows = previous[field] || [];
+      const next =
+        method === "DELETE"
+          ? rows.filter((row) => row._id !== recordId)
+          : rows
+              .map((row) =>
+                row._id === recordId ? { ...row, pinned: data.pinned } : row,
+              )
+              .sort(
+                (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
+              );
+      client.setQueryData(summaryKey, { ...previous, [field]: next });
+      return { key: summaryKey, previous };
+    },
+    onError: (error, _variables, optimistic) => {
+      if (optimistic) client.setQueryData(optimistic.key, optimistic.previous);
+      notify(error.message, "error");
+    },
     onSuccess: async (result, variables) => {
       const { path: reqPath, method, done } = variables;
       if (reqPath.startsWith("auth/") || reqPath === "demo/flatmates") {
         // A late response from the previous session must not restore its data.
         await client.cancelQueries();
-        setToast(null);
         setInvites({});
         client.removeQueries({ predicate: (q) => q.queryKey.length > 1 });
         if (reqPath === "demo/flatmates") {
           client.removeQueries({ queryKey: ["me"] });
+          notify("Demo ready");
           navigate("/households/" + result.id);
           return;
         }
         client.setQueryData(["me"], null);
         if (reqPath === "auth/logout") {
+          notify("Logged out");
           navigate("/login");
           return;
         }
         await client.invalidateQueries({ queryKey: ["me"] });
+        notify(reqPath === "auth/register" ? "Account created" : "Logged in");
         navigate("/households");
         return;
       }
@@ -151,22 +188,34 @@ function Screen({ theme }) {
       if (reqPath.startsWith("households/") && (result?.ok || result?.code)) {
         const [icon, text, soundKind] = notice(variables);
         if (soundKind) feedback(soundKind);
-        setToast({ key: Date.now(), icon, text });
+        notify(
+          text,
+          icon === "schedule" || icon === "cancel" ? "warning" : "success",
+        );
       }
       if (reqPath.startsWith("households/" + id + "/")) {
-        await client.invalidateQueries({ queryKey: ["household"] });
+        const [, , collection, , action] = reqPath.split("/");
+        const refreshBills = collection === "expenses" || action === "purchase";
+        await client.invalidateQueries({
+          queryKey: refreshBills ? householdKey : [...householdKey, "summary"],
+        });
       } else {
         await client.invalidateQueries();
       }
-      if (result?.id) navigate("/households/" + result.id);
+      if (result?.id) {
+        notify(
+          reqPath.endsWith("/join")
+            ? "You joined the household"
+            : "Household created",
+        );
+        navigate("/households/" + result.id);
+      }
       done?.();
     },
   });
   useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3800);
-    return () => clearTimeout(timer);
-  }, [toast]);
+    if (!online) notify("You’re offline. Reconnect before saving.", "warning");
+  }, [online, notify]);
   const calm = theme.calm;
   const props = {
     user,
@@ -205,6 +254,26 @@ function Screen({ theme }) {
               {flat?.name || user.name}
               <Icon name="expand_more" />
             </Link>
+          )}
+          {user && flat && (
+            <m3e-icon-button
+              href={`/households/${id}/settings`}
+              aria-label="Household settings"
+              aria-current={pathname.endsWith("/settings") ? "page" : undefined}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                navigate(`/households/${id}/settings`);
+              }}
+            >
+              <Icon name="tune" />
+            </m3e-icon-button>
           )}
           {!(user && id) && (
             <Action
@@ -293,20 +362,11 @@ function Screen({ theme }) {
         </div>
       )}
       {mutation.isPending && (
-        <m3e-linear-progress-indicator indeterminate aria-label="Saving" />
-      )}
-      {toast && (
-        <m3e-snackbar key={toast.key} open dismissible duration={3500}>
-          <div role="status" className="actions">
-            <motion.span
-              initial={{ scale: 0.6, rotate: -20 }}
-              animate={{ scale: 1, rotate: 0 }}
-            >
-              <Icon name={toast.icon} />
-            </motion.span>
-            {toast.text}
-          </div>
-        </m3e-snackbar>
+        <m3e-linear-progress-indicator
+          className="workspace-save-progress"
+          indeterminate
+          aria-label="Saving"
+        />
       )}
       {pathname === "/demo" ? (
         <Card>
@@ -386,6 +446,10 @@ function Screen({ theme }) {
         </Card>
       ) : pathname === "/design" ? (
         <States calm={calm} showDemo={showDemo} />
+      ) : !user && showUserError ? (
+        <Card>
+          <Empty icon="cloud_off">Couldn’t open your workspace</Empty>
+        </Card>
       ) : !user && (isAuthPage || !userQuery.isPending) ? (
         <div className="auth auth-entry">
           <Card className="auth-card">

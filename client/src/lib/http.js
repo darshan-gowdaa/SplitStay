@@ -1,4 +1,4 @@
-export async function api(path, data, method = data ? "POST" : "GET") {
+export async function api(path, data, method = data ? "POST" : "GET", signal) {
   const hasBody = data !== undefined && !["GET", "HEAD"].includes(method);
   const headers = { "X-SplitStay": "1" };
   if (hasBody) headers["Content-Type"] = "application/json";
@@ -6,8 +6,10 @@ export async function api(path, data, method = data ? "POST" : "GET") {
     cache: "no-store",
     method,
     headers,
+    signal,
     body: hasBody ? JSON.stringify(data) : undefined,
-  }).catch(() => {
+  }).catch((error) => {
+    if (signal?.aborted) throw error;
     throw Error(
       method === "GET"
         ? "Could not load data. Check your connection."
@@ -22,6 +24,9 @@ export async function api(path, data, method = data ? "POST" : "GET") {
     );
   });
   if (!response.ok)
-    throw Error(result?.error || "Request failed (" + response.status + ")");
+    throw Object.assign(
+      Error(result?.error || "Request failed (" + response.status + ")"),
+      { status: response.status },
+    );
   return result;
 }

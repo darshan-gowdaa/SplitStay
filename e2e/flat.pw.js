@@ -93,6 +93,14 @@ for (const [width, colorScheme] of [
       }),
     ).toBeVisible();
     await a.reload();
+    await expect(a.locator("nav m3e-nav-item:visible")).toHaveCount(5);
+    await expect(a.locator("nav m3e-nav-item[selected]:visible")).toHaveText(
+      /Home/,
+    );
+    await a.getByLabel("Household settings", { exact: true }).click();
+    await expect(
+      a.getByRole("heading", { name: "Settings", exact: true }),
+    ).toBeVisible();
     await nav(a, "Bills");
     await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}\/expenses$/);
     await a
@@ -132,6 +140,26 @@ for (const [width, colorScheme] of [
     await expect(
       b.locator("m3e-dialog").getByText(/outside the app/),
     ).toBeVisible();
+    if (width === 360 && colorScheme === "dark") {
+      const settlement = "**/api/households/*/settlements";
+      await b.route(settlement, (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: "Payment service unavailable" },
+        }),
+      );
+      await b
+        .locator("m3e-dialog")
+        .getByRole("button", { name: "Record payment" })
+        .click();
+      await expect(b.locator('m3e-snackbar[data-tone="error"]')).toContainText(
+        "Payment service unavailable",
+      );
+      await expect(
+        b.locator("m3e-dialog").locator("input[inputmode=decimal]"),
+      ).toHaveValue("45");
+      await b.unroute(settlement);
+    }
     await b
       .locator("m3e-dialog")
       .getByRole("button", { name: "Record payment" })
@@ -182,13 +210,48 @@ for (const [width, colorScheme] of [
     await expect(a.locator(".invite-code code")).toHaveCount(0);
     await a.getByLabel("Post a note for flatmates").fill("Recycling on Friday");
     await click(a, "Post");
-    await expect(a.getByText("Recycling on Friday", { exact: true })).toBeVisible();
+    await expect(
+      a.getByText("Recycling on Friday", { exact: true }),
+    ).toBeVisible();
+    if (width === 360 && colorScheme === "dark") {
+      const noticePath = "**/api/households/*/notes/*";
+      let rejectWrite;
+      const response = new Promise((resolve) => {
+        rejectWrite = resolve;
+      });
+      await a.route(noticePath, async (route) => {
+        await response;
+        await route.fulfill({
+          status: 503,
+          json: { error: "Notice service unavailable" },
+        });
+      });
+      try {
+        await click(a, "Unpin note");
+        await expect(a.getByText("Pinned to Home")).toHaveCount(0);
+      } finally {
+        rejectWrite();
+      }
+      await expect(a.locator('m3e-snackbar[data-tone="error"]')).toContainText(
+        "Notice service unavailable",
+      );
+      await expect(a.getByText("Pinned to Home")).toBeVisible();
+      await a.unroute(noticePath);
+    }
     await click(a, "Unpin note");
+    await expect(a.locator('m3e-snackbar[data-tone="success"]')).toContainText(
+      "Notice unpinned",
+    );
     await expect(a.getByText("Pinned to Home")).toHaveCount(0);
     await click(a, "Pin note");
     await expect(a.getByText("Pinned to Home")).toBeVisible();
     await click(a, "Delete note");
-    await expect(a.getByText("Recycling on Friday", { exact: true })).toHaveCount(0);
+    await expect(a.locator('m3e-snackbar[data-tone="success"]')).toContainText(
+      "Notice deleted",
+    );
+    await expect(
+      a.getByText("Recycling on Friday", { exact: true }),
+    ).toHaveCount(0);
     await checkAxe(a, "Flat " + width + colorScheme);
     await a.getByText("Spending & move-out statement").click();
     const download = a.waitForEvent("download");

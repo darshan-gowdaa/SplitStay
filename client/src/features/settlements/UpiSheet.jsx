@@ -1,3 +1,4 @@
+import { useCopy } from "../../design-system/components/Feedback.jsx";
 import { useEffect, useState } from "react";
 import {
   Avatar,
@@ -6,9 +7,10 @@ import {
   CalloutBanner,
   Field,
   Icon,
+  MorphLoader,
 } from "../../design-system/components/Button.jsx";
 import { ProofPicker } from "./ProofPicker.jsx";
-import { copyText, paise, rupees, whatsappUrl } from "../../lib/format.js";
+import { paise, rupees, whatsappUrl } from "../../lib/format.js";
 
 const UPI_APPS = [
   { id: "any", label: "Any UPI app", scheme: "upi://pay?" },
@@ -39,6 +41,7 @@ export function UpiSheet({
   onMarkPaid,
   busy,
 }) {
+  const copyText = useCopy();
   const [amountStr, setAmountStr] = useState(() =>
     transfer ? String(transfer.total / 100) : "",
   );
@@ -178,12 +181,9 @@ export function UpiSheet({
                   QR unavailable. Choose a UPI app below.
                 </span>
               ) : (
-                <m3e-skeleton
-                  animation="wave"
-                  shape="rounded"
-                  className="upi-qr-placeholder"
-                  aria-label="Generating QR code"
-                />
+                <div className="upi-qr-placeholder">
+                  <MorphLoader label="Generating QR code" />
+                </div>
               )}
               {qrUrl && (
                 <small className="num">
@@ -278,7 +278,6 @@ export function UpiSheet({
                 ? { mimeType: proof.mimeType, base64: proof.base64 }
                 : undefined,
             });
-            onClose();
           }}
         >
           I already paid

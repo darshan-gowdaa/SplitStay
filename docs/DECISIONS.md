@@ -47,3 +47,11 @@ The WhatsApp PNG is the green digital glyph from [Meta’s brand kit](https://ww
 - Registration explains the next choice before submission. Both account forms support password managers, show or hide the password, and keep entered values when the server rejects a submission. The error appears beside the submit action. [web.dev sign-in form guidance](https://web.dev/articles/sign-in-form-best-practices)
 - The demo explains pending payments, overdue chores and recovery actions in context. Its examples are independent of the shared ledger. The approach follows usability research on when to show help. [Nielsen Norman Group research](https://www.nngroup.com/articles/onboarding-tutorials/)
 - No retention lift has been measured. The flows target plausible abandonment points such as account setup before seeing value, confusing payment states and losing form input after an error.
+
+## Navigation, feedback and data fetching
+
+- The phone bar has five primary destinations. Household settings live in the header. The desktop rail uses the same destination labels and order. [Material 3 navigation bar guidance](https://m3.material.io/components/navigation-bar/guidelines)
+- One M3E snackbar announces saved changes, warnings and errors. Inline form errors remain next to their fields. Payment forms close after a successful API response so mistakes and failures can be corrected without retyping.
+- The household cache previews notice pinning and deletion and shopping-item removal. Failed requests restore the previous snapshot. Balances and payment status always come from the server.
+- Tabs load their own modules. Home loads its spending chart when it approaches the viewport, and expense filter requests are cancelled when superseded.
+- Warm demo preparation reads five users in one query and two households in one query. Payment proof listings filter embedded records in MongoDB before sending them to the server. Settlement screenshot images still load only when opened.

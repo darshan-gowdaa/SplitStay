@@ -2,13 +2,33 @@ import { endpoint } from "@server/endpoint";
 import { Flat } from "@server/modules/households/model";
 
 export const GET = endpoint(async ({ user }) => {
-  const flats = await Flat.find(
+  const flats = await Flat.aggregate([
     {
-      "members.uid": user.id,
-      payments: { $elemMatch: { receiver: user.id, hasProof: true } },
+      $match: {
+        "members.uid": user.id,
+        payments: { $elemMatch: { receiver: user.id, hasProof: true } },
+      },
     },
-    { name: 1, members: 1, payments: 1 },
-  ).lean();
+    {
+      $project: {
+        name: 1,
+        "members.uid": 1,
+        "members.name": 1,
+        payments: {
+          $filter: {
+            input: "$payments",
+            as: "payment",
+            cond: {
+              $and: [
+                { $eq: ["$$payment.receiver", user.id] },
+                { $eq: ["$$payment.hasProof", true] },
+              ],
+            },
+          },
+        },
+      },
+    },
+  ]);
 
   const items = [];
   for (const flat of flats) {

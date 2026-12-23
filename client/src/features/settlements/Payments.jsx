@@ -1,3 +1,4 @@
+import { useCopy } from "../../design-system/components/Feedback.jsx";
 import { useMemo, useState } from "react";
 import {
   Action,
@@ -14,7 +15,7 @@ import {
 } from "../../design-system/components/Button.jsx";
 import { UpiSheet } from "./UpiSheet.jsx";
 import { ProofPicker } from "./ProofPicker.jsx";
-import { copyText, paise, rupees, whatsappUrl } from "../../lib/format.js";
+import { paise, rupees, whatsappUrl } from "../../lib/format.js";
 
 export function Payments({
   reviewId,
@@ -26,6 +27,7 @@ export function Payments({
   busy,
   amount,
 }) {
+  const copyText = useCopy();
   const target = flat.payments.find(
     (p) =>
       p._id === reviewId && p.receiver === user.id && p.status === "pending",
@@ -90,8 +92,7 @@ export function Payments({
   function submit() {
     const { payment: p, status } = review;
     if (status) {
-      save("payments", { status }, p._id);
-      setReview(null);
+      save("payments", { status }, p._id, () => setReview(null));
       return;
     }
     let val;
@@ -115,8 +116,7 @@ export function Payments({
       ...(proof
         ? { proof: { mimeType: proof.mimeType, base64: proof.base64 } }
         : {}),
-    });
-    setReview(null);
+    }, undefined, () => setReview(null));
   }
 
   const upiReceiver = upiTransfer
@@ -400,7 +400,7 @@ export function Payments({
             total,
             ...(extra?.utr ? { utr: extra.utr } : {}),
             ...(extra?.proof ? { proof: extra.proof } : {}),
-          })
+          }, undefined, () => setUpiTransfer(null))
         }
       />
       {viewProof && (

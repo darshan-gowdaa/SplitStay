@@ -61,6 +61,7 @@ export function notice({ path, data = {}, method }) {
         ? "monthly"
         : collection;
   if (kind === "settlements") {
+    if (action === "proof") return ["check_circle", "Payment screenshot attached", "save"];
     if (method === "DELETE")
       return ["delete", "Pending payment cancelled", "delete"];
     if (data?.status === "confirmed")
@@ -73,6 +74,12 @@ export function notice({ path, data = {}, method }) {
     if (method === "DELETE")
       return ["link_off", "Invite code revoked", null];
     return ["person_add", "New invite ready · valid 24 hours", null];
+  }
+  if (kind === "notes") {
+    if (method === "DELETE") return ["delete", "Notice deleted", "delete"];
+    if (method === "PATCH")
+      return ["check_circle", data?.pinned ? "Notice pinned" : "Notice unpinned", "save"];
+    return ["check_circle", "Notice posted", "save"];
   }
   if (kind === "members" && method === "PATCH")
     return ["check_circle", "UPI ID updated", "save"];
@@ -90,8 +97,10 @@ export function notice({ path, data = {}, method }) {
     ];
   if (kind === "expenses") return ["check_circle", "Expense saved", "save"];
   if (kind === "chores")
-    return method === "PATCH"
+    return action === "completion"
       ? ["check_circle", "Chore completed", "chore"]
+      : method === "PATCH"
+        ? ["check_circle", "Chore updated", "save"]
       : ["task_alt", "Chore assigned", "save"];
   if (kind === "shopping-items")
     return method === "PATCH"

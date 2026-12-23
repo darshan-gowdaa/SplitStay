@@ -1,3 +1,4 @@
+import { useCopy, useFeedback } from "../../design-system/components/Feedback.jsx";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
@@ -107,13 +108,14 @@ function ProofsListSkeleton({ rows = 3 }) {
  */
 export function Profile({ user, calm = false, hidden = false }) {
   const queryClient = useQueryClient();
+  const notify = useFeedback();
+  const copyText = useCopy();
   const [upiDraft, setUpiDraft] = useState(null);
   const [upiBusy, setUpiBusy] = useState(false);
   const [upiError, setUpiError] = useState("");
   const [upiSaved, setUpiSaved] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [copiedUtr, setCopiedUtr] = useState(false);
-  const [copyError, setCopyError] = useState("");
 
   const [pickedQr, setPickedQr] = useState(null);
   const [qrBusy, setQrBusy] = useState(false);
@@ -127,14 +129,14 @@ export function Profile({ user, calm = false, hidden = false }) {
 
   const profileQuery = useQuery({
     queryKey: ["profile", user?.id],
-    queryFn: () => api("auth/profile"),
+    queryFn: ({ signal }) => api("auth/profile", undefined, "GET", signal),
     staleTime: 10000,
     refetchIntervalInBackground: false,
   });
 
   const proofsQuery = useQuery({
     queryKey: ["received-proofs", user?.id],
-    queryFn: () => api("auth/received-proofs"),
+    queryFn: ({ signal }) => api("auth/received-proofs", undefined, "GET", signal),
     staleTime: 10000,
     refetchIntervalInBackground: false,
   });
@@ -146,18 +148,6 @@ export function Profile({ user, calm = false, hidden = false }) {
   const trimmedUpi = effectiveUpi.trim();
   const items = proofsQuery.data?.items || [];
   const amount = (total) => (hidden ? "••••" : rupees(total));
-
-  async function copyText(text, onDone) {
-    if (!text) return;
-    setCopyError("");
-    try {
-      await navigator.clipboard.writeText(text);
-      onDone(true);
-      setTimeout(() => onDone(false), 2000);
-    } catch {
-      setCopyError("Couldn’t copy. Select the text and copy it manually.");
-    }
-  }
 
   async function saveUpi(e) {
     e.preventDefault();
@@ -171,11 +161,14 @@ export function Profile({ user, calm = false, hidden = false }) {
     try {
       await api("auth/profile", { upiId: trimmedUpi }, "PATCH");
       setUpiSaved(true);
+      notify(trimmedUpi ? "UPI ID saved" : "UPI ID cleared");
+      queryClient.invalidateQueries({ queryKey: ["household"] });
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
       setUpiDraft(null);
       queryClient.invalidateQueries({ queryKey: ["me"] });
       setTimeout(() => setUpiSaved(false), 2500);
     } catch (err) {
+      notify(err?.message || "Could not save UPI ID", "error");
       setUpiError(err?.message || "Could not save UPI ID");
     } finally {
       setUpiBusy(false);
@@ -201,10 +194,12 @@ export function Profile({ user, calm = false, hidden = false }) {
       setPickedQr(null);
       setQrVersion((v) => v + 1);
       setQrSaved(true);
+      notify("UPI QR image saved");
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
       setTimeout(() => setQrSaved(false), 2500);
     } catch (err) {
+      notify(err?.message || "Could not upload QR screenshot", "error");
       setQrError(err?.message || "Could not upload QR screenshot");
     } finally {
       setQrBusy(false);
@@ -217,10 +212,12 @@ export function Profile({ user, calm = false, hidden = false }) {
     setQrBusy(true);
     try {
       await api("auth/profile/qr", undefined, "DELETE");
+      notify("UPI QR image removed");
       setQrVersion((v) => v + 1);
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
     } catch (err) {
+      notify(err?.message || "Could not remove QR screenshot", "error");
       setQrError(err?.message || "Could not remove QR screenshot");
     } finally {
       setQrBusy(false);
@@ -343,11 +340,6 @@ export function Profile({ user, calm = false, hidden = false }) {
                 {upiError}
               </div>
             )}
-            {copyError && !viewProof && !showQrDialog && (
-              <div role="alert" className="inline-error">
-                {copyError}
-              </div>
-            )}
           </form>
 
           <m3e-divider />
@@ -380,7 +372,6 @@ export function Profile({ user, calm = false, hidden = false }) {
                     variant="outlined"
                     icon="visibility"
                     onClick={() => {
-                      setCopyError("");
                       setShowQrDialog(true);
                     }}
                   >
@@ -511,7 +502,6 @@ export function Profile({ user, calm = false, hidden = false }) {
                             variant="text"
                             icon="image"
                             onClick={() => {
-                              setCopyError("");
                               setViewProof(item);
                             }}
                           >
@@ -534,18 +524,12 @@ export function Profile({ user, calm = false, hidden = false }) {
           dismissible
           close-label="Close QR preview"
           onclosed={() => {
-            setCopyError("");
             setShowQrDialog(false);
           }}
           aria-label="Saved UPI QR screenshot"
         >
           <h2 slot="header">My UPI QR</h2>
           <div className="upi-sheet">
-            {copyError && (
-              <div role="alert" className="inline-error">
-                {copyError}
-              </div>
-            )}
             {profile?.upiId && (
               <small className="profile-upi-handle">{profile.upiId}</small>
             )}
@@ -568,7 +552,6 @@ export function Profile({ user, calm = false, hidden = false }) {
             <Button
               variant="text"
               onClick={() => {
-                setCopyError("");
                 setShowQrDialog(false);
               }}
             >
@@ -585,18 +568,12 @@ export function Profile({ user, calm = false, hidden = false }) {
           close-label="Close screenshot"
           onclosed={() => {
             setViewProof(null);
-            setCopyError("");
             setCopiedUtr(false);
           }}
           aria-label="Received payment screenshot"
         >
           <h2 slot="header">Payment proof · {amount(viewProof.total)}</h2>
           <div className="upi-sheet">
-            {copyError && (
-              <div role="alert" className="inline-error">
-                {copyError}
-              </div>
-            )}
             <small className="profile-upi-handle">
               {viewProof.payerName} · {viewProof.householdName}
               {viewProof.utr ? " · UTR " + viewProof.utr : ""}
@@ -630,7 +607,6 @@ export function Profile({ user, calm = false, hidden = false }) {
               variant="text"
               onClick={() => {
                 setViewProof(null);
-                setCopyError("");
                 setCopiedUtr(false);
               }}
             >

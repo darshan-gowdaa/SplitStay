@@ -1,15 +1,16 @@
+import { useCopy } from "../../design-system/components/Feedback.jsx";
 import { useState } from "react";
 import "@m3e/web/expansion-panel";
 import { Button, Icon } from "../../design-system/components/Button.jsx";
 import {
   balanceLabel,
-  copyText,
   monthLabel,
   rupees,
   today,
 } from "../../lib/format.js";
 
 export function Statement({ flat, name, path, hidden, amount }) {
+  const copyText = useCopy();
   const [copied, setCopied] = useState(false);
   const { months = {}, pending = 0, disputed = 0 } = flat.report || {};
   const keys = Object.keys(months).sort().reverse();

@@ -1,6 +1,7 @@
 import { unlock, feedback } from "../lib/feedback.js";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { FeedbackProvider, useFeedback } from "../design-system/components/Feedback.jsx";
 import { useParams } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import {
@@ -189,6 +190,7 @@ export function SettingsPanel({
   profileHref,
 }) {
   const p = theme.prefs;
+  const notify = useFeedback();
   const update = theme.update;
   const params = useParams();
   const resolvedProfileHref =
@@ -210,6 +212,11 @@ export function SettingsPanel({
     return tab === "all" || tab === id;
   }
 
+  function resetAll() {
+    update(defaults);
+    notify("Preferences reset");
+  }
+
   function resetSection(sectionId, sectionTitle) {
     const keys = SECTION_RESET_KEYS[sectionId];
     if (!keys) return;
@@ -219,6 +226,7 @@ export function SettingsPanel({
     }
     update(patch);
     if (sectionTitle) {
+      notify("Reset " + sectionTitle.toLowerCase() + " to defaults");
       setImportStatus({
         kind: "ok",
         msg: "Reset " + sectionTitle.toLowerCase() + " to defaults",
@@ -239,6 +247,7 @@ export function SettingsPanel({
       ),
     });
     setPresetName("");
+    notify("Palette saved");
   }
 
   function exportSettings() {
@@ -253,10 +262,12 @@ export function SettingsPanel({
       a.click();
       URL.revokeObjectURL(url);
       setExported(true);
+      notify("Preference backup downloaded");
       setImportStatus(null);
       setTimeout(() => setExported(false), 2000);
     } catch {
       setExported(false);
+      notify("Couldn’t download your preferences", "error");
       setImportStatus({
         kind: "error",
         msg: "Couldn’t download your preferences. Please try again.",
@@ -269,6 +280,7 @@ export function SettingsPanel({
     e.target.value = "";
     if (!file) return;
     if (file.size > 64 * 1024) {
+      notify("File too large (max 64 KB)", "warning");
       setImportStatus({ kind: "error", msg: "File too large (max 64 KB)" });
       return;
     }
@@ -277,11 +289,13 @@ export function SettingsPanel({
       const parsed = JSON.parse(text);
       const patch = sanitizeImportedPrefs(parsed);
       update(patch);
+      notify("Preferences imported");
       setImportStatus({
         kind: "ok",
         msg: "Imported " + Object.keys(patch).length + " preference settings",
       });
     } catch {
+      notify("Couldn’t import preferences", "error");
       setImportStatus({
         kind: "error",
         msg: "Choose a valid SplitStay preferences JSON file.",
@@ -806,7 +820,7 @@ export function SettingsPanel({
 
       {fullPage && (
         <div className="gallery-footer">
-          <Button variant="text" onClick={() => update(defaults)}>
+          <Button variant="text" onClick={resetAll}>
             Reset defaults
           </Button>
           <Button variant="text" icon="arrow_upward" onClick={scrollToTop}>
@@ -817,7 +831,7 @@ export function SettingsPanel({
 
       {!fullPage && onDone && (
         <div className="line settings-dialog-actions">
-          <Button variant="text" onClick={() => update(defaults)}>
+          <Button variant="text" onClick={resetAll}>
             Reset
           </Button>
           <Button onClick={onDone}>Done</Button>
@@ -877,6 +891,7 @@ export function Appearance({ children }) {
         reducedMotion={calm ? "always" : "user"}
         transition={activeSpring}
       >
+        <FeedbackProvider>
         <AvatarMotion.Provider value={calm ? "static" : p.avatarMotion}>
           {children(theme)}
           {open && (
@@ -894,6 +909,7 @@ export function Appearance({ children }) {
             </m3e-dialog>
           )}
         </AvatarMotion.Provider>
+        </FeedbackProvider>
       </MotionConfig>
     </m3e-theme>
   );

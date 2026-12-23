@@ -10,6 +10,7 @@ import {
   Empty,
   Field,
   Icon,
+  ListSkeleton,
   M3eSegmentedChoices,
   M3eSelect,
   StatusBadge,
@@ -500,8 +501,8 @@ export function Expenses(props) {
   if (props.bill) params.set("bill", props.bill);
   const url = props.path + "/expenses?" + params;
   const bills = useQuery({
-    queryKey: ["household", user.id, url],
-    queryFn: () => api(url),
+    queryKey: ["household", user.id, props.path, "bills", url],
+    queryFn: ({ signal }) => api(url, undefined, "GET", signal),
     enabled: !activeItem && subView === "bills",
     refetchInterval: 30000,
     retry: false,
@@ -762,12 +763,7 @@ export function Expenses(props) {
               )}
             </div>
           )}
-          {bills.isPending && (
-            <m3e-linear-progress-indicator
-              indeterminate
-              aria-label="Loading bills"
-            />
-          )}
+          {bills.isPending && <ListSkeleton rows={4} />}
           {bills.error && (
             <div role="alert">
               {bills.error.message}

@@ -45,3 +45,20 @@ test("demo state examples can simulate a failed save and recovery", async ({
     page.getByText("Sunday groceries was added to the ledger."),
   ).toBeVisible();
 });
+
+test("gallery displays each M3E snackbar tone and can dismiss it", async ({
+  page,
+}) => {
+  await page.goto("/design");
+  for (const tone of ["Success", "Warning", "Error"]) {
+    await page.getByRole("button", { name: tone + " snackbar" }).click();
+    const notification = page.locator(
+      'm3e-snackbar[data-tone="' + tone.toLowerCase() + '"]',
+    );
+    await expect(notification).toBeVisible();
+    await notification
+      .getByRole("button", { name: "Dismiss notification" })
+      .click();
+    await expect(notification).toBeHidden();
+  }
+});
