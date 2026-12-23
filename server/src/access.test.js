@@ -42,6 +42,7 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
       "/" +
       (await a.post(base).send({ name: "Lake" }).expect(200)).body.id;
     await b.get(path).expect(404);
+    await b.get(path + "/expenses?q=milk").expect(404);
     await b.get(path + "/expenses.csv").expect(404);
     await b.get("/api/demo/flatmates").expect(404);
     await b
@@ -132,6 +133,10 @@ it("enforces CSRF, login, household isolation, roles and settlement integrity", 
 
     await a.post(path + "/expenses").send(bill).expect(200);
     const state = (await a.get(path)).body;
+    const browse = (await a.get(path + "/expenses?filter=mine").expect(200)).body;
+    expect(browse.total).toBe(bill.total);
+    expect(browse.rows[0]._id).toBe(state.expenses[0]._id);
+    await a.get(path + "/expenses?sort=bogus").expect(400);
     expect(state.balances[debtor]).toBe(-50);
     const url = path + "/expenses/" + state.expenses[0]._id;
     await b.delete(url).expect(403);

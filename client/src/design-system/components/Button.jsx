@@ -38,6 +38,9 @@ export function Icon({ name, slot, filled = false }) {
     />
   );
 }
+export function Brand({ name, slot }) {
+  return <img slot={slot} className={"brand-mark " + name} src={"/brands/" + name + ".png"} alt="" />;
+}
 export function Button({
   icon,
   children,
@@ -216,11 +219,7 @@ export function DashboardSkeleton() {
       </div>
       <div className="bento-top">
         <m3e-skeleton animation="wave" shape="rounded" className="skel-hero" />
-        <div className="kpi-grid">
-          {[0, 1, 2, 3].map((i) => (
-            <m3e-skeleton key={i} animation="wave" shape="rounded" className="skel-kpi" />
-          ))}
-        </div>
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-hero" />
       </div>
       <div className="bento-main">
         <Card className="skel-panel">

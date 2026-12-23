@@ -1,5 +1,33 @@
 import { expect, it } from "vitest";
 import { split, ledger } from "./ledger.js";
+it("reconciles the balance breakdown without counting pending or rejected transfers", () => {
+  const result = ledger({
+    members: [{ uid: "a" }, { uid: "b" }],
+    expenses: [
+      {
+        payer: "a",
+        total: 101,
+        parts: [
+          { id: "a", amount: 51 },
+          { id: "b", amount: 50 },
+        ],
+      },
+    ],
+    payments: ["pending", "rejected", "confirmed"].map((status) => ({
+      payer: "b",
+      receiver: "a",
+      total: 30,
+      status,
+    })),
+  });
+  expect(result.breakdown.a).toEqual({
+    paid: 101,
+    share: 51,
+    sent: 0,
+    received: 30,
+  });
+  expect(result.balances).toEqual({ a: 20, b: -20 });
+});
 it("checks exact and percentage totals", () => {
   for (const mode of ["exact", "percentage"])
     expect(() => split(100, mode, [{ id: "a", weight: 1 }])).toThrow();

@@ -25,6 +25,7 @@ m3e-theme,
   --neg: var(--md-sys-color-error);
   --warn-bg: #fff3d6;
   --warn-fg: #6b4700;
+  --brand-paper: #fff;
   --paper: #fff4d7;
   --roof: #bb5734;
   --peach: #f9a671;
@@ -1075,6 +1076,92 @@ m3e-avatar {
   width: 100%;
   max-height: 172px;
   object-fit: contain;
+}
+
+.brand-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  object-fit: contain;
+}
+.brand-mark.whatsapp {
+  width: 22px;
+  height: 22px;
+}
+.brand-mark.upi {
+  width: 72px;
+  height: 32px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-paper);
+}
+.hero .pad {
+  gap: 12px;
+  padding-block: 16px;
+}
+.hero-layout {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+.hero .money {
+  gap: 4px;
+}
+.hero-cta {
+  gap: 4px;
+}
+.review-first {
+  order: -1;
+}
+.review-first .ledger-row-stack[data-review="true"] {
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+.review-payment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 12px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-radius: var(--round);
+}
+.review-payment small {
+  color: inherit;
+  display: block;
+}
+@media (max-width: 480px) {
+  .review-payment {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .review-payment .blob-avatar, .review-payment small {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .hero-label-row { gap: 0; }
+}
+
+.hero .hero-amount {
+  overflow-wrap: anywhere;
+}
+.hero .hero-sub {
+  overflow-wrap: anywhere;
+}
+.bento-main .ledger-row-button {
+  padding-inline: 0;
+  border-radius: 0;
+}
+.bento-main .ledger-row-button .item-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .hero .hero-cta m3e-button {
+    --m3e-button-small-leading-space: 12px;
+    --m3e-button-small-trailing-space: 12px;
+    --m3e-button-small-with-icon-leading-space: 12px;
+  }
 }
 
 /* Unified quiet KPI cards */
@@ -2747,7 +2834,7 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
     display: inline-flex;
   }
   .hero .pad {
-    padding: 20px;
+    padding: 12px 16px;
     min-height: 176px;
   }
   .chores {
@@ -2770,12 +2857,12 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
 }
 @media (max-width: 600px) {
   .hero-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .hero-art-slot {
     position: absolute;
     inset: 12px 16px auto auto;
-    width: min(30%, 100px);
+    width: min(26%, 84px);
     pointer-events: none;
   }
   .hero .money {

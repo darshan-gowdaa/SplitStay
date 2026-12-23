@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/http.js";
 import "@m3e/web/expansion-panel";
 import {
   Action,
+  Brand,
   Button,
   ConfirmDialog,
   Empty,
@@ -15,6 +18,7 @@ import {
   EXPENSE_CATEGORIES,
   categoryIcon,
   friendlyDate,
+  monthLabel,
   paise,
   rupees,
   today,
@@ -71,10 +75,7 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
   );
   const [checked, setChecked] = useState(() =>
     Object.fromEntries(
-      flat.members.map((m) => [
-        m.uid,
-        !item.ids || item.ids.includes(m.uid),
-      ]),
+      flat.members.map((m) => [m.uid, !item.ids || item.ids.includes(m.uid)]),
     ),
   );
   const [weightsMap, setWeightsMap] = useState(() => {
@@ -82,8 +83,7 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
     for (const m of flat.members) {
       const idx = item.ids?.indexOf(m.uid) ?? -1;
       const w = idx >= 0 && item.mode === mode ? item.weights?.[idx] : null;
-      out[m.uid] =
-        w != null ? String(mode === "shares" ? w : w / 100) : "";
+      out[m.uid] = w != null ? String(mode === "shares" ? w : w / 100) : "";
     }
     return out;
   });
@@ -93,9 +93,13 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
   const activeMembers = flat.members.filter((m) =>
     mode === "equal" ? checked[m.uid] : weightsMap[m.uid]?.trim() !== "",
   );
-  const equalParts = mode === "equal" && parsedTotal > 0 && activeMembers.length
-    ? allocatePaise(parsedTotal, activeMembers.map(({ uid }) => ({ id: uid, weight: 1 })))
-    : [];
+  const equalParts =
+    mode === "equal" && parsedTotal > 0 && activeMembers.length
+      ? allocatePaise(
+          parsedTotal,
+          activeMembers.map(({ uid }) => ({ id: uid, weight: 1 })),
+        )
+      : [];
   let assignedSum = 0;
   let validWeights = true;
   if (mode !== "equal") {
@@ -113,7 +117,8 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
   }
   const target =
     mode === "exact" ? parsedTotal : mode === "percentage" ? 10000 : null;
-  const remaining = target !== null && validWeights ? target - assignedSum : null;
+  const remaining =
+    target !== null && validWeights ? target - assignedSum : null;
 
   function submit(e) {
     e.preventDefault();
@@ -247,7 +252,8 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
       </div>
       <m3e-expansion-panel className="itemizer-panel">
         <div slot="header">
-          <Icon name="tune" /> More options (date, memo{!item._id ? ", itemize GST" : ""})
+          <Icon name="tune" /> More options (date, memo
+          {!item._id ? ", itemize GST" : ""})
         </div>
         <div className="pad">
           <Field>
@@ -315,7 +321,9 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
           {mode === "equal" && (
             <span className="num">
               {activeMembers.length > 0
-                ? activeMembers.length === 1 ? "1 person" : activeMembers.length + " people"
+                ? activeMembers.length === 1
+                  ? "1 person"
+                  : activeMembers.length + " people"
                 : "Select at least one person"}
             </span>
           )}
@@ -350,7 +358,9 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
             type="button"
             variant="text"
             onClick={() =>
-              setChecked(Object.fromEntries(flat.members.map((m) => [m.uid, true])))
+              setChecked(
+                Object.fromEntries(flat.members.map((m) => [m.uid, true])),
+              )
             }
           >
             Select all
@@ -373,9 +383,12 @@ function Editor({ item = {}, flat, user, save, cancel, busy, amount }) {
       <div className="ledger-list">
         {flat.members.map(({ uid, name }) => (
           <label className="ledger-row" key={uid + mode}>
-            <span>{name}
+            <span>
+              {name}
               {checked[uid] && equalParts.length > 0 && (
-                <small className="num">{amount(equalParts.find((part) => part.id === uid).amount)}</small>
+                <small className="num">
+                  {amount(equalParts.find((part) => part.id === uid).amount)}
+                </small>
               )}
             </span>
             {mode === "equal" ? (
@@ -467,39 +480,43 @@ export function Expenses(props) {
   const [deleteShop, setDeleteShop] = useState(null);
   const activeItem = item || (props.add ? {} : null);
 
-  const q = search.trim().toLowerCase();
-  const hasFilters = Boolean(q) || filter !== "all" || sort !== "newest";
-
-  const visible = useMemo(() => {
-    const list = flat.expenses.filter((e) => {
-      if (filter === "mine" && e.payer !== user.id) return false;
-      if (filter === "disputed" && !e.disputed) return false;
-      if (filter === "monthly" && !e.next) return false;
-      if (
-        q &&
-        !(
-          e.title.toLowerCase().includes(q) ||
-          e.category.toLowerCase().includes(q) ||
-          (e.note || "").toLowerCase().includes(q) ||
-          name(e.payer).toLowerCase().includes(q)
-        )
-      )
-        return false;
-      return true;
-    });
-    return [...list].sort((a, b) => {
-      if (sort === "oldest") return String(a.date).localeCompare(String(b.date));
-      if (sort === "highest") return (b.total || 0) - (a.total || 0);
-      if (sort === "lowest") return (a.total || 0) - (b.total || 0);
-      if (sort === "title") return a.title.localeCompare(b.title);
-      return String(b.date).localeCompare(String(a.date));
-    });
-  }, [flat.expenses, filter, q, sort, user.id, name]);
-
-  const visibleTotal = useMemo(
-    () => visible.reduce((sum, e) => sum + (e.total || 0), 0),
-    [visible],
+  const [page, setPage] = useState(0);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (search === query) return;
+    const timer = setTimeout(() => {
+      setQuery(search);
+      setPage(0);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, query]);
+  const params = new URLSearchParams({
+    q: query.trim(),
+    filter,
+    sort,
+    page: String(page),
+  });
+  if (props.month) params.set("month", props.month);
+  if (props.bill) params.set("bill", props.bill);
+  const url = props.path + "/expenses?" + params;
+  const bills = useQuery({
+    queryKey: ["household", user.id, url],
+    queryFn: () => api(url),
+    enabled: !activeItem && subView === "bills",
+    refetchInterval: 30000,
+    retry: false,
+  });
+  const result = bills.data;
+  const visible = result?.rows || [];
+  const hasFilters = Boolean(
+    search || filter !== "all" || sort !== "newest" || props.month,
   );
+  function movePage(index) {
+    setPage(index);
+    document
+      .querySelector(".view-switch-bar")
+      ?.scrollIntoView({ block: "start" });
+  }
 
   if (activeItem)
     return (
@@ -514,6 +531,9 @@ export function Expenses(props) {
     );
 
   function clearFilters() {
+    if (props.month || props.bill) props.close();
+    setPage(0);
+    setQuery("");
     setSearch("");
     setFilter("all");
     setSort("newest");
@@ -528,7 +548,7 @@ export function Expenses(props) {
           options={[
             {
               value: "bills",
-              label: "Bills (" + flat.expenses.length + ")",
+              label: "Bills (" + flat.expenseCount + ")",
               icon: "receipt_long",
             },
             {
@@ -555,7 +575,9 @@ export function Expenses(props) {
           <div className="pad shop-card">
             <div>
               <h2>Shared shopping list</h2>
-              <small>Log items here, then tap “I paid · split” after buying</small>
+              <small>
+                Log items here, then tap “I paid · split” after buying
+              </small>
             </div>
             <form
               onSubmit={(event) => {
@@ -615,7 +637,9 @@ export function Expenses(props) {
                       const input = event.currentTarget.elements.cost;
                       const cost = tryPaise(input.value);
                       if (!cost || cost > 10000000000) {
-                        input.setCustomValidity("Enter an amount from ₹0.01 to ₹10,00,00,000.");
+                        input.setCustomValidity(
+                          "Enter an amount from ₹0.01 to ₹10,00,00,000.",
+                        );
                         input.reportValidity();
                         return;
                       }
@@ -638,7 +662,9 @@ export function Expenses(props) {
                         <input
                           required
                           name="cost"
-                          onInput={(event) => event.currentTarget.setCustomValidity("")}
+                          onInput={(event) =>
+                            event.currentTarget.setCustomValidity("")
+                          }
                           inputMode="decimal"
                           pattern="[0-9]+([.][0-9]{1,2})?"
                           placeholder="0.00"
@@ -654,94 +680,118 @@ export function Expenses(props) {
         </div>
       ) : (
         <>
-          <div className="filter-bar">
-            <m3e-search-bar
-              clearable
-              clear-label="Clear search"
-              onclear={() => setSearch("")}
-            >
-              <Icon name="search" slot="leading" />
-              <input
-                slot="input"
-                type="search"
-                aria-label="Search expenses"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search expenses"
-                data-search-input="true"
-              />
-            </m3e-search-bar>
-            <div className="filter-toolbar">
-              <div className="chip-rail">
-                {[
-                  ["all", "All (" + flat.expenses.length + ")"],
-                  [
-                    "mine",
-                    "You paid (" +
-                      flat.expenses.filter((e) => e.payer === user.id).length +
-                      ")",
-                  ],
-                  [
-                    "disputed",
-                    "Disputed (" +
-                      flat.expenses.filter((e) => e.disputed).length +
-                      ")",
-                  ],
-                  [
-                    "monthly",
-                    "Monthly (" +
-                      flat.expenses.filter((e) => e.next).length +
-                      ")",
-                  ],
-                ].map(([key, label]) => (
-                  <m3e-filter-chip
-                    key={key}
-                    selected={filter === key}
-                    aria-pressed={filter === key}
-                    onClick={() => setFilter(key)}
-                  >
-                    {label}
-                  </m3e-filter-chip>
-                ))}
-              </div>
-              <div className="sort-select">
-                <M3eSelect
-                  label="Sort"
-                  value={sort}
-                  options={SORT_OPTIONS}
-                  onChange={setSort}
+          {props.bill ? (
+            <Button variant="text" icon="arrow_back" onClick={clearFilters}>
+              All bills
+            </Button>
+          ) : (
+            <div className="filter-bar">
+              {props.month && (
+                <div className="line">
+                  <h2>{monthLabel(props.month)}</h2>
+                </div>
+              )}
+              <m3e-search-bar
+                clearable
+                clear-label="Clear search"
+                onclear={() => setSearch("")}
+              >
+                <Icon name="search" slot="leading" />
+                <input
+                  slot="input"
+                  type="search"
+                  maxLength={180}
+                  aria-label="Search expenses"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search expenses"
+                  data-search-input="true"
                 />
+              </m3e-search-bar>
+              <div className="filter-toolbar">
+                <div className="chip-rail">
+                  {[
+                    ["all", "All"],
+                    ["mine", "You paid"],
+                    ["disputed", "Disputed"],
+                    ["monthly", "Monthly"],
+                  ].map(([key, label]) => (
+                    <m3e-filter-chip
+                      key={key}
+                      selected={filter === key}
+                      aria-pressed={filter === key}
+                      onClick={() => {
+                        setPage(0);
+                        setFilter(key);
+                      }}
+                    >
+                      {label}
+                      {result ? " (" + result.counts[key] + ")" : ""}
+                    </m3e-filter-chip>
+                  ))}
+                </div>
+                <div className="sort-select">
+                  <M3eSelect
+                    label="Sort"
+                    value={sort}
+                    options={SORT_OPTIONS}
+                    onChange={(value) => {
+                      setPage(0);
+                      setSort(value);
+                    }}
+                  />
+                </div>
+                {hasFilters && (
+                  <Button
+                    variant="text"
+                    icon="filter_alt_off"
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </Button>
+                )}
               </div>
-              {hasFilters && (
-                <Button variant="text" icon="filter_alt_off" onClick={clearFilters}>
-                  Clear filters
-                </Button>
+              {result && hasFilters && visible.length > 0 && (
+                <div className="chart-summary" role="status">
+                  <small className="num">
+                    {result.counts[filter]} matching{" "}
+                    {result.counts[filter] === 1 ? "bill" : "bills"}
+                  </small>
+                  <b className="num">{amount(result.total)}</b>
+                </div>
               )}
             </div>
-            {hasFilters && visible.length > 0 && (
-              <div className="chart-summary">
-                <small className="num">
-                  Showing {visible.length} of {flat.expenses.length} bills
-                </small>
-                <b className="num">{amount(visibleTotal)}</b>
-              </div>
-            )}
-          </div>
-
-          {!visible.length && (
+          )}
+          {bills.isPending && (
+            <m3e-linear-progress-indicator
+              indeterminate
+              aria-label="Loading bills"
+            />
+          )}
+          {bills.error && (
+            <div role="alert">
+              {bills.error.message}
+              <Button variant="text" onClick={() => bills.refetch()}>
+                Retry
+              </Button>
+            </div>
+          )}
+          {result && !visible.length && (
             <Empty
               icon="receipt_long"
               action={
-                flat.expenses.length > 0 && (
+                hasFilters && (
                   <Button variant="tonal" onClick={clearFilters}>
                     Clear filters
                   </Button>
                 )
               }
             >
-              {flat.expenses.length
-                ? "No expenses match your filter"
-                : "No expenses yet — add a bill to start splitting"}
+              {props.bill
+                ? "This bill is no longer available"
+                : hasFilters
+                  ? "No expenses match your filter"
+                  : "Add your first bill to start splitting"}
             </Empty>
           )}
 
@@ -749,7 +799,7 @@ export function Expenses(props) {
             const canEdit = admin || e.creator === user.id;
             const shareSummary = `${flat.name} bill: ${e.title} — ${rupees(e.total)} paid by ${name(e.payer)} (${friendlyDate(e.date)})${e.disputed ? " [Disputed]" : ""}`;
             return (
-              <m3e-expansion-panel key={e._id}>
+              <m3e-expansion-panel key={e._id} open={Boolean(props.bill)}>
                 <div slot="header">
                   <div className="row">
                     <span className="tile">
@@ -835,7 +885,7 @@ export function Expenses(props) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <Icon slot="icon" name="share" />
+                      <Brand slot="icon" name="whatsapp" />
                       Share receipt
                     </m3e-button>
                     {canEdit && (
@@ -905,12 +955,31 @@ export function Expenses(props) {
               </m3e-expansion-panel>
             );
           })}
+          {result?.pages > 1 && (
+            <div className="pager">
+              <Action
+                label="Previous bills"
+                icon="chevron_left"
+                disabled={!result.page}
+                onClick={() => movePage(result.page - 1)}
+              />
+              <span>
+                Page {result.page + 1} of {result.pages}
+              </span>
+              <Action
+                label="Next bills"
+                icon="chevron_right"
+                disabled={result.page + 1 === result.pages}
+                onClick={() => movePage(result.page + 1)}
+              />
+            </div>
+          )}
         </>
       )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={"Delete \"" + (deleteTarget?.title || "expense") + "\"?"}
+        title={'Delete "' + (deleteTarget?.title || "expense") + '"?'}
         body="Balances recalculate immediately for every flatmate."
         confirmLabel="Delete expense"
         destructive
@@ -922,7 +991,7 @@ export function Expenses(props) {
       />
       <ConfirmDialog
         open={Boolean(deleteShop)}
-        title={"Remove \"" + (deleteShop?.title || "item") + "\"?"}
+        title={'Remove "' + (deleteShop?.title || "item") + '"?'}
         body="Removes the item from the shared shopping list without adding an expense."
         confirmLabel="Remove item"
         destructive

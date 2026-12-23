@@ -170,14 +170,15 @@ export async function change(flat, user, method, kind, id, input) {
   await flat.save();
   return { ok: true };
 }
-export function summary(flat, query) {
+export function summary(flat, query, uid) {
   const { page } = z
     .strictObject({ page: z.coerce.number().int().min(0).max(1000).default(0) })
     .parse(query);
   const { members, name, expenses, payments, activity } = flat;
   const slice = (items) => items.slice(page * 20, page * 20 + 20);
   return {
-    report: report(flat),
+    report: report(flat, uid),
+    expenseCount: expenses.length,
     hasInvite: Boolean(flat.invite && flat.expires && flat.expires > new Date()),
     inviteExpires:
       flat.invite && flat.expires && flat.expires > new Date()

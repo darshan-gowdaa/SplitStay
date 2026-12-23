@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Action,
   Avatar,
+  Brand,
   Button,
   CalloutBanner,
   Card,
@@ -15,7 +16,23 @@ import { UpiSheet } from "./UpiSheet.jsx";
 import { ProofPicker } from "./ProofPicker.jsx";
 import { copyText, paise, rupees, whatsappUrl } from "../../lib/format.js";
 
-export function Payments({ flat, path, user, name, save, busy, amount }) {
+export function Payments({
+  reviewId,
+  flat,
+  path,
+  user,
+  name,
+  save,
+  busy,
+  amount,
+}) {
+  const target = flat.payments.find(
+    (p) =>
+      p._id === reviewId && p.receiver === user.id && p.status === "pending",
+  );
+  const history = target
+    ? [target, ...flat.payments.filter((p) => p !== target)]
+    : flat.payments;
   const [review, setReview] = useState(null);
   const [upiTransfer, setUpiTransfer] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
@@ -49,7 +66,8 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
       ? [
           `SplitStay — ${flat.name} suggested transfers:`,
           ...flat.transfers.map(
-            (t) => `• ${name(t.payer)} → ${name(t.receiver)}: ${rupees(t.total)}`,
+            (t) =>
+              `• ${name(t.payer)} → ${name(t.receiver)}: ${rupees(t.total)}`,
           ),
         ].join("\n")
       : `SplitStay — ${flat.name}: Everyone is all settled`;
@@ -173,9 +191,10 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                     <div className="action-row">
                       <Button
                         disabled={busy}
-                        icon="qr_code_2"
+
                         onClick={() => setUpiTransfer(t)}
                       >
+                        <Brand slot="icon" name="upi" />
                         Pay via UPI
                       </Button>
                       <Button
@@ -207,7 +226,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        <Icon slot="icon" name="open_in_new" />
+                        <Brand slot="icon" name="whatsapp" />
                         Open WhatsApp
                       </m3e-button>
                     </div>
@@ -218,14 +237,14 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
           </div>
         )}
       </Card>
-      <Card>
+      <Card className={target ? "review-first" : ""}>
         <h2>Payment history</h2>
         {!flat.payments.length && (
           <Empty icon="payments">No payments recorded yet</Empty>
         )}
         {flat.payments.length > 0 && (
           <div className="ledger-list">
-            {flat.payments.map((p) => {
+            {history.map((p) => {
               const tone =
                 p.status === "confirmed"
                   ? "pos"
@@ -247,7 +266,11 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
               const utrKey = "utr-" + p._id;
               const receiptKey = "receipt-" + p._id;
               return (
-                <div className="ledger-row-stack" key={p._id}>
+                <div
+                  className="ledger-row-stack"
+                  key={p._id}
+                  data-review={p === target}
+                >
                   <div className="ledger-row-head">
                     <Avatar name={name(p.payer)} size={36} />
                     <div className="row-main">
@@ -257,9 +280,7 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                       <small className="meta-row">
                         <span className="meta-item">
                           {notes[p.status] ||
-                            "Waiting for " +
-                              name(p.receiver) +
-                              " to confirm"}
+                            "Waiting for " + name(p.receiver) + " to confirm"}
                         </span>
                       </small>
                     </div>
@@ -277,7 +298,9 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                         <Action
                           type="button"
                           icon={copiedKey === utrKey ? "check" : "content_copy"}
-                          label={copiedKey === utrKey ? "UTR copied" : "Copy UTR"}
+                          label={
+                            copiedKey === utrKey ? "UTR copied" : "Copy UTR"
+                          }
                           onClick={() => copyWithKey(p.utr, utrKey)}
                         />
                       </span>
@@ -327,7 +350,9 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                             setAttachTarget(p);
                           }}
                         >
-                          {p.hasProof ? "Replace screenshot" : "Attach screenshot"}
+                          {p.hasProof
+                            ? "Replace screenshot"
+                            : "Attach screenshot"}
                         </Button>
                         <Button
                           variant="text"
@@ -355,7 +380,11 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
       <UpiSheet
         key={
           upiTransfer
-            ? upiTransfer.payer + "/" + upiTransfer.receiver + "/" + upiTransfer.total
+            ? upiTransfer.payer +
+              "/" +
+              upiTransfer.receiver +
+              "/" +
+              upiTransfer.total
             : "closed"
         }
         open={Boolean(upiTransfer)}
@@ -401,7 +430,9 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
                     copyWithKey(viewProof.utr, "dlg-utr-" + viewProof._id)
                   }
                 >
-                  {copiedKey === "dlg-utr-" + viewProof._id ? "Copied" : "Copy UTR"}
+                  {copiedKey === "dlg-utr-" + viewProof._id
+                    ? "Copied"
+                    : "Copy UTR"}
                 </Button>
               )}
             </div>
@@ -411,7 +442,8 @@ export function Payments({ flat, path, user, name, save, busy, amount }) {
               className="proof-full"
             />
             <CalloutBanner variant="secondary" icon="info">
-              Verify this transfer directly in your bank or UPI app before confirming.
+              Verify this transfer directly in your bank or UPI app before
+              confirming.
             </CalloutBanner>
           </div>
           <div slot="actions" className="actions">

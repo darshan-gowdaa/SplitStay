@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import {
   Action,
   Avatar,
+  Brand,
   Button,
   CalloutBanner,
   Card,
@@ -297,7 +298,7 @@ export function Profile({ user, calm = false, hidden = false }) {
               <h2>UPI details &amp; QR</h2>
               <small>Synced across every household</small>
             </div>
-            <Icon name="qr_code_2" />
+            <Brand name="upi" />
           </div>
 
           <form className="profile-upi-form" onSubmit={saveUpi} noValidate>

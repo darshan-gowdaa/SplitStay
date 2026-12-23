@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Avatar,
+  Brand,
   Button,
   CalloutBanner,
   Field,
@@ -113,7 +114,7 @@ export function UpiSheet({
       onclosed={onClose}
       aria-label="Pay via UPI"
     >
-      <h2 slot="header">Pay via UPI</h2>
+      <h2 slot="header" className="line">Pay via UPI <Brand name="upi" /></h2>
       <div className="upi-sheet">
         <div className="ledger-row-head">
           <Avatar name={receiver?.name || "Member"} size={40} />
@@ -242,7 +243,7 @@ export function UpiSheet({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Icon slot="icon" name="open_in_new" />
+              <Brand slot="icon" name="whatsapp" />
               Open WhatsApp
             </m3e-button>
             <Button

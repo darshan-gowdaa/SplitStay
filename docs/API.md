@@ -16,10 +16,11 @@ Remaining paths follow `/households/{householdId}`. Every request checks authent
 
 | Method | Relative path | Purpose or fields |
 |---|---|---|
-| GET | `?page=0` | Overview, `hasInvite`, `inviteExpires`, `balances`, `transfers`, `report`, `pendingPairs`, `shopping`, `chores`, `members`, paged history (`expenses`, `payments`, `activity`), `more` |
+| GET | `?page=0` | Overview, `hasInvite`, `inviteExpires`, `balances`, `breakdown` (paid, share, sent, received), `expenseCount`, `transfers`, `report`, `pendingPairs`, `shopping`, `chores`, `members`, paged history (`expenses`, `payments`, `activity`), `more` |
 | POST | `/invites` | Admin creates/replaces 24h invite code (`{ code, expires }`) |
 | DELETE | `/invites` | Admin revokes current invite code |
 | DELETE | `/members/{memberId}` | Admin removes settled member with no pending payments or active chores (`404` missing, `400` self/unsettled) |
+| GET | `/expenses` | Search the whole ledger with optional `q`, `month` (YYYY-MM), `bill` (ID), `filter` (all, mine, disputed, monthly), `sort` (newest, oldest, highest, lowest, title) and zero-based `page`. Returns up to 20 rows, full matched paise total, counts by filter, page and pages. |
 | POST | `/expenses` | `title`, `category`, `date`, `payer`, `total` (paise), `mode`, `ids`, `weights` |
 | PATCH, DELETE | `/expenses/{expenseId}` | Replace or delete as creator or admin (blocked if past member involved) |
 | PATCH | `/expenses/{expenseId}/discussion` | `message` and `resolve` (`resolve` creator/admin only) |

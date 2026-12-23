@@ -34,3 +34,9 @@ Node 26.12.1 locally. Installed React 19.3.1, React Router 8.5.5, Query 5.108.9,
 [Splitwise](https://kb.splitwise.com/balances-and-expenses/what-is-simplify-debts) informed recomputation after payments. [Flatastic](https://apps.apple.com/us/app/flatastic-household-chores/id840810742) informed repeating chores. Material Web reports maintenance mode. Use [M3E button behavior](https://github.com/matraic/m3e/blob/main/packages/web/src/button/README.md) with local controls.
 
 The small-flat model embeds lists to make one optimistic save atomic. Read pages share a cursor offset. Same-origin hosting permits [custom-header CSRF protection](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) with strict origin checks.
+
+## Balance and payment actions
+
+Each balance comes from bills paid minus personal shares plus confirmed transfers sent minus confirmed transfers received. The [Splitwise explanation of simplified debts](https://kb.splitwise.com/balances-and-expenses/what-is-simplify-debts) informed the separation between net balance and suggested transfers. Monthly figures use expense dates and count all matching bills.
+
+The WhatsApp PNG is the green digital glyph from [Meta’s brand kit](https://www.meta.com/brand/resources/whatsapp/whatsapp-brand/). The UPI PNG is the [NPCI logo rendered by Wikimedia Commons](https://commons.wikimedia.org/wiki/File:UPI_logo.svg). Both are served locally, preserve the original artwork and identify actions. The trademarks belong to their owners.

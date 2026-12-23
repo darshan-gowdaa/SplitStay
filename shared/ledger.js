@@ -11,17 +11,28 @@ export function split(total, mode, parts) {
 }
 /** Positive means owed money. Each transfer clears at least one remaining balance. */
 export function ledger({ members, expenses, payments }) {
-  const balances = Object.fromEntries(members.map((m) => [m.uid, 0]));
-  for (const expense of expenses) {
-    balances[expense.payer] = (balances[expense.payer] ?? 0) + expense.total;
-    for (const { id, amount } of expense.parts)
-      balances[id] = (balances[id] ?? 0) - amount;
+  const accounts = new Map();
+  function account(id) {
+    if (!accounts.has(id))
+      accounts.set(id, { paid: 0, share: 0, sent: 0, received: 0 });
+    return accounts.get(id);
   }
-  for (const p of payments)
-    if (p.status === "confirmed") {
-      balances[p.payer] = (balances[p.payer] ?? 0) + p.total;
-      balances[p.receiver] = (balances[p.receiver] ?? 0) - p.total;
-    }
+  for (const m of members) account(m.uid);
+  for (const expense of expenses) {
+    account(expense.payer).paid += expense.total;
+    for (const { id, amount } of expense.parts) account(id).share += amount;
+  }
+  for (const p of payments) {
+    if (p.status !== "confirmed") continue;
+    account(p.payer).sent += p.total;
+    account(p.receiver).received += p.total;
+  }
+  const balances = Object.fromEntries(
+    Array.from(accounts, ([id, a]) => [
+      id,
+      a.paid - a.share + a.sent - a.received,
+    ]),
+  );
   const sorted = Object.entries(balances).sort((a, b) =>
     a[1] !== b[1] ? a[1] - b[1] : a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
   );
@@ -34,5 +45,5 @@ export function ledger({ members, expenses, payments }) {
     if (!(sorted[i][1] += total)) i++;
     if (!(sorted[j][1] -= total)) j--;
   }
-  return { balances, transfers };
+  return { balances, transfers, breakdown: Object.fromEntries(accounts) };
 }
