@@ -1,10 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../lib/http.js";
 import { feedback, notice } from "../lib/feedback.js";
+import { applyOptimisticUpdate, isOptimisticResource } from "./optimistic.js";
 
 export function useWorkspaceMutation({
   client,
   id,
+  user,
   householdKey,
   summaryKey,
   notify,
@@ -15,31 +17,12 @@ export function useWorkspaceMutation({
     networkMode: "always",
     mutationFn: ({ path: reqPath, data, method }) => api(reqPath, data, method),
     onMutate: async ({ path: resource, data, method }) => {
-      const [, flatId, collection, recordId, extra] = resource.split("/");
-      const canPreview =
-        resource.startsWith("households/") &&
-        flatId === id &&
-        recordId &&
-        !extra &&
-        ((collection === "notes" && ["PATCH", "DELETE"].includes(method)) ||
-          (collection === "shopping-items" && method === "DELETE"));
-      if (!canPreview) return;
+      if (!isOptimisticResource(resource, id)) return;
       await client.cancelQueries({ queryKey: summaryKey, exact: true });
       const previous = client.getQueryData(summaryKey);
-      if (!previous) return;
-      const field = collection === "notes" ? "notes" : "shopping";
-      const rows = previous[field] || [];
-      const next =
-        method === "DELETE"
-          ? rows.filter((row) => row._id !== recordId)
-          : rows
-              .map((row) =>
-                row._id === recordId ? { ...row, pinned: data.pinned } : row,
-              )
-              .sort(
-                (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
-              );
-      client.setQueryData(summaryKey, { ...previous, [field]: next });
+      const next = applyOptimisticUpdate(previous, resource, data, method, user);
+      if (!next) return;
+      client.setQueryData(summaryKey, next);
       return { key: summaryKey, previous };
     },
     onError: (error, _variables, optimistic) => {
@@ -86,10 +69,7 @@ export function useWorkspaceMutation({
       if (reqPath.startsWith("households/") && (result?.ok || result?.code)) {
         const [icon, text, soundKind] = notice(variables);
         if (soundKind) feedback(soundKind);
-        notify(
-          text,
-          icon === "schedule" || icon === "cancel" ? "warning" : "success",
-        );
+        notify(text, icon === "schedule" || icon === "cancel" ? "warning" : "success");
       }
       if (reqPath.startsWith("households/" + id + "/")) {
         const [, , collection, , action] = reqPath.split("/");
@@ -101,11 +81,7 @@ export function useWorkspaceMutation({
         await client.invalidateQueries();
       }
       if (result?.id) {
-        notify(
-          reqPath.endsWith("/join")
-            ? "You joined the household"
-            : "Household created",
-        );
+        notify(reqPath.endsWith("/join") ? "You joined the household" : "Household created");
         navigate("/households/" + result.id);
       }
       done?.();

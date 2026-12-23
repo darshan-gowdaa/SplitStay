@@ -2283,12 +2283,17 @@ m3e-dialog p {
   display: flex;
   align-items: center;
   gap: 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-height: 76px;
+}
+.profile-hero-row .blob-avatar {
+  flex: none;
 }
 .profile-hero-info {
   display: grid;
   gap: 4px;
   min-width: 0;
+  flex: 1;
 }
 .profile-hero-email {
   margin: 0;
@@ -2413,6 +2418,8 @@ m3e-card.demo-person {
   border: 0;
   border-radius: var(--radius-md);
   cursor: pointer;
+  min-height: 138px;
+  box-sizing: border-box;
 }
 .demo-identity,
 .demo-person.static-person {
@@ -2583,11 +2590,47 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
 /* ============================================================
    M3E Skeleton Placeholders (zero CLS, matches final radii)
    ============================================================ */
+m3e-skeleton {
+  display: block;
+}
+m3e-icon-button:not(:defined) {
+  display: inline-grid;
+  width: 48px;
+  height: 48px;
+}
+m3e-expansion-panel:not(:defined) {
+  display: block;
+  min-height: 72px;
+}
+[data-optimistic="true"] {
+  opacity: 0.65;
+  transition: opacity 150ms var(--ease-ui);
+}
 .skel-page,
 .skel-list,
 .skel-stack {
   display: grid;
   gap: 12px;
+}
+.skel-stack-tight {
+  gap: 6px;
+}
+.skel-av-profile {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+.skel-profile-name {
+  width: 112px;
+  height: 22px;
+}
+.skel-profile-email {
+  width: min(210px, 56vw);
+  height: 18px;
+}
+.skel-profile-meta {
+  width: min(176px, 48vw);
+  height: 18px;
 }
 .skel-panel .pad {
   gap: 12px;
@@ -2725,8 +2768,11 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
   pointer-events: none;
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 16px 10px;
+  align-content: center;
+  gap: 6px;
+  min-height: 138px;
+  box-sizing: border-box;
+  padding: 16px 8px;
   border-radius: var(--radius-md);
   border: 1px solid var(--hairline);
 }
@@ -2800,9 +2846,25 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
   display: grid;
   gap: 12px;
 }
-.ssr-skel-list .ssr-skel-card {
-  min-height: 52px;
+.ssr-skel-card-row {
+  min-height: 64px;
+  height: 64px;
+}
+.ssr-skel-bar {
+  width: 220px;
+  height: 44px;
+}
+.ssr-skel-search {
+  width: 100%;
   height: 52px;
+}
+.ssr-skel-row-bill {
+  width: 100%;
+  height: 74px;
+}
+.ssr-skel-profile-hero {
+  width: 100%;
+  height: 116px;
 }
 .ssr-skel-brand,
 .ssr-skel-pill,
@@ -2812,7 +2874,12 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
 .ssr-skel-title,
 .ssr-skel-hero,
 .ssr-skel-kpi,
-.ssr-skel-card {
+.ssr-skel-card,
+.ssr-skel-card-row,
+.ssr-skel-bar,
+.ssr-skel-search,
+.ssr-skel-row-bill,
+.ssr-skel-profile-hero {
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--fg) 7%, transparent) 25%,
@@ -2832,7 +2899,12 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
   .ssr-skel-title,
   .ssr-skel-hero,
   .ssr-skel-kpi,
-  .ssr-skel-card {
+  .ssr-skel-card,
+  .ssr-skel-card-row,
+  .ssr-skel-bar,
+  .ssr-skel-search,
+  .ssr-skel-row-bill,
+  .ssr-skel-profile-hero {
     animation: none;
   }
 }
@@ -2905,24 +2977,30 @@ html[data-mode="light"] :is(.landing, .fallback, .loading, .ssr-loading-shell) {
   width: 100%;
 }
 @media (min-width: 800px) {
-  .ssr-skel-rail {
+  .ssr-loading-shell .ssr-skel-rail {
     position: fixed;
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 88px;
-    padding: 16px 12px;
-    border-radius: var(--round);
-    border: 1px solid var(--hairline);
-    background: var(--panel);
-    display: grid;
-    justify-items: center;
-    gap: 18px;
+    inset: 0 auto 0 0;
+    width: var(--nav-rail-width);
+    padding-block-start: 88px;
+    border-inline-end: 1px solid var(--hairline);
+    background: var(--md-sys-color-surface-container, #eef1f7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    box-sizing: border-box;
+    z-index: 2;
+  }
+  .ssr-loading-shell main.shell.has-nav.ssr-shell {
+    margin-left: var(--nav-rail-width);
+    margin-right: auto;
+    padding: 0 24px 96px;
+    max-width: min(1260px, calc(100% - var(--nav-rail-width)));
   }
   .ssr-skel-dot {
-    width: 44px;
+    width: 56px;
     height: 36px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--pill);
   }
 }
 

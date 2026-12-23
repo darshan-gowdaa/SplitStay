@@ -90,7 +90,7 @@ function Screen({ theme }) {
   const accessLost = [401, 403, 404].includes(flatQuery.error?.status);
   const flat = user && !accessLost ? flatQuery.data : null;
 
-  const mutation = useWorkspaceMutation({ client, id, householdKey, summaryKey, notify, navigate, setInvites });
+  const mutation = useWorkspaceMutation({ client, id, user, householdKey, summaryKey, notify, navigate, setInvites });
   useEffect(() => { if (!online) notify("You’re offline. Reconnect before saving.", "warning"); }, [online, notify]);
 
   const mutate = mutation.mutate;

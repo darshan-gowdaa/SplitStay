@@ -53,7 +53,7 @@ export function PinboardCard({ flat, userId, admin, busy, save }) {
       ) : (
         <div className="ledger-list">
           {flat.notes.map((n) => (
-            <div className="ledger-row" key={n._id}>
+            <div className="ledger-row" key={n._id} data-optimistic={n.isOptimistic ? "true" : undefined}>
               <span className="ledger-row-icon icon-subtle">
                 <Icon name={n.pinned ? "push_pin" : "sticky_note_2"} filled={Boolean(n.pinned)} />
               </span>

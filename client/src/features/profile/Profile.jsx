@@ -12,10 +12,11 @@ import { ProfileDialogs } from "./ProfileDialogs.jsx";
 function ProfileHeaderSkeleton() {
   return (
     <div className="profile-hero-row" role="status" aria-label="Loading profile">
-      <m3e-skeleton animation="wave" shape="circular" className="skel-av-hero" />
-      <div className="skel-stack">
-        <m3e-skeleton animation="wave" shape="rounded" className="skel-title" />
-        <m3e-skeleton animation="wave" shape="rounded" className="skel-line short" />
+      <m3e-skeleton animation="wave" shape="circular" className="skel-av-profile" />
+      <div className="profile-hero-info skel-stack-tight">
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-profile-name" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-profile-email" />
+        <m3e-skeleton animation="wave" shape="rounded" className="skel-profile-meta" />
       </div>
     </div>
   );

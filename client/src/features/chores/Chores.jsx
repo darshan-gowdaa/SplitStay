@@ -71,7 +71,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
           const isToday = !c.done && c.due === now;
           const canAct = admin || user.id === c.uid;
           return (
-            <div className="task" key={c._id}>
+            <div className="task" key={c._id} data-optimistic={c.isOptimistic ? "true" : undefined}>
               <div className="ledger-row-head">
                 <Avatar name={name(c.uid)} size={36} />
                 <div className="row-main">

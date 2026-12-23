@@ -14,9 +14,7 @@ export function UpiCard({ currentMember, userId, busy, save, copyText }) {
             Shown when flatmates tap Pay via UPI so they get your QR code & app links
           </small>
         </div>
-        <span className="ledger-row-icon">
-          <Brand name="upi" />
-        </span>
+        <Brand name="upi" />
       </div>
       <form
         onSubmit={(e) => {

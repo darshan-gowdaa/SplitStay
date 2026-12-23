@@ -1,6 +1,13 @@
 export default function Loading({ variant = "dashboard" } = {}) {
   const dashboard = variant === "dashboard";
-  const household = dashboard || variant === "household";
+  const bills = variant === "bills";
+  const settle = variant === "settle";
+  const chores = variant === "chores";
+  const profile = variant === "profile";
+  const settings = variant === "settings";
+  const household =
+    dashboard || bills || settle || chores || profile || settings || variant === "household";
+
   return (
     <div
       className="ssr-loading-shell"
@@ -16,9 +23,7 @@ export default function Loading({ variant = "dashboard" } = {}) {
           ))}
         </aside>
       )}
-      <main
-        className={household ? "shell has-nav ssr-shell" : "shell ssr-shell"}
-      >
+      <main className={household ? "shell has-nav ssr-shell" : "shell ssr-shell"}>
         <div className="ssr-skel-header">
           <div className="ssr-skel-brand" />
           <div className="ssr-skel-head-actions">
@@ -31,27 +36,53 @@ export default function Loading({ variant = "dashboard" } = {}) {
           <div className="ssr-skel-kicker" />
           <div className="ssr-skel-title" />
         </div>
-        {dashboard ? (
-          <div className="ssr-skel-bento-top">
-            <div className="ssr-skel-hero" />
-            <div className="ssr-skel-kpi-grid">
-              <div className="ssr-skel-kpi" />
-              <div className="ssr-skel-kpi" />
-              <div className="ssr-skel-kpi" />
-              <div className="ssr-skel-kpi" />
+        {dashboard && (
+          <>
+            <div className="ssr-skel-bento-top">
+              <div className="ssr-skel-hero" />
+              <div className="ssr-skel-kpi-grid">
+                <div className="ssr-skel-kpi" />
+                <div className="ssr-skel-kpi" />
+                <div className="ssr-skel-kpi" />
+                <div className="ssr-skel-kpi" />
+              </div>
             </div>
-          </div>
-        ) : (
+            <div className="ssr-skel-bento-main">
+              <div className="ssr-skel-card" />
+              <div className="ssr-skel-card" />
+            </div>
+          </>
+        )}
+        {bills && (
           <div className="ssr-skel-list" aria-hidden="true">
-            {[1, 2, 3, 4].map((i) => (
-              <div className="ssr-skel-card" key={i} />
-            ))}
+            <div className="ssr-skel-bar" />
+            <div className="ssr-skel-search" />
+            <div className="ssr-skel-row-bill" />
+            <div className="ssr-skel-row-bill" />
+            <div className="ssr-skel-row-bill" />
+            <div className="ssr-skel-row-bill" />
           </div>
         )}
-        {dashboard && (
-          <div className="ssr-skel-bento-main">
+        {profile && (
+          <div className="ssr-skel-list" aria-hidden="true">
+            <div className="ssr-skel-profile-hero" />
+            <div className="ssr-skel-bento-main">
+              <div className="ssr-skel-card" />
+              <div className="ssr-skel-card" />
+            </div>
+          </div>
+        )}
+        {(settle || chores || settings) && (
+          <div className="ssr-skel-bento-main" aria-hidden="true">
             <div className="ssr-skel-card" />
             <div className="ssr-skel-card" />
+          </div>
+        )}
+        {!dashboard && !bills && !profile && !settle && !chores && !settings && (
+          <div className="ssr-skel-list" aria-hidden="true">
+            {[1, 2, 3, 4].map((i) => (
+              <div className="ssr-skel-card-row" key={i} />
+            ))}
           </div>
         )}
       </main>

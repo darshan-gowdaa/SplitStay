@@ -76,6 +76,7 @@ export const ShoppingList = memo(function ShoppingList({
               <form
                 className="ledger-row-stack"
                 key={shopItem._id}
+                data-optimistic={shopItem.isOptimistic ? "true" : undefined}
                 onSubmit={(event) => {
                   event.preventDefault();
                   const input = event.currentTarget.elements.cost;
