@@ -1,80 +1,184 @@
+<div align="center">
+
+<img src="docs/home-1280.png" alt="SplitStay desktop overview showing Gulmohar House balances, monthly spending, recent expenses, and chores" width="100%" />
+
 # SplitStay
 
-Flatmates can split INR expenses, confirm repayments, share a shopping list and rotate chores. Dates follow `Asia/Kolkata`.
+Flatmates should not need a spreadsheet or three WhatsApp arguments to figure out who paid for electricity. SplitStay tracks shared INR bills, chores, shopping lists, and repayments in one clean MERN app built for shared flats and PGs.
 
-Try the grocery split on the welcome page without signing up. In the demo, open **Preview app states** to switch between payment, chore and connection examples.
+<p>
+  <a href="https://splitstay-rouge.vercel.app"><img src="https://shieldcn.dev/badge/Live%20App-Open-255cba.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=255cba&valueColor=ffffff" alt="Live App"></a>
+  <a href="https://splitstay-rouge.vercel.app/demo"><img src="https://shieldcn.dev/badge/Demo-Gulmohar%20House-4c6d8e.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=4c6d8e&valueColor=ffffff" alt="Live Demo"></a>
+  <img src="https://shieldcn.dev/badge/Stack-MERN%20%2B%20Next.js%2016-538a5d.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=538a5d&valueColor=ffffff" alt="MERN Stack">
+  <img src="https://shieldcn.dev/badge/UI-M3E%202.16.0-66659e.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=66659e&valueColor=ffffff" alt="Material 3 Expressive">
+  <img src="https://shieldcn.dev/badge/Currency-INR%20(Paise)-986b2e.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=986b2e&valueColor=ffffff" alt="INR integer paise">
+  <a href="https://github.com/darshan-gowdaa/SplitStay/actions"><img src="https://shieldcn.dev/github/actions/workflow/status/darshan-gowdaa/SplitStay/ci.yml.svg?branch=master&label=CI&radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=538a5d&valueColor=ffffff" alt="CI Status"></a>
+</p>
 
-> **Core promise:** Know what you owe, what needs doing and what’s happening at home.
+<sub>Know what you owe, what needs doing, and what is happening at home. Dates run on Asia/Kolkata.</sub>
 
-## Features
+</div>
 
-- **Exact INR splitting**: Equal, exact ₹, percentage (basis points), and whole shares using integer paise + `BigInt` proportional allocation with live remaining preview.
-- **Receiver-confirmed settlements**: External payments only — pending and rejected records never alter balances. Confirmation re-verifies `ledger(flat).transfers` to block stale or double confirmations (`409`). Payers can cancel pending records or record partial payments.
-- **Shared chores & shopping**: Daily, weekly, fortnightly, and monthly rotations in joining order; friendly relative dates (`Today`, `Tomorrow`, `Overdue`); filter chips (`All`, `Mine`, `Overdue`); shared shopping list with one-tap equal split or removal.
-- **Expenses & disputes**: Search and filter chips (`All`, `You paid`, `Disputed`, `Monthly`), curated Indian flat categories, duplicate expense, discussion/dispute threads, monthly recurring bills with idempotent posting.
-- **Reports & move-out**: Monthly category trends with previous-month comparison, safe CSV export (formula-injection protected), and printable move-out statement.
-- **Personalization (M3E + Orion Store-inspired)**: Blue tonal default (`Ocean` `#255cba`, `tonal-spot`); System, Light, Dark, Dusk, and OLED black modes remembered via `splitstay_mode` cookie + `localStorage` (zero flash across SSR routes); 8 curated seed palettes + custom seed; all 9 MCU scheme variants; contrast levels; density; typeface & scale (`90%–135%`); home section visibility; global discreet privacy mode; motion mode (`Expressive`, `Smooth`, `Off`); optional Web Audio confirmation cues (disabled by default, server-confirmed only).
+---
+
+## The problem
+
+Living in a shared flat in India means juggling rent, Wi-Fi, water cans, Zepto/Swiggy orders, chores, and move-out math. Existing tools either split bills without chores and shopping, rely on floating-point math that drops paise, or mark someone settled the moment they say "paid" instead of letting the receiver verify it.
+
+SplitStay keeps every shared responsibility in one household workspace, stores all money as exact integer paise, and only changes balances once the receiver confirms an external UPI, bank, or cash payment.
+
+## Links
+
+- **Live application:** [splitstay-rouge.vercel.app](https://splitstay-rouge.vercel.app)
+- **Populated demo sandbox:** [splitstay-rouge.vercel.app/demo](https://splitstay-rouge.vercel.app/demo) (no password required, fictional data only)
+- **Source code:** [github.com/darshan-gowdaa/SplitStay](https://github.com/darshan-gowdaa/SplitStay)
+
+## Screenshots
+
+<div align="center">
+  <img src="docs/home-360.png" alt="Mobile Home overview" width="32%" />
+  <img src="docs/bills.png" alt="Expenses list and filters" width="32%" />
+  <img src="docs/settle.png" alt="Settle up and receiver confirmation" width="32%" />
+</div>
+<div align="center">
+  <img src="docs/chores.png" alt="Chores rotation and workload balance" width="32%" />
+  <img src="docs/flat.png" alt="Flat members, invites, and pinboard" width="32%" />
+  <img src="docs/profile-360.png" alt="Profile UPI ID, QR code, and received screenshots" width="32%" />
+</div>
+<div align="center">
+  <img src="docs/upi.png" alt="UPI payment sheet and proof upload" width="32%" />
+  <img src="docs/reports.png" alt="Monthly spending reports and move-out statement" width="32%" />
+  <img src="docs/night.png" alt="OLED dark mode overview" width="32%" />
+</div>
+<div align="center">
+  <img src="docs/settings-360.png" alt="Settings and theme customization" width="32%" />
+  <img src="docs/appearance.png" alt="Appearance palette and spring controls" width="32%" />
+  <img src="docs/demo.png" alt="Demo flatmate picker" width="32%" />
+</div>
+<div align="center">
+  <img src="docs/welcome-360.png" alt="Welcome page with interactive split preview" width="32%" />
+  <img src="docs/login-360.png" alt="Login screen" width="32%" />
+</div>
+
+## Features & workflows
+
+- **Exact INR splitting** — Equal, exact amount, percentage (basis points), and whole shares using integer paise and `BigInt` largest-remainder allocation. Includes an itemized receipt splitter with proportional GST and tip math.
+- **Receiver-confirmed settlements** — SplitStay records payments made outside the app (UPI, bank, cash). Pending and rejected records never alter balances. Confirmation re-checks `ledger(flat).transfers` to reject stale or duplicate confirmations (`409`).
+- **UPI handoff & payment proofs** — Save a default UPI ID and QR screenshot on Profile. Flatmates get deep links for UPI apps, a generated QR code, optional UTR entry (with duplicate detection), and magic-byte-verified proof image uploads (`POST/GET /settlements/:paymentId/proof`).
+- **Expenses, disputes & recurring bills** — Search, filter (`All`, `You paid`, `Disputed`, `Monthly`), sort with deterministic `_id` tie-breakers, duplicate entries, open/resolve dispute threads, and generate monthly recurring bills idempotently.
+- **Shared chores & shopping list** — Daily, weekly, fortnightly, and monthly rotations, fair-load assignment suggestions, claim/reassign actions, relative due labels (`Today`, `Tomorrow`, `Overdue`), and one-tap conversion of shopping items into equal expenses.
+- **Reports & move-out workflow** — Monthly category trends, CSV export with formula-injection protection, printable move-out statement, and guards blocking member removal until balance, pending payments, and chores are cleared.
+- **Optimistic non-financial UX** — Instant UI with automatic rollback on failure for house notes, shopping list items, and chore actions (`PATCH` completion included). Financial balances and settlements stay strictly server-confirmed.
+- **Personalization & accessibility** — Material 3 Expressive (`@m3e/web` 2.16.0) with blue tonal default (`Ocean` `#255cba`), System/Light/Dark/Dusk/OLED modes persisted via SSR cookie (`splitstay_mode`), 9 MCU scheme variants, density/font/radius sliders, discreet privacy mode, optional confirmation tones (off by default), and route-matched skeletons with zero document reloads across nav links.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, Next.js 16 App Router, TanStack Query, Motion, Recharts, CSS Modules & semantic tokens |
+| Design system | Material 3 Expressive (`@m3e/web` 2.16.0), Material Color Utilities, `@blobatar/react`, Roboto Flex |
+| Backend | Node.js, Express 5 (security host: Helmet, CSP nonce, CORS, CSRF header, rate limiting), Next.js `/api/**` Route Handlers |
+| Database | MongoDB, Mongoose 9 (standalone-safe compensation rollbacks, indexed `SettlementProof` & `UserQr` collections) |
+| Validation & math | Zod (strict schemas), shared pure integer-paise `allocatePaise` & `ledger` |
+| Testing & CI | Vitest, Supertest, Playwright, `@axe-core/playwright`, ESLint, GitHub Actions (`npm audit`, failure artifacts) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Next.js 16 + React + TanStack Query"] -->|"Same-origin JSON + X-SplitStay:1"| API["Express 5 Security Host + Next Route Handlers"]
+  API --> SVC["Domain Services (auth, households, expenses, settlements, chores)"]
+  SVC --> DB["MongoDB + Mongoose 9"]
+  SVC --> MATH["Shared Integer-Paise Math (shared/money.js, shared/ledger.js)"]
+```
+
+```text
+app/            SSR pages, metadata, manifest.js, loading skeletons, /api/** Route Handlers
+client/src/     M3E shell (<= 200 LOC per file), design tokens, Appearance settings, features
+server/src/     Express 5 security middleware, domain services, Mongoose models, seed/demo
+shared/         Pure split allocation (BigInt) and debt-simplification ledger math
+tests/          Unit, security, and integration tests
+e2e/            Playwright browser, Axe accessibility, and SEO checks
+```
+
+### Engineering choices
+
+- **Integer paise everywhere:** Decimal strings are parsed strictly; floating-point arithmetic is never used for splits or balances. Every household's net balances sum to zero.
+- **Standalone MongoDB safety:** Multi-collection updates (profile UPI sync, QR uploads, payment proof attachments) write primary state first and compensate on secondary failure instead of requiring a replica-set transaction.
+- **SPA navigation without shadow-DOM reloads:** `<m3e-nav-item>` and header Settings `<m3e-icon-button>` run in pure button mode (no internal `href` anchor bypassing `preventDefault()`), keeping transitions fast with instant skeletons and zero white flashes.
+- **Strict module size:** Every production JS/JSX file under `client/src/` and `server/src/` is kept at or below 200 lines.
 
 ## Run locally
 
-Install Node 26 and npm. From the repository root:
+Requires Node.js 26 and npm.
 
 ```sh
+git clone https://github.com/darshan-gowdaa/SplitStay.git
+cd SplitStay
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. First launch downloads MongoDB via `mongodb-memory-server-core`. Local records persist in `.local-db`.
+Open `http://localhost:3000`. On first launch, `mongodb-memory-server-core` downloads a local MongoDB binary and stores records in `.local-db` (no external setup needed).
 
-### Live & Populated Demo (Gulmohar House, Bengaluru)
-
-- **Live deployment**: https://splitstay-rouge.vercel.app
-- **Live demo sandbox**: https://splitstay-rouge.vercel.app/demo (enabled via `ENABLE_DEMO=true`, isolated `@demo.splitstay.invalid` accounts)
-
-For local demo:
+### Run the populated demo locally
 
 ```sh
 npm run build
 npm run demo
 ```
 
-Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (5 fictional flatmates, sample INR expenses, recurring bills, disputes, shopping list, chores, and an empty `"New flat"` household). No password is required. Use fictional data only. Visitors share demo changes. The payment dialog disables UPI links and payment QR generation in demo mode. Local demo runs only on `127.0.0.1` with a disposable database.
+Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (Gulmohar House, Bengaluru — 5 fictional members, recurring bills, disputes, shopping items, chores, and an empty `"New flat"` household). Local demo binds to `127.0.0.1` with a disposable database. UPI deep links and QR generation are disabled in demo mode.
 
-## Architecture
-
-```mermaid
-flowchart LR
-  A[Next.js 16 App Router + TanStack Query] -->|same origin JSON + X-SplitStay:1| B[Express 5 security + Next route handlers]
-  B --> C[Domain Services]
-  C --> D[Mongoose 9 & MongoDB]
-  C --> E[Shared Integer-Paise Math]
-```
-
-- `app/` — SSR public landing page (`/` with canonical, OG, Twitter, `SoftwareApplication` JSON-LD), route layouts, metadata, and `/api/**` Route Handlers.
-- `client/src/` — M3E (`@m3e/web` 2.16.0) UI shell, semantic design tokens, Appearance settings, `/design` fixture gallery, and feature modules.
-- `server/src/` — Express 5 security host (Helmet, CSP nonce, `TRUST_PROXY`, rate limiting), auth, households, expenses, settlements, chores, and demo seed.
-- `shared/` — Pure deterministic split (`allocatePaise`) and ledger/simplification (`ledger`) logic.
-- `e2e/` — Playwright E2E + Axe accessibility + SEO crawler checks.
-
-## Verify
+## Testing & verification
 
 ```sh
-npm run lint
-npm test          # builds production Next app + runs Vitest & Supertest
+npm run lint                                    # ESLint across app, client, server, tests, e2e
+npm test                                        # Production Next build + Vitest & Supertest (19/19 files)
 npx playwright install chromium
-npm run test:e2e
-npm audit
+npm run test:e2e                                # 13 Playwright E2E + Axe checks (~55s in CI)
+npm audit --omit=dev --audit-level=high         # Dependency audit (0 vulnerabilities)
 ```
 
-## Screenshots
+Recent verified checks on GitHub Actions CI ([run 51343758421](https://github.com/darshan-gowdaa/SplitStay/actions/runs/51343758421)):
+- `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities
+- Vitest + Supertest: 19/19 test files passed (including proof upload/read HTTP integration tests and property-based money tests)
+- Playwright E2E + Axe: 13/13 passed in 54.5s
+- Live navigation probe on `splitstay-rouge.vercel.app`: 0 document reloads and 0 console errors across all 7 destinations (`Bills`, `Settle`, `Chores`, `Flat`, `Home`, `Settings`, `Profile`)
+- Live CLS audit: mobile `/demo` `0.0003`, desktop `/demo` `0`, mobile `/profile` `0.0018`, mobile `/members` horizontal overflow `0px`
 
-[Welcome](docs/welcome-360.png) · [Login](docs/login-360.png)
+## AI development experience (Code0)
 
-[Demo](docs/demo.png) · [Phone](docs/home-360.png) · [Desktop](docs/home-1280.png) · [OLED](docs/night.png) · [Bills](docs/bills.png) · [Settle](docs/settle.png) · [Chores](docs/chores.png) · [Flat](docs/flat.png) · [Appearance](docs/appearance.png) · [Profile](docs/profile-360.png) · [UPI practice](docs/upi.png) · [Statement](docs/reports.png)
+This assignment requires documenting real usage of the [Code0 (CodeZero) VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) (`frigga.code0`).
 
-## Documentation
+How Code0 works: CodeZero indexes repositories locally into a system-wide code graph (so source code stays local) and acts as a context-aware agent driver over your chosen coding agent or OpenRouter chat provider, following an **Explore -> Plan -> Approve -> Build** workflow with a built-in visual Git view and Frigga-synced plans.
 
+The table below is an unpopulated template — replace each row only with activities you actually ran in Code0, along with what you independently checked and verified:
+
+| # | Development task | How Code0 helped | Independent verification | Outcome |
+|---|---|---|---|---|
+| 1 | _Add task from your Code0 session (e.g., exploring `shared/ledger.js` debt simplification)_ | _How graph context / plan mode helped_ | _Command, test, or manual check you ran_ | _Final change & commit_ |
+| 2 | _Add task (e.g., implementing an API route or Zod validator)_ | _Describe prompt and context used_ | _Test or curl check you ran_ | _Final result_ |
+| 3 | _Add task (e.g., debugging a UI state or settlement edge case)_ | _What Code0 surfaced_ | _Reproduction steps and fix check_ | _Final result_ |
+| 4 | _Add task (e.g., refactoring a component or writing tests)_ | _Plan reviewed and approved_ | _Lint/test output verified_ | _Final result_ |
+
+## Known limitations
+
+<details>
+<summary>Expand limitations and deferred items</summary>
+
+- **External payments only:** SplitStay records UPI, bank, and cash payments made outside the app; it does not connect to banks or verify transfers automatically.
+- **Demo data is shared:** On `/demo`, visitors share fictional households (`@demo.splitstay.invalid`). Reset/cleanup is periodic and personal banking data must never be entered there.
+- **In-memory rate limiting:** Express rate limits use `MemoryStore` by default; multi-instance serverless deployments should back rate limiting with Redis or an edge limiter.
+- **Paginated dashboard summaries:** On households with more than 20 items, the `Members` spending chart and `Harmony` scores reflect the current page and label it explicitly as `(current page)`.
+- **No password-reset email delivery:** Account password reset is intentionally omitted until a real SMTP/transactional email provider is configured.
+- **No `ENABLE_DEMO=true` CI job yet:** Automated Playwright CI runs with demo mode disabled to verify production safety checks (`e2e/session.pw.js`).
+
+</details>
+
+## More documentation
+
+- [Architecture](docs/ARCHITECTURE.md) · [API Reference](docs/API.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Motion](docs/MOTION.md)
+- [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Demo Guide](docs/DEMO.md) · [Deploy](docs/DEPLOY.md)
 - [Audit](docs/AUDIT.md) · [Research](docs/RESEARCH.md) · [Improvements](docs/IMPROVEMENTS.md) · [Roadmap](docs/ROADMAP.md)
-- [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Motion](docs/MOTION.md)
-- [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Demo](docs/DEMO.md) · [Deploy](docs/DEPLOY.md)
-- [Interview Guide (42 Q&As + 5-min demo)](docs/EXPLAIN.md) · [Verification](docs/VERIFICATION.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
+- [Interview Guide](docs/EXPLAIN.md) · [Verification](docs/VERIFICATION.md) · [Known Limitations](docs/KNOWN_LIMITATIONS.md) · [Code0 Log Template](docs/CODE0_LOG.md)
