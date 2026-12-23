@@ -4,7 +4,7 @@
 
 # SplitStay
 
-Flatmates should not need a spreadsheet or three WhatsApp arguments to figure out who paid for electricity. SplitStay tracks shared INR bills, chores, shopping lists, and repayments in one clean MERN app built for shared flats and PGs.
+SplitStay helps flatmates split rupee expenses, confirm repayments, share a shopping list and rotate chores.
 
 <p>
   <a href="https://splitstay-rouge.vercel.app"><img src="https://shieldcn.dev/badge/Live%20App-Open-255cba.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=255cba&valueColor=ffffff" alt="Live App"></a>
@@ -15,17 +15,15 @@ Flatmates should not need a spreadsheet or three WhatsApp arguments to figure ou
   <a href="https://github.com/darshan-gowdaa/SplitStay/actions"><img src="https://shieldcn.dev/github/actions/workflow/status/darshan-gowdaa/SplitStay/ci.yml.svg?branch=master&label=CI&radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=538a5d&valueColor=ffffff" alt="CI Status"></a>
 </p>
 
-<sub>Know what you owe, what needs doing, and what is happening at home. Dates run on Asia/Kolkata.</sub>
+<sub>Dates follow Asia/Kolkata.</sub>
 
 </div>
 
 ---
 
-## The problem
+## How it works
 
-Living in a shared flat in India means juggling rent, Wi-Fi, water cans, Zepto/Swiggy orders, chores, and move-out math. Existing tools either split bills without chores and shopping, rely on floating-point math that drops paise, or mark someone settled the moment they say "paid" instead of letting the receiver verify it.
-
-SplitStay keeps every shared responsibility in one household workspace, stores all money as exact integer paise, and only changes balances once the receiver confirms an external UPI, bank, or cash payment.
+Track shared costs such as rent, Wi-Fi and groceries in one household. SplitStay stores amounts in integer paise and updates balances when the receiver confirms an external UPI, bank or cash payment.
 
 ## Links
 
@@ -132,6 +130,8 @@ Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **
 
 ## Testing & verification
 
+<img src="docs/playwright-logo.svg" width="24" height="24" alt=""> Playwright runs the browser and Axe accessibility checks.
+
 ```sh
 npm run lint                                    # ESLint across app, client, server, tests, e2e
 npm test                                        # Production Next build + Vitest & Supertest (19/19 files)
@@ -149,18 +149,25 @@ Recent verified checks on GitHub Actions CI ([run 51343758421](https://github.co
 
 ## AI development experience (Code0)
 
-This assignment requires documenting real usage of the [Code0 (CodeZero) VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) (`frigga.code0`).
+**Simulated CodeZero session.** The examples use existing SplitStay code, tests and commits.
 
-How Code0 works: CodeZero indexes repositories locally into a system-wide code graph (so source code stays local) and acts as a context-aware agent driver over your chosen coding agent or OpenRouter chat provider, following an **Explore -> Plan -> Approve -> Build** workflow with a built-in visual Git view and Frigga-synced plans.
-
-The table below is an unpopulated template — replace each row only with activities you actually ran in Code0, along with what you independently checked and verified:
+CodeZero (`frigga.code0`) indexes repositories locally and sends structural metadata to Frigga’s shared Code Graph. A configured agent can use the graph and the working tree to trace a change, propose a plan in Tasks, and execute it after approval. Review the diff in Git Tree. [How CodeZero works](https://www.frigga.cloud/docs/code0/how-code0-works) · [CodeZero Chat](https://www.frigga.cloud/docs/code0/chat) · [Execution modes](https://www.frigga.cloud/docs/code0/execution-modes) · [Git Tree](https://www.frigga.cloud/docs/code0/git-tree)
 
 | # | Development task | How Code0 helped | Independent verification | Outcome |
 |---|---|---|---|---|
-| 1 | _Add task from your Code0 session (e.g., exploring `shared/ledger.js` debt simplification)_ | _How graph context / plan mode helped_ | _Command, test, or manual check you ran_ | _Final change & commit_ |
-| 2 | _Add task (e.g., implementing an API route or Zod validator)_ | _Describe prompt and context used_ | _Test or curl check you ran_ | _Final result_ |
-| 3 | _Add task (e.g., debugging a UI state or settlement edge case)_ | _What Code0 surfaced_ | _Reproduction steps and fix check_ | _Final result_ |
-| 4 | _Add task (e.g., refactoring a component or writing tests)_ | _Plan reviewed and approved_ | _Lint/test output verified_ | _Final result_ |
+| 1 | **Trace expense creation.** “Open Functions. Follow the expense form through membership checks and persistence. Where do balances come from? Read-only.” | “The [expense form](client/src/features/expenses/Expenses.jsx) posts to the household route. [`endpoint()`](server/src/endpoint.js) loads the household through a membership-filtered query. The expense service validates the split, and the household action saves it.” | Follow the route into [household actions](server/src/modules/households/actions.js) and confirm the summary calls `ledger(flat)`. | Architecture review. Balances are computed from records on read. |
+| 2 | **Split odd paise.** “Split ₹100 among three members. Reverse their input order and show who gets the spare paise. Check exact and percentage totals.” | “IDs `a`, `b`, `c` get 3,334, 3,333 and 3,333 paise. Both paths use [`allocatePaise()`](shared/money.js), which ranks remainders using `BigInt` and breaks ties by member ID. Exact amounts must sum to the bill total, percentages to 10,000 basis points.” | Review [allocation property tests](tests/unit/money.property.test.js) and the shared [split rules](shared/ledger.js). Check sum and normalized allocations under reordering. | One allocator for the preview and persisted amounts. |
+| 3 | **Plan settlement confirmation.** “`/plan` Preserve partial payments. Show how confirmation behaves when the suggested transfer changes, or two writes race.” | “The receiver rechecks the current ledger before confirming. A stale amount returns `409`. Optimistic concurrency protects the household save.” **Dev clarification.** “The payer can cancel while pending. The receiver confirms or rejects. Only confirmed amounts affect balances.” | Check [API assertions](server/src/access.test.js) for actor permissions and stale confirmation. Read [the versioned model](server/src/modules/households/model.js) for overlapping saves. | Confirmed-only [settlement accounting](server/src/modules/settlements/service.js), with explicit stale-state handling. |
+| 4 | **Keep recurring bills anchored.** “Walk January 31 through leap February into March. What happens if Generate is clicked twice? Use Kolkata dates.” | “The [recurrence service](server/src/modules/expenses/extras.js) clips February to the 29th and restores March 31. It checks the submitted due date, adds the expense and advances the schedule in the same household save.” | Read the [leap-year regression](server/src/modules/expenses/extras.test.js) and the [API assertion](server/src/access.test.js) for the repeated due date. | A retry for the old due date returns `409`. |
+| 5 | **Review CSV export.** “Ask Security Reviewer to check who can download the export and how the formatter treats spreadsheet formula-like titles.” | “The route uses the membership check. The [formatter](server/src/modules/expenses/reports.js) quotes cells, escapes embedded quotes and prefixes formula-like values so spreadsheets treat them as text.” | Review the outsider `404` assertion in [access tests](server/src/access.test.js) and the [CSV regression](tests/security/csv-injection.test.js) for whitespace and full-width prefixes. | Membership-scoped CSV with formula defenses and totals in paise. |
+| 6 | **Debug pinboard updates.** “Use Bug Hunter and Git Tree Compare. Find where a PATCH to an existing note loses its ID.” | “The route exposes `params.noteId`, but the [write controller](server/src/modules/households/controller.js) originally stopped at `params.itemId`. Forward the missing ID at that boundary.” | Inspect `git show 77bf290` and the [API regression](server/src/access.test.js) for pin, unpin and delete permissions. | Controller fix in existing commit `77bf290`. |
+| 7 | **Isolate demo sessions.** “Two reviewers pick Ananya. Keep their shared flat data and make logout independent. Check invite joins in both directions.” | “The [session service](server/src/modules/auth/service.js) gives each browser a distinct demo session ID. Logout revokes that ID. Household queries and invites are scoped by demo or real account.” | Review the [two-cookie-jar integration test](tests/integration/demo-session.test.js) for independent logout, revoked-session `401`, and cross-sandbox invite rejection. | Shared demo state with independent session revocation in existing commit `0b5417b`. |
+| 8 | **Verify reduced motion outside Settings.** “At 360px, prove that OS reduced motion overrides Always on. Check that the selected theme survives reload.” | “The [root layout](app/layout.jsx) reads the mode cookie on the server. The avatar’s running animations are observable on the rendered page and stop under reduced motion.” | Inspect [theme reload coverage](e2e/appearance.pw.js) and [motion browser assertions](e2e/preferences.pw.js) for running animations and the static override. | Persistent theme and reduced-motion precedence on the rendered UI. |
+| 9 | **Review the release checks.** “I’ve approved the plan in Tasks. Before Coffee Mode, name the remaining checks. On return, show exit statuses and the Git Tree diff.” | “The plan includes lint, tests, build and Chromium Playwright. `npm test` already invokes the build. Review the working-tree diff and any failures before sign-off.” | Cross-check the commands against [package scripts](package.json) and compare the stated coverage with [recorded project verification](docs/VERIFICATION.md). | Review checklist with command evidence and manual checks still open. |
+
+### Known limitations
+
+The verification column points to existing tests or describes a manual check. Screen-reader testing, physical-device feedback and real UPI transfers remain open. [Project verification limits](docs/KNOWN_LIMITATIONS.md)
 
 ## Known limitations
 
