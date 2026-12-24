@@ -158,19 +158,27 @@ npm audit --omit=dev --audit-level=high
 
 These captures show CodeZero (`frigga.code0` 2.3.7) on the SplitStay repository. The chats used **Auto** for read-only analysis and **Planned** for a MongoDB seed proposal. The OpenRouter sessions show the models that actually responded after fallback. The source and test links record the checks behind each outcome.
 
-### Development tasks
+### Five Code0 development activities
 
 | Task | Session | What the repository confirms |
 | --- | --- | --- |
 | 1. Trace expense creation | Auto · Codex · [Chat](docs/code0-chat-expense.png) | The [HTTP endpoint](server/src/endpoint.js) uses a membership-scoped lookup before the [household action](server/src/modules/households/actions.js) saves the [validated split](server/src/modules/expenses/service.js). [API coverage](server/src/access.test.js) · [Browser coverage](e2e/flat.pw.js). |
 | 2. Find a pending payment outside the current page | Auto · Codex · [Chat](docs/code0-chat-trace-auto.png) | The API returns the receiver's `reviewPayment` separately from paginated history. [API coverage](server/src/access.test.js) and [browser coverage](e2e/flat.pw.js) exercise that flow. |
 | 3. Compare Express and Vercel deployment | Auto · Codex · [Chat](docs/code0-chat-deploy.png) | The [Express host](server/src/app.js) wires per-process rate limiters. [Vercel deployment](docs/DEPLOY.md) uses Next.js directly. The chat leaves live firewall settings and deployed environment values for runtime verification. |
-| 4. Plan a standalone MongoDB seed command | Planned · OpenRouter · NVIDIA Nemotron 3.5 Lightning · [Draft](docs/code0-chat-planned.png) | The plan needs revision. [The household model](server/src/modules/households/model.js) embeds payments, and the proposed seed command remains a draft. [Current seed helper](server/scripts/seed.js). |
-| 5. Review receipt visibility | Auto · OpenRouter · NVIDIA Nemotron 3.5 Lightning · [Chat](docs/code0-task-5-receipt-privacy.png) | The [access tests](server/src/access.test.js) cover payer and receiver access, redacted receipt fields for another member, and that member's `404` for proof downloads. The [proof route](app/api/households/%5BhouseholdId%5D/settlements/%5BpaymentId%5D/proof/route.js) uses `/settlements/:paymentId/proof` under the household, correcting the path in the chat. |
-| 6. Check integer-paise allocation | Auto · OpenRouter · LiquidAI LFM3-1.7B · [Chat](docs/code0-task-6-money-invariants.png) | [The allocator](shared/money.js) rejects unsafe totals before computing with `BigInt`, so each converted share stays within the accepted total. [Property tests](tests/unit/money.property.test.js) cover paise conservation and ledger invariants. |
-| 7. Review household permissions and write checks | Repository verification | [The endpoint](server/src/endpoint.js) checks origin and the write header. [Role and session tests](tests/unit/rbac-auth.test.js) cover membership, admin permissions and session claim validation. |
-| 8. Check CSV export and monthly recurrence | Auto · OpenRouter · Recursive Flint 1.1 · no final answer captured | Repository tests cover [formula-like CSV input](tests/security/csv-injection.test.js), [day-31 restoration after leap February](server/src/modules/expenses/extras.test.js) and [repeated generation for the old due date](server/src/access.test.js). |
-| 9. Check chore updates and reduced motion | Repository verification | [Optimistic update tests](tests/unit/optimistic.test.js) verify chore completion leaves balances alone. [Browser coverage](e2e/preferences.pw.js) checks that reduced motion stops running avatar animations. |
+| 4. Review receipt visibility | Auto · OpenRouter · NVIDIA Nemotron 3.5 Lightning · [Chat](docs/code0-task-5-receipt-privacy.png) | The [access tests](server/src/access.test.js) cover payer and receiver access, redacted receipt fields for another member, and that member's `404` for proof downloads. The [proof route](app/api/households/%5BhouseholdId%5D/settlements/%5BpaymentId%5D/proof/route.js) uses `/settlements/:paymentId/proof` under the household, correcting the path in the chat. |
+| 5. Check integer-paise allocation | Auto · OpenRouter · LiquidAI LFM3-1.7B · [Chat](docs/code0-task-6-money-invariants.png) | [The allocator](shared/money.js) rejects unsafe totals before computing with `BigInt`, so each converted share stays within the accepted total. [Property tests](tests/unit/money.property.test.js) cover paise conservation and ledger invariants. |
+
+<details>
+<summary>Additional planning and repository checks</summary>
+
+| Task | Session | Outcome |
+| --- | --- | --- |
+| Plan a standalone MongoDB seed command | Planned · OpenRouter · NVIDIA Nemotron 3.5 Lightning · [Draft](docs/code0-chat-planned.png) | The plan needs revision. [The household model](server/src/modules/households/model.js) embeds payments, and the proposed seed command remains a draft. [Current seed helper](server/scripts/seed.js). |
+| Review household permissions and write checks | Repository verification | [The endpoint](server/src/endpoint.js) checks origin and the write header. [Role and session tests](tests/unit/rbac-auth.test.js) cover membership, admin permissions and session claim validation. |
+| Check CSV export and monthly recurrence | Auto · OpenRouter · Recursive Flint 1.1 · no final answer captured | Repository tests cover [formula-like CSV input](tests/security/csv-injection.test.js), [day-31 restoration after leap February](server/src/modules/expenses/extras.test.js) and [repeated generation for the old due date](server/src/access.test.js). |
+| Check chore updates and reduced motion | Repository verification | [Optimistic update tests](tests/unit/optimistic.test.js) verify chore completion leaves balances alone. [Browser coverage](e2e/preferences.pw.js) checks that reduced motion stops running avatar animations. |
+
+</details>
 
 ### CodeZero workspace gallery
 
