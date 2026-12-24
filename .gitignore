@@ -1,46 +1,54 @@
+# Dependencies and build output
 node_modules/
 dist/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment and secrets
 .env
 .env.*
 !.env.example
-coverage/
-playwright-report/
-test-results/
-
-.local-db/
-
-# Local configuration, credentials and tooling
-*.log
 *.pem
 *.key
 *.pfx
 .npmrc
+
+# Local databases and runtime caches
+.local-db/
 .cache/
 .vite/
+.vercel/
+*.log
 *.local
-.DS_Store
-Thumbs.db
-playwright/.auth/
-blob-report/
-playwright/.cache/
-# Downloaded financial reports
-splitstay*.csv
-splitstay*.pdf
 
-# Framework caches and test traces
-.next/
-out/
-*.tsbuildinfo
+# Test, coverage, and browser audit artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+playwright/.cache/
+playwright/.cache-results/
+.playwright-mcp/
 .lighthouseci/
 *.trace.zip
-.vercel/
+
+# Local exports and personal downloads
+splitstay*.csv
+splitstay*.pdf
+splitstay*preferences*.json
+WhatsApp-Brand-Resource-Center.zip
+
+# Local editor, AI tool, and draft files
+.code0/
+.codex/
 .taste-skill/
 .ui-review/
-# Local browser audit snapshots and recordings
-.playwright-mcp/
-playwright/.cache-results/
-# Downloaded appearance backups can contain personal settings
-splitstay*preferences*.json
+.vscode/
+.idea/
+/Quiet.md
 
-# Local brand download archives
-WhatsApp-Brand-Resource-Center.zip
+# OS metadata
+.DS_Store
+Thumbs.db

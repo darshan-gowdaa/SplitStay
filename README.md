@@ -4,7 +4,7 @@
 
 # SplitStay
 
-SplitStay helps flatmates split rupee expenses, confirm repayments, share a shopping list and rotate chores.
+SplitStay helps flatmates split shared bills in rupees, review repayments, share a shopping list and rotate chores.
 
 <p>
   <a href="https://splitstay-rouge.vercel.app"><img src="https://shieldcn.dev/badge/Live%20App-Open-255cba.svg?radius=999&split=true&height=28&fontSize=12&labelColor=1e2636&labelTextColor=ffffff&color=255cba&valueColor=ffffff" alt="Live App"></a>
@@ -22,19 +22,91 @@ SplitStay helps flatmates split rupee expenses, confirm repayments, share a shop
 
 ---
 
-## How it works
+SplitStay stores amounts in integer paise. External UPI, bank and cash repayments change household balances when the receiver confirms them.
 
-Track shared costs such as rent, Wi-Fi and groceries in one household. SplitStay stores amounts in integer paise and updates balances when the receiver confirms an external UPI, bank or cash payment.
+## Features & workflows
 
-## Links
+- Split bills equally, by exact amount, by percentage, or by whole shares. Itemized receipts support tax and tips.
+- Record full or partial external payments. The receiver confirms or rejects each entry. UTRs and proof screenshots stay private to the payer and receiver.
+- Search expenses across the ledger, discuss charges, and post monthly recurring bills when due.
+- Rotate chores, convert shopping items into shared bills, and pin household notices.
+- Compare monthly spending, export formula-safe CSV, and print a move-out statement.
 
-- **Live application:** [splitstay-rouge.vercel.app](https://splitstay-rouge.vercel.app)
-- **Populated demo sandbox:** [splitstay-rouge.vercel.app/demo](https://splitstay-rouge.vercel.app/demo) (no password required, fictional data only)
-- **Source code:** [github.com/darshan-gowdaa/SplitStay](https://github.com/darshan-gowdaa/SplitStay)
+## Tech stack
+
+SplitStay uses **React** for the interactive workspace, **Express** as the standalone HTTP host, **Node.js** to run the server and tooling, and **MongoDB** (via Mongoose) for accounts and household records. React runs inside Next.js App Router. Express runs standalone via `npm run dev` and `npm start`, handling rate limits and security middleware before forwarding requests to Next.js pages and Route Handlers. Vercel runs the Next.js app and Route Handlers directly.
+
+TanStack Query manages client fetching and cache invalidation. Material 3 Expressive provides UI components. Zod validates API input. Vitest, Supertest, Playwright, and Axe cover unit, security, API integration, and browser accessibility checks.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["React workspace"] -->|"Same-origin HTTP"| Routes["Next.js Route Handlers"]
+  Routes -->|"Session and household checks"| Services["Domain services"]
+  Services --> DB[("MongoDB")]
+  Services --> Math["Shared paise math"]
+```
+
+The server computes balances from expenses and confirmed repayments. The workspace reads those balances through the household API. See [entity relationships, expense data flow, and confirmation sequence](docs/ARCHITECTURE.md) for detailed diagrams.
+
+## Setup and install
+
+Install **Node.js 24 LTS** or **Node.js 26**, plus npm. GitHub Actions runs on Node 26.
+
+```sh
+git clone https://github.com/darshan-gowdaa/SplitStay.git
+cd SplitStay
+npm ci
+```
+
+Local scripts manage MongoDB and ephemeral sessions automatically. For a standalone Express deployment, copy [`.env.example`](.env.example) to `.env` and set the following variables.
+
+- `MONGO_URI` — MongoDB connection URI (`mongodb://` or `mongodb+srv://`)
+- `ORIGIN` — exact application origin (no trailing slash or path)
+- `JWT_SECRET` — locally generated secret, at least 32 characters
+- `TRUST_PROXY` — set to `1` behind a single reverse proxy (optional)
+- `ENABLE_DEMO` — set to `true` to enable fictional `/demo` accounts against a dedicated demo database (optional)
+
+Vercel uses the same variables (`MONGO_URI`, `ORIGIN`, `JWT_SECRET`, optional `ENABLE_DEMO`) in project settings.
+
+### Sample API call
+
+```http
+GET /api/households/{householdId}?page=1&review={paymentId}
+Cookie: <HttpOnly SameSite=Strict session cookie>
+```
+
+```json
+{
+  "payments": [],
+  "reviewPayment": {
+    "_id": "<paymentId>",
+    "total": 50,
+    "status": "pending",
+    "utr": "435612345679",
+    "hasProof": true
+  }
+}
+```
+
+When the current history page omits a pending payment, the receiver still gets it in `reviewPayment` with receipt metadata. For that payment, the payer and uninvolved flatmates receive `"reviewPayment": null`, and uninvolved flatmates never see `utr` or `hasProof`. See [docs/API.md](docs/API.md) for every endpoint and error code.
+
+## How to run
+
+| Task | Commands | Open |
+| --- | --- | --- |
+| Local development | `npm run dev` | `http://localhost:3000` |
+| Local seeded demo | `npm run build`, then `npm run demo` | `http://localhost:3100/demo` |
+| Standalone Express server | Configure `.env`, run `npm run build`, then `npm start` | Configured `ORIGIN` |
+
+The first local run downloads a MongoDB binary. Development data persists in `.local-db`; the local demo uses disposable data.
 
 ## Screenshots
 
-All 8 curated Material Color Utilities seed palettes and all 4 visual modes (`Light`, `Dark`, `Dusk`, `OLED`), captured live from the Gulmohar House demo sandbox.
+[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) and pick **Ananya** to inspect an expense split in **Bills**, review a pending repayment in **Settle**, and check the next rotation in **Chores**. [Watch the 71-second walkthrough](docs/demo-walkthrough.mp4).
+
+The demo screenshots cover all eight curated palettes and four visual modes (`Light`, `Dark`, `Dusk`, `OLED`).
 
 ### Desktop (1280 x 800)
 
@@ -70,187 +142,64 @@ All 8 curated Material Color Utilities seed palettes and all 4 visual modes (`Li
 
 </details>
 
-## Features & workflows
-
-- **Exact INR splitting** — Equal, exact amount, percentage (basis points), and whole shares using integer paise and `BigInt` largest-remainder allocation. Includes an itemized receipt splitter with proportional GST and tip math.
-- **Receiver-confirmed settlements** — SplitStay records payments made outside the app (UPI, bank, cash). Pending and rejected records never alter balances. Confirmation re-checks `ledger(flat).transfers` to reject stale or duplicate confirmations (`409`).
-- **UPI handoff & payment proofs** — Save a default UPI ID and QR screenshot on Profile. Flatmates get deep links for UPI apps, a generated QR code, optional UTR entry (with duplicate detection), and magic-byte-verified proof image uploads (`POST/GET /settlements/:paymentId/proof`).
-- **Expenses, disputes & recurring bills** — Search, filter (`All`, `You paid`, `Disputed`, `Monthly`), sort with deterministic `_id` tie-breakers, duplicate entries, open/resolve dispute threads, and generate monthly recurring bills idempotently.
-- **Shared chores & shopping list** — Daily, weekly, fortnightly, and monthly rotations, fair-load assignment suggestions, claim/reassign actions, relative due labels (`Today`, `Tomorrow`, `Overdue`), and one-tap conversion of shopping items into equal expenses.
-- **Reports & move-out workflow** — Monthly category trends, CSV export with formula-injection protection, printable move-out statement, and guards blocking member removal until balance, pending payments, and chores are cleared.
-- **Optimistic non-financial UX** — Instant UI with automatic rollback on failure for house notes, shopping list items, and chore actions (`PATCH` completion included). Financial balances and settlements stay strictly server-confirmed.
-- **Personalization & accessibility** — Material 3 Expressive (`@m3e/web` 2.16.0) with blue tonal default (`Ocean` `#255cba`), System/Light/Dark/Dusk/OLED modes persisted via SSR cookie (`splitstay_mode`), 9 MCU scheme variants, density/font/radius sliders, discreet privacy mode, optional confirmation tones (off by default), and route-matched skeletons with zero document reloads across nav links.
-
-## Tech stack
-
-<p align="center">
-  <img src="https://cdn.simpleicons.org/mongodb/47A248" alt="MongoDB" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/express/888888" alt="Express" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/react/61DAFB" alt="React" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" alt="Node.js" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/nextdotjs/888888" alt="Next.js" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/materialdesign/757575" alt="Material 3" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/reactquery/FF4154" alt="TanStack Query" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/zod/3E67B1" alt="Zod" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/mongoose/880000" alt="Mongoose" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/vitest/6E9F18" alt="Vitest" height="28" />&nbsp;&nbsp;
-  <img src="docs/playwright-logo.svg" alt="Playwright" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/eslint/4B32C3" alt="ESLint" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="28" />&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/vercel/888888" alt="Vercel" height="28" />
-</p>
-
-| Layer | Technology |
-|---|---|
-| Frontend | <img src="https://cdn.simpleicons.org/react/61DAFB" height="14" alt="" /> React 19, <img src="https://cdn.simpleicons.org/nextdotjs/888888" height="14" alt="" /> Next.js 16 App Router, <img src="https://cdn.simpleicons.org/reactquery/FF4154" height="14" alt="" /> TanStack Query 5, Motion, Recharts, CSS Modules & semantic tokens |
-| Design system | <img src="https://cdn.simpleicons.org/materialdesign/757575" height="14" alt="" /> Material 3 Expressive (`@m3e/web` 2.16.0), Material Color Utilities, `@blobatar/react`, Roboto Flex |
-| Backend | <img src="https://cdn.simpleicons.org/nodedotjs/5FA04E" height="14" alt="" /> Node.js 26, <img src="https://cdn.simpleicons.org/express/888888" height="14" alt="" /> Express 5 (security host: Helmet, CSP nonce, CORS, CSRF header, rate limiting), Next.js `/api/**` Route Handlers |
-| Database | <img src="https://cdn.simpleicons.org/mongodb/47A248" height="14" alt="" /> MongoDB, <img src="https://cdn.simpleicons.org/mongoose/880000" height="14" alt="" /> Mongoose 9 (standalone-safe compensation rollbacks, indexed `SettlementProof` & `UserQr` collections) |
-| Validation & math | <img src="https://cdn.simpleicons.org/zod/3E67B1" height="14" alt="" /> Zod 4 (strict schemas), shared pure integer-paise `allocatePaise` (`BigInt`) & `ledger` |
-| Testing & CI | <img src="https://cdn.simpleicons.org/vitest/6E9F18" height="14" alt="" /> Vitest, Supertest, <img src="docs/playwright-logo.svg" height="14" alt="" /> Playwright, `@axe-core/playwright`, <img src="https://cdn.simpleicons.org/eslint/4B32C3" height="14" alt="" /> ESLint, <img src="https://cdn.simpleicons.org/githubactions/2088FF" height="14" alt="" /> GitHub Actions, <img src="https://cdn.simpleicons.org/vercel/888888" height="14" alt="" /> Vercel |
-
-## Architecture
-
-```mermaid
-flowchart TB
-  UI["Flatmate's browser<br/>React · M3E · TanStack Query"]
-
-  subgraph Server["SplitStay · one application origin"]
-    Entry["HTTP entry<br/>Vercel: Next.js Proxy · Node: Express"]
-    Pages["Next.js pages<br/>Landing, demo and workspace"]
-    API["Next.js API<br/>Session and membership checks"]
-    Domain["Household services<br/>Rules, paise splits and balances"]
-
-    Entry -->|"Pages"| Pages
-    Entry -->|"JSON"| API
-    API --> Domain
-  end
-
-  UI -->|"Same-origin HTTP"| Entry
-  Domain -->|"Read and write"| Store[("MongoDB<br/>Accounts, flats and attachments")]
-
-  style Server fill:transparent,stroke:#73839b
-  classDef runtime fill:#edf3fb,stroke:#7387a1,color:#142947
-  classDef storage fill:#e0ecff,stroke:#5577ae,color:#142947
-  class UI,Entry,Pages,API,Domain runtime
-  class Store storage
-```
-
-[Data model, expense data flow, and settlement confirmation](docs/ARCHITECTURE.md)
-
-### Project layout
-
-```text
-app/
-  page.jsx, layout.jsx, manifest.js, robots.js, sitemap.js   SSR landing, SEO metadata, PWA manifest
-  loading.jsx, Workspace.jsx                                 Route-matched SSR skeletons (zero rail overlap)
-  households/[householdId]/                                  Home, expenses, settlements, chores, members, profile, settings
-  api/
-    auth/                                                    session, login, register, logout, profile, profile/qr, received-proofs
-    demo/flatmates/                                          Isolated Gulmohar House demo login (ENABLE_DEMO=true only)
-    households/[householdId]/                                expenses, expenses.csv, settlements, proof, chores, shopping-items, notes, invites, members
-client/src/                                                  All production JS/JSX <= 200 LOC
-  app/                                                       App shell, memoized AppHeader & HouseholdNav, optimistic.js, Appearance settings, States gallery
-  design-system/                                             M3E wrappers (Button, Controls, Skeletons, Feedback, CalloutBanner) & global.css tokens
-  features/                                                  auth, household, dashboard, expenses, settlements, chores, profile
-  lib/                                                       HTTP client (X-SplitStay:1), formatting, client proof image compression, Web Audio feedback
-server/src/                                                  All production JS/JSX <= 200 LOC
-  app.js, db.js                                              Express 5 security host, Helmet CSP nonce, rate limiters, Mongo connection
-  middleware/                                                errors.js (safe error shaping), limit.js (rate-limit presets)
-  modules/
-    auth/                                                    scrypt hashing, HS256 JWT + jti/maxAge, safeEqual revocation, User & UserQr models
-    households/                                              rbac.js (role/permission matrix), service.js, actions.js, members-notes.js
-    expenses/                                                CRUD, browse (filter/sort + _id tie-breakers), recurrence, reports, CSV export
-    settlements/                                             Confirm/reject with ledger re-check (409), proof.js (magic bytes), SettlementProof model
-    chores/                                                  Fair-load rotation (daily/weekly/fortnightly/monthly) & completion
-shared/                                                      Pure integer-paise split allocation (BigInt) & debt simplification ledger
-tests/                                                       Unit (money property, itemizer, RBAC/JWT, optimistic), security (CSV, proof), integration
-e2e/                                                         Playwright + Axe checks (flat, onboarding, appearance, routes, session)
-docs/                                                        Architecture, API, security, research, interview Q&As, theme screenshots & GIF
-```
-
-### Backend & security controls
-
-| Control | Implementation |
-|---|---|
-| Password hashing | Salted Node `scrypt` (`N=32768, r=8, p=1, maxmem=64MB`, 64-byte key), `timingSafeEqual`, equalized work for unknown emails |
-| Sessions & JWT | `HS256` JWT (`iss`/`aud="splitstay"`, unique `jti`, explicit `maxAge: "7d"`), strict ObjectId `sub` + UUID `sid` guards before DB lookup, constant-time DB session revocation in `HttpOnly`, `SameSite=Strict`, `Secure` cookies |
-| RBAC & tenant isolation | Centralized policy in `server/src/modules/households/rbac.js` (`admin` vs `member` + record owner checks); every household query scopes `{ _id, "members.uid": user.id }`, returning `404` to non-members (including CSV & proof routes) |
-| CSRF & headers | Exact `Origin === process.env.ORIGIN` plus custom header `X-SplitStay: 1` on mutating routes; Helmet with per-request CSP nonce; `Cache-Control: private, no-store` on `/api/**`; `X-Content-Type-Options: nosniff` |
-| Input & upload safety | Strict Zod 4 schemas rejecting unknown keys; `16 KiB` body cap (`768 KiB` exception only for proof/QR POSTs); magic-byte MIME verification on uploaded PNG/JPEG/WebP proofs; CSV formula neutralization |
-| Financial & write integrity | Integer paise + `BigInt` largest-remainder splits; settlement confirm re-checks `ledger(flat).transfers` (`409` on stale/duplicate); standalone-safe compensation rollbacks for `User`/`Flat`/`UserQr`/`SettlementProof`; per-user cap (`<100` flats) & `$limit: 100` on `received-proofs` aggregation |
-| Rate limits | `20 / 10m` auth, demo, join, invites, QR write · `30 / 10m` profile PATCH & CSV export · `60 / 1m` QR read & received-proofs · `120 / 1m` household writes |
-
-### Engineering choices
-
-- **Integer paise everywhere:** Decimal strings are parsed strictly; floating-point arithmetic is never used for splits or balances. Every household's net balances sum to zero.
-- **Standalone MongoDB safety:** Multi-collection updates write primary state first and compensate on secondary failure instead of requiring a replica-set transaction.
-- **SPA navigation without shadow-DOM reloads:** `<m3e-nav-item>` and header Settings `<m3e-icon-button>` run in pure button mode (no internal `href` anchor bypassing `preventDefault()`), keeping transitions fast with instant skeletons and zero white flashes.
-- **Strict module size:** Every production JS/JSX file under `client/src/` and `server/src/` is kept at or below 200 lines.
-- **Honest security posture:** No system is "unhackable"; see [docs/SECURITY.md](docs/SECURITY.md) for threat model details and known limits (e.g., default in-memory rate-limit store).
-
-## Run locally
-
-Requires Node.js 26 and npm.
-
-```sh
-git clone https://github.com/darshan-gowdaa/SplitStay.git
-cd SplitStay
-npm ci
-npm run dev
-```
-
-Open `http://localhost:3000`. On first launch, `mongodb-memory-server-core` downloads a local MongoDB binary and stores records in `.local-db` (no external setup needed).
-
-### Run the populated demo locally
-
-```sh
-npm run build
-npm run demo
-```
-
-Visit `http://localhost:3100/demo` and pick **Ananya**, **Kabir**, **Meera**, **Rohan**, or **Isha** (Gulmohar House, Bengaluru — 5 fictional members, recurring bills, disputes, shopping items, chores, and an empty `"New flat"` household). Local demo binds to `127.0.0.1` with a disposable database. UPI deep links and QR generation are disabled in demo mode.
-
 ## Testing & verification
 
-<img src="docs/playwright-logo.svg" width="24" height="24" alt=""> Playwright runs the browser and Axe accessibility checks.
-
 ```sh
-npm run lint                                    # ESLint across app, client, server, tests, e2e
-npm test                                        # Production Next build + Vitest & Supertest (19/19 files)
+npm run lint
+npm test
 npx playwright install chromium
-npm run test:e2e                                # 13 Playwright E2E + Axe checks (~55s in CI)
-npm audit --omit=dev --audit-level=high         # Dependency audit (0 vulnerabilities)
+npm run test:e2e
+npm audit --omit=dev --audit-level=high
 ```
 
-Recent verified checks on GitHub Actions CI ([run 51343758421](https://github.com/darshan-gowdaa/SplitStay/actions/runs/51343758421)):
-- `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities
-- Vitest + Supertest: 19/19 test files passed (including proof upload/read HTTP integration tests and property-based money tests)
-- Playwright E2E + Axe: 13/13 passed in 54.5s
-- Live navigation probe on `splitstay-rouge.vercel.app`: 0 document reloads and 0 console errors across all 7 destinations (`Bills`, `Settle`, `Chores`, `Flat`, `Home`, `Settings`, `Profile`)
-- Live CLS audit: mobile `/demo` `0.0003`, desktop `/demo` `0`, mobile `/profile` `0.0018`, mobile `/members` horizontal overflow `0px`
+`npm test` builds the production app and runs 59 Vitest and Supertest tests across 20 files. Chromium Playwright runs the browser and Axe accessibility checks. [Test coverage](docs/TESTING.md) · [GitHub Actions](https://github.com/darshan-gowdaa/SplitStay/actions)
 
 ## AI development experience (Code0)
 
-**Simulated CodeZero session.** The examples use existing SplitStay code, tests and commits.
+These captures show CodeZero (`frigga.code0` 2.3.7) on the SplitStay repository. The chats used **Auto** for read-only analysis and **Planned** for a MongoDB seed proposal. The OpenRouter sessions show the models that actually responded after fallback. The source and test links record the checks behind each outcome.
 
-CodeZero (`frigga.code0`) indexes repositories locally and sends structural metadata to Frigga’s shared Code Graph. A configured agent can use the graph and the working tree to trace a change, propose a plan in Tasks, and execute it after approval. Review the diff in Git Tree. [How CodeZero works](https://www.frigga.cloud/docs/code0/how-code0-works) · [CodeZero Chat](https://www.frigga.cloud/docs/code0/chat) · [Execution modes](https://www.frigga.cloud/docs/code0/execution-modes) · [Git Tree](https://www.frigga.cloud/docs/code0/git-tree)
+### Development tasks
 
-| # | Development task | How Code0 helped | Independent verification | Outcome |
-|---|---|---|---|---|
-| 1 | **Trace expense creation.** “Open Functions. Follow the expense form through membership checks and persistence. Where do balances come from? Read-only.” | “The [expense form](client/src/features/expenses/Expenses.jsx) posts to the household route. [`endpoint()`](server/src/endpoint.js) loads the household through a membership-filtered query. The expense service validates the split, and the household action saves it.” | Follow the route into [household actions](server/src/modules/households/actions.js) and confirm the summary calls `ledger(flat)`. | Architecture review. Balances are computed from records on read. |
-| 2 | **Split odd paise.** “Split ₹100 among three members. Reverse their input order and show who gets the spare paise. Check exact and percentage totals.” | “IDs `a`, `b`, `c` get 3,334, 3,333 and 3,333 paise. Both paths use [`allocatePaise()`](shared/money.js), which ranks remainders using `BigInt` and breaks ties by member ID. Exact amounts must sum to the bill total, percentages to 10,000 basis points.” | Review [allocation property tests](tests/unit/money.property.test.js) and the shared [split rules](shared/ledger.js). Check sum and normalized allocations under reordering. | One allocator for the preview and persisted amounts. |
-| 3 | **Plan settlement confirmation.** “`/plan` Preserve partial payments. Show how confirmation behaves when the suggested transfer changes, or two writes race.” | “The receiver rechecks the current ledger before confirming. A stale amount returns `409`. Optimistic concurrency protects the household save.” **Dev clarification.** “The payer can cancel while pending. The receiver confirms or rejects. Only confirmed amounts affect balances.” | Check [API assertions](server/src/access.test.js) for actor permissions and stale confirmation. Read [the versioned model](server/src/modules/households/model.js) for overlapping saves. | Confirmed-only [settlement accounting](server/src/modules/settlements/service.js), with explicit stale-state handling. |
-| 4 | **Keep recurring bills anchored.** “Walk January 31 through leap February into March. What happens if Generate is clicked twice? Use Kolkata dates.” | “The [recurrence service](server/src/modules/expenses/extras.js) clips February to the 29th and restores March 31. It checks the submitted due date, adds the expense and advances the schedule in the same household save.” | Read the [leap-year regression](server/src/modules/expenses/extras.test.js) and the [API assertion](server/src/access.test.js) for the repeated due date. | A retry for the old due date returns `409`. |
-| 5 | **Review CSV export.** “Ask Security Reviewer to check who can download the export and how the formatter treats spreadsheet formula-like titles.” | “The route uses the membership check. The [formatter](server/src/modules/expenses/reports.js) quotes cells, escapes embedded quotes and prefixes formula-like values so spreadsheets treat them as text.” | Review the outsider `404` assertion in [access tests](server/src/access.test.js) and the [CSV regression](tests/security/csv-injection.test.js) for whitespace and full-width prefixes. | Membership-scoped CSV with formula defenses and totals in paise. |
-| 6 | **Debug pinboard updates.** “Use Bug Hunter and Git Tree Compare. Find where a PATCH to an existing note loses its ID.” | “The route exposes `params.noteId`, but the [write controller](server/src/modules/households/controller.js) originally stopped at `params.itemId`. Forward the missing ID at that boundary.” | Inspect `git show 77bf290` and the [API regression](server/src/access.test.js) for pin, unpin and delete permissions. | Controller fix in existing commit `77bf290`. |
-| 7 | **Isolate demo sessions.** “Two reviewers pick Ananya. Keep their shared flat data and make logout independent. Check invite joins in both directions.” | “The [session service](server/src/modules/auth/service.js) gives each browser a distinct demo session ID. Logout revokes that ID. Household queries and invites are scoped by demo or real account.” | Review the [two-cookie-jar integration test](tests/integration/demo-session.test.js) for independent logout, revoked-session `401`, and cross-sandbox invite rejection. | Shared demo state with independent session revocation in existing commit `0b5417b`. |
-| 8 | **Verify reduced motion outside Settings.** “At 360px, prove that OS reduced motion overrides Always on. Check that the selected theme survives reload.” | “The [root layout](app/layout.jsx) reads the mode cookie on the server. The avatar’s running animations are observable on the rendered page and stop under reduced motion.” | Inspect [theme reload coverage](e2e/appearance.pw.js) and [motion browser assertions](e2e/preferences.pw.js) for running animations and the static override. | Persistent theme and reduced-motion precedence on the rendered UI. |
-| 9 | **Review the release checks.** “I’ve approved the plan in Tasks. Before Coffee Mode, name the remaining checks. On return, show exit statuses and the Git Tree diff.” | “The plan includes lint, tests, build and Chromium Playwright. `npm test` already invokes the build. Review the working-tree diff and any failures before sign-off.” | Cross-check the commands against [package scripts](package.json) and compare the stated coverage with [recorded project verification](docs/VERIFICATION.md). | Review checklist with command evidence and manual checks still open. |
+| Task | Session | What the repository confirms |
+| --- | --- | --- |
+| 1. Trace expense creation | Auto · Codex · [Chat](docs/code0-chat-expense.png) | The [HTTP endpoint](server/src/endpoint.js) uses a membership-scoped lookup before the [household action](server/src/modules/households/actions.js) saves the [validated split](server/src/modules/expenses/service.js). [API coverage](server/src/access.test.js) · [Browser coverage](e2e/flat.pw.js). |
+| 2. Find a pending payment outside the current page | Auto · Codex · [Chat](docs/code0-chat-trace-auto.png) | The API returns the receiver's `reviewPayment` separately from paginated history. [API coverage](server/src/access.test.js) and [browser coverage](e2e/flat.pw.js) exercise that flow. |
+| 3. Compare Express and Vercel deployment | Auto · Codex · [Chat](docs/code0-chat-deploy.png) | The [Express host](server/src/app.js) wires per-process rate limiters. [Vercel deployment](docs/DEPLOY.md) uses Next.js directly. The chat leaves live firewall settings and deployed environment values for runtime verification. |
+| 4. Plan a standalone MongoDB seed command | Planned · OpenRouter · NVIDIA Nemotron 3.5 Lightning · [Draft](docs/code0-chat-planned.png) | The plan needs revision. [The household model](server/src/modules/households/model.js) embeds payments, and the proposed seed command remains a draft. [Current seed helper](server/scripts/seed.js). |
+| 5. Review receipt visibility | Auto · OpenRouter · NVIDIA Nemotron 3.5 Lightning · [Chat](docs/code0-task-5-receipt-privacy.png) | The [access tests](server/src/access.test.js) cover payer and receiver access, redacted receipt fields for another member, and that member's `404` for proof downloads. The [proof route](app/api/households/%5BhouseholdId%5D/settlements/%5BpaymentId%5D/proof/route.js) uses `/settlements/:paymentId/proof` under the household, correcting the path in the chat. |
+| 6. Check integer-paise allocation | Auto · OpenRouter · LiquidAI LFM3-1.7B · [Chat](docs/code0-task-6-money-invariants.png) | [The allocator](shared/money.js) rejects unsafe totals before computing with `BigInt`, so each converted share stays within the accepted total. [Property tests](tests/unit/money.property.test.js) cover paise conservation and ledger invariants. |
+| 7. Review household permissions and write checks | Repository verification | [The endpoint](server/src/endpoint.js) checks origin and the write header. [Role and session tests](tests/unit/rbac-auth.test.js) cover membership, admin permissions and session claim validation. |
+| 8. Check CSV export and monthly recurrence | Auto · OpenRouter · Recursive Flint 1.1 · no final answer captured | Repository tests cover [formula-like CSV input](tests/security/csv-injection.test.js), [day-31 restoration after leap February](server/src/modules/expenses/extras.test.js) and [repeated generation for the old due date](server/src/access.test.js). |
+| 9. Check chore updates and reduced motion | Repository verification | [Optimistic update tests](tests/unit/optimistic.test.js) verify chore completion leaves balances alone. [Browser coverage](e2e/preferences.pw.js) checks that reduced motion stops running avatar animations. |
 
-### Known limitations
+### CodeZero workspace gallery
 
-The verification column points to existing tests or describes a manual check. Screen-reader testing, physical-device feedback and real UPI transfers remain open. [Project verification limits](docs/KNOWN_LIMITATIONS.md)
+| Git Tree | Functions |
+| :---: | :---: |
+| <a href="docs/code0-git-tree.png"><img src="docs/code0-git-tree.png" alt="CodeZero Git Tree with the master branch, commit history and changed files" width="100%" /></a> | <a href="docs/code0-functions.png"><img src="docs/code0-functions.png" alt="CodeZero Functions view tracing expense controllers through services to the shared ledger" width="100%" /></a> |
+| Branches, commit history and files in the selected commit | Expense entry points and their dependencies |
+
+| Tasks | Graph |
+| :---: | :---: |
+| <a href="docs/code0-tasks.png"><img src="docs/code0-tasks.png" alt="CodeZero Tasks drawer with the MongoDB seed request beside the repository graph" width="100%" /></a> | <a href="docs/code0-graph.png"><img src="docs/code0-graph.png" alt="CodeZero dependency graph with app, client, server and shared modules" width="100%" /></a> |
+| The seed request awaiting a plan | The captured module graph shows 27 nodes and 56 edges |
+
+<details>
+<summary>Expanded chats for Auto and Planned mode</summary>
+
+| Expense creation · Auto | Pending payment review · Auto |
+| :---: | :---: |
+| <a href="docs/code0-chat-expense.png"><img src="docs/code0-chat-expense.png" alt="Auto chat tracing expense creation and identifying API and Playwright tests" width="100%" /></a> | <a href="docs/code0-chat-trace-auto.png"><img src="docs/code0-chat-trace-auto.png" alt="Auto chat tracing the Review button and a pending payment outside the current history page" width="100%" /></a> |
+
+| Deployment review · Auto | MongoDB seed draft · Planned |
+| :---: | :---: |
+| <a href="docs/code0-chat-deploy.png"><img src="docs/code0-chat-deploy.png" alt="Auto chat reviewing Express rate limits and Vercel deployment checks" width="100%" /></a> | <a href="docs/code0-chat-planned.png"><img src="docs/code0-chat-planned.png" alt="Planned chat showing proposed verification steps for a standalone MongoDB seed command" width="100%" /></a> |
+
+| Receipt privacy · Nemotron | Paise allocation · LiquidAI |
+| :---: | :---: |
+| <a href="docs/code0-task-5-receipt-privacy.png"><img src="docs/code0-task-5-receipt-privacy.png" alt="OpenRouter chat reviewing UTR and receipt-proof visibility with NVIDIA Nemotron 3.5 Lightning" width="100%" /></a> | <a href="docs/code0-task-6-money-invariants.png"><img src="docs/code0-task-6-money-invariants.png" alt="OpenRouter chat reviewing integer-paise allocation and tie-breaking with LiquidAI LFM3-1.7B" width="100%" /></a> |
+
+</details>
 
 ## Known limitations
 
