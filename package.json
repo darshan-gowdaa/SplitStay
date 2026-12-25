@@ -43,7 +43,6 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
-    "material-symbols": "^0.51.0",
     "mongodb-memory-server-core": "^12.1.0",
     "mongoose": "^9.13.6",
     "next": "^16.5.3",
