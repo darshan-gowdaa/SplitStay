@@ -83,13 +83,14 @@ export function Empty({ icon = "done_all", children, action }) {
   );
 }
 
-export function Field({ children }) {
+export function Field({ children, suffix }) {
   const id = useId();
   const items = Array.isArray(children) ? children : [children];
   return (
     <m3e-form-field variant="outlined" float-label="always">
       <label slot="label" htmlFor={id}>{items.slice(0, -1)}</label>
       {cloneElement(items.at(-1), { id })}
+      {suffix}
     </m3e-form-field>
   );
 }

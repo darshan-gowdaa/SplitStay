@@ -139,7 +139,7 @@ Log in or create an account from Welcome. New accounts see preference setup once
 
 ## Screenshots
 
-[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) to inspect shared splits, pending repayments, and rotating chores. [Watch the 71-second walkthrough](docs/demo-walkthrough.mp4).
+[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) to inspect shared splits, pending repayments, and rotating chores. [Watch the 74-second walkthrough](docs/demo-walkthrough.mp4).
 
 | Demo role | What to try |
 | --- | --- |

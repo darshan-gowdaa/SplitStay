@@ -65,31 +65,33 @@ export function Account({ register, run, busy, pending, error, clearError }) {
         />
       </Field>
       <div className="pw-field-group">
-        <div className="pw-row">
-          <Field>
-            Password
-            <input
-              type={showPw ? "text" : "password"}
-              name="password"
-              required
-              minLength={register ? 10 : undefined}
-              maxLength="128"
-              placeholder={register ? "At least 10 characters" : ""}
-              autoComplete={register ? "new-password" : "current-password"}
-              onChange={
-                register ? (e) => setPwValue(e.target.value) : undefined
-              }
-            />
-          </Field>
-          <Button
-            type="button"
-            variant="text"
-            aria-label={showPw ? "Hide password" : "Show password"}
-            onClick={() => setShowPw((v) => !v)}
-          >
-            {showPw ? "Hide" : "Show"}
-          </Button>
-        </div>
+        <Field
+          suffix={
+            <m3e-icon-button
+              slot="suffix"
+              type="button"
+              aria-label={showPw ? "Hide password" : "Show password"}
+              aria-pressed={showPw}
+              onClick={() => setShowPw((v) => !v)}
+            >
+              <Icon name={showPw ? "visibility_off" : "visibility"} />
+            </m3e-icon-button>
+          }
+        >
+          Password
+          <input
+            type={showPw ? "text" : "password"}
+            name="password"
+            required
+            minLength={register ? 10 : undefined}
+            maxLength="128"
+            placeholder={register ? "At least 10 characters" : ""}
+            autoComplete={register ? "new-password" : "current-password"}
+            onChange={
+              register ? (e) => setPwValue(e.target.value) : undefined
+            }
+          />
+        </Field>
         {register && pwValue.length > 0 && (
           <div className="pw-strength" aria-live="polite">
             <div className="pw-strength-bars" aria-hidden="true">
