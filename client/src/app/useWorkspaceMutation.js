@@ -3,6 +3,16 @@ import { api } from "../lib/http.js";
 import { feedback, notice } from "../lib/feedback.js";
 import { applyOptimisticUpdate, isOptimisticResource } from "./optimistic.js";
 
+export const SESSION_CHANGE_KEY = "splitstay-session-change";
+
+function signalSessionChange() {
+  try {
+    localStorage.setItem(SESSION_CHANGE_KEY, crypto.randomUUID());
+  } catch {
+    // Session checks still run on navigation and window focus.
+  }
+}
+
 export function useWorkspaceMutation({
   client,
   id,
@@ -31,7 +41,13 @@ export function useWorkspaceMutation({
     },
     onSuccess: async (result, variables) => {
       const { path: reqPath, method, done } = variables;
+      if (reqPath === "auth/onboarding") {
+        client.setQueryData(["me"], (me) => me && { ...me, preferencesOnboardingPending: false });
+        navigate("/households");
+        return;
+      }
       if (reqPath.startsWith("auth/") || reqPath === "demo/flatmates") {
+        signalSessionChange();
         await client.cancelQueries();
         setInvites({});
         client.removeQueries({ predicate: (q) => q.queryKey.length > 1 });
@@ -49,7 +65,7 @@ export function useWorkspaceMutation({
         }
         await client.invalidateQueries({ queryKey: ["me"] });
         notify(reqPath === "auth/register" ? "Account created" : "Logged in");
-        navigate("/households");
+        navigate(client.getQueryData(["me"])?.preferencesOnboardingPending ? "/onboarding" : "/households");
         return;
       }
       if (reqPath.endsWith("/invites") && id) {

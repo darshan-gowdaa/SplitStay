@@ -7,7 +7,8 @@ Next.js route handlers under `app/api` run on both the Express host and Vercel. 
 | POST | `/auth/register` | `name`, `email`, `password` (10–128 chars). `@demo.splitstay.invalid` is reserved for seeded demo users. |
 | POST | `/auth/login` | `email`, `password` |
 | POST | `/auth/logout` | Revoke matching session UUID and clear cookie |
-| GET | `/auth/session` | `null` or `{ id, name, flats: [{ _id, name }] }` |
+| GET | `/auth/session` | `null` or a session summary with `id`, `name`, `preferencesOnboardingPending`, and `flats` |
+| PATCH | `/auth/onboarding` | Mark preference setup complete for the current account. Send an empty JSON object. |
 | GET, PATCH | `/auth/profile` | Read `{ id, name, email, upiId, hasQr }` or update `{ upiId }` (empty string clears; synced to household member records) |
 | GET, POST, DELETE | `/auth/profile/qr` | Download own or shared-flatmate (`?uid={id}`) UPI QR image (`Content-Type`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`), upload `{ proof: { mimeType, base64 } }`, or remove saved QR |
 | GET | `/auth/received-proofs` | List received payments across your households that have an attached screenshot (`{ items }`) |

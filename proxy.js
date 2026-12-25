@@ -6,14 +6,17 @@ import { NextResponse } from "next/server";
  */
 export function proxy(request) {
   const { pathname } = request.nextUrl;
-  const response = NextResponse.next();
+  const protectedPage = pathname === "/households" || pathname.startsWith("/households/") || pathname === "/onboarding";
+  const response = protectedPage && !request.cookies.get("session")?.value
+    ? NextResponse.redirect(new URL("/login", request.url))
+    : NextResponse.next();
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (pathname !== "/" && !pathname.startsWith("/_next/")) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
-  if (pathname.startsWith("/api/")) {
+  if (protectedPage || pathname.startsWith("/api/")) {
     response.headers.set("Cache-Control", "private, no-store");
   }
   return response;

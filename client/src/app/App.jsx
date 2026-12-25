@@ -12,9 +12,10 @@ import {
 import { Appearance } from "./Appearance.jsx";
 import { AppHeader } from "./AppHeader.jsx";
 import { AppBanners } from "./AppBanners.jsx";
+import { OnboardingView } from "./OnboardingView.jsx";
 import { AuthView, DemoView } from "./AuthView.jsx";
 import { States } from "./States.jsx";
-import { useWorkspaceMutation } from "./useWorkspaceMutation.js";
+import { SESSION_CHANGE_KEY, useWorkspaceMutation } from "./useWorkspaceMutation.js";
 import { House } from "../features/household/House.jsx";
 import { api } from "../lib/http.js";
 import { Flat } from "./Flat.jsx";
@@ -49,20 +50,29 @@ function Screen({ theme }) {
   const notify = useFeedback();
   const [invites, setInvites] = useState({});
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isOnboarding = pathname === "/onboarding";
+  const isWorkspace = isOnboarding || pathname === "/households" || pathname.startsWith("/households/");
   const showDemo = document.documentElement.dataset.demo === "true";
   const isSpecial = pathname === "/demo" || pathname === "/design";
+  useEffect(() => {
+    const onSessionChange = (event) => {
+      if (event.key === SESSION_CHANGE_KEY) window.location.reload();
+    };
+    window.addEventListener("storage", onSessionChange);
+    return () => window.removeEventListener("storage", onSessionChange);
+  }, []);
 
   const userQuery = useQuery({
     queryKey: ["me"],
     queryFn: ({ signal }) => api("auth/session", undefined, "GET", signal),
     enabled: !isSpecial,
     staleTime: 10000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: "always",
     refetchIntervalInBackground: false,
     refetchInterval: (query) => (query.state.data ? 30000 : false),
   });
   const user = userQuery.data;
-  useEffect(() => { if (user && isAuthPage) replace("/households"); }, [user, isAuthPage, replace]);
+  const needsLogin = isWorkspace && userQuery.isSuccess && !user;
 
   const demo = useQuery({
     queryKey: ["demo"],
@@ -84,6 +94,12 @@ function Screen({ theme }) {
     queryKey: summaryKey,
     queryFn: ({ signal }) => api(url, undefined, "GET", signal),
     enabled: Boolean(user && id && !isSpecial),
+    placeholderData: (previous, previousQuery) => {
+      const [, previousUser, previousPath, , previousUrl] = previousQuery?.queryKey || [];
+      if (previousUser === user?.id && previousPath === path && !summaryParams.has("review") && !previousUrl?.includes("&review=")) {
+        return previous;
+      }
+    },
     retry: false,
     staleTime: 10000,
     refetchOnWindowFocus: true,
@@ -91,9 +107,22 @@ function Screen({ theme }) {
     refetchInterval: 30000,
   });
   const accessLost = [401, 403, 404].includes(flatQuery.error?.status);
+  useEffect(() => {
+    if (flatQuery.error?.status !== 401) return;
+    client.removeQueries({ queryKey: ["household", user?.id] });
+    client.setQueryData(["me"], null);
+  }, [flatQuery.error, user?.id]);
   const flat = user && !accessLost ? flatQuery.data : null;
 
   const mutation = useWorkspaceMutation({ client, id, user, householdKey, summaryKey, notify, navigate, setInvites });
+  useEffect(() => {
+    if (needsLogin) replace("/login");
+    else if (user && isAuthPage && !mutation.isPending) {
+      replace(user.preferencesOnboardingPending ? "/onboarding" : "/households");
+    } else if (user && isOnboarding && !user.preferencesOnboardingPending && !mutation.isPending) {
+      replace("/households");
+    }
+  }, [user, isAuthPage, isOnboarding, needsLogin, mutation.isPending, replace]);
   useEffect(() => { if (!online) notify("You’re offline. Reconnect before saving.", "warning"); }, [online, notify]);
 
   const mutate = mutation.mutate;
@@ -110,7 +139,9 @@ function Screen({ theme }) {
 
   const calm = theme.calm;
   const busy = mutation.isPending || !online;
-  const props = { user, run, busy, theme, calm };
+  const savingExpense = mutation.isPending && ["POST", "PATCH"].includes(mutation.variables?.method)
+    && /\/expenses(?:\/[^/]+)?$/.test(mutation.variables.path);
+  const props = { user, run, busy, theme, calm, savingExpense };
   const showUserError = !isAuthPage && !isSpecial && userQuery.error;
   const showFlatError = user && id && !isSpecial && flatQuery.error;
   const accountPath = pathname === "/register" ? "auth/register" : "auth/login";
@@ -125,17 +156,21 @@ function Screen({ theme }) {
         flatName={flat?.name}
         householdId={id && !isSpecial ? id : null}
         hasHousehold={Boolean(user && id)}
+        showRailAccount={Boolean(flat && id && !isSpecial)}
+        isOnboarding={isOnboarding}
         isSettings={pathname.endsWith("/settings")}
         busy={busy}
         onOpenSettings={handleOpenSettings}
         onOpenAppearance={theme.open}
         onLogout={handleLogout}
       />
-      <AppBanners online={online} error={error} mutation={mutation} client={client} />
+      <AppBanners online={online} error={error} mutation={mutation} client={client} calm={calm} />
       {pathname === "/demo" ? (
         <DemoView demo={demo} showDemo={showDemo} busy={busy} onSelect={(name) => run({ path: "demo/flatmates", data: { name } })} />
       ) : pathname === "/design" ? (
         <States calm={calm} showDemo={showDemo} />
+      ) : needsLogin || (user && isAuthPage) ? (
+        <div className="center-loader"><MorphLoader label={needsLogin ? "Opening sign-in…" : "Opening SplitStay…"} contained /></div>
       ) : !user && showUserError ? (
         <Card><Empty icon="cloud_off">Couldn’t open your workspace</Empty></Card>
       ) : !user && (isAuthPage || !userQuery.isPending) ? (
@@ -144,12 +179,14 @@ function Screen({ theme }) {
         id && !isSpecial ? routeSkeleton(pathname) : pathname === "/households" ? <HouseListSkeleton /> : (
           <div className="center-loader"><MorphLoader label="Opening SplitStay…" contained /></div>
         )
+      ) : isOnboarding ? (
+        <OnboardingView theme={theme} busy={busy} onContinue={() => run({ path: "auth/onboarding", method: "PATCH", data: {} })} />
       ) : !id ? (
         <House {...props} />
       ) : flatQuery.isPending && !flat ? (
         routeSkeleton(pathname)
       ) : (
-        flat && <Flat key={user.id + ":" + id} {...props} path={path} flat={flat} invite={invites[id] || null} />
+        flat && <Flat key={user.id + ":" + id} {...props} path={path} flat={flat} busy={busy || flatQuery.isPlaceholderData} invite={invites[id] || null} onLogout={handleLogout} />
       )}
     </main>
   );

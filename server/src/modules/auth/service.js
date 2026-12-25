@@ -42,7 +42,10 @@ export async function authenticate(input, register, key) {
     maxmem: 64 * 1024 * 1024,
   });
   if (register)
-    user = new User({ name, email, hash: salt + ":" + bytes.toString("hex") });
+    user = new User({
+      name, email, hash: salt + ":" + bytes.toString("hex"),
+      preferencesOnboardingPending: true,
+    });
   else
     check(
       !user?.demo && hash && timingSafeEqual(bytes, Buffer.from(hash, "hex")),
@@ -52,6 +55,12 @@ export async function authenticate(input, register, key) {
   user.session = randomUUID();
   await user.save();
   return sign(user.id, user.session, key);
+}
+
+export async function finishPreferencesOnboarding(user) {
+  if (user.preferencesOnboardingPending) {
+    await User.updateOne({ _id: user.id }, { $unset: { preferencesOnboardingPending: 1 } });
+  }
 }
 /** Independent sessions keep one demo visitor's logout local to their browser. */
 export async function demoToken(user, key) {

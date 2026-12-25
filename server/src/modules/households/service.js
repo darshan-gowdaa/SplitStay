@@ -9,6 +9,7 @@ export async function list(user) {
     id: user.id,
     name: user.name,
     demo: Boolean(user.demo),
+    preferencesOnboardingPending: Boolean(user.preferencesOnboardingPending),
     upiId: user.upiId || "",
     hasQr: Boolean(user.hasQr),
     flats: await Flat.find({ "members.uid": user.id }, "name")

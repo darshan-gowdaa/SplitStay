@@ -22,6 +22,7 @@ for (const [width, colorScheme] of [
         .fill(name + crypto.randomUUID() + "@example.org");
       await p.getByLabel("Password", { exact: true }).fill("LongPassword123");
       await p.getByRole("button", { name: "Register", exact: true }).click();
+      await p.getByRole("button", { name: "Continue to households" }).click();
       await expect(
         p.getByRole("heading", { name: "Hi, " + name }),
       ).toBeVisible();
@@ -98,11 +99,11 @@ for (const [width, colorScheme] of [
     await nav(a, "Home");
     await expect(a).toHaveURL(/\/households\/[a-f0-9]{24}$/);
     await a.reload();
-    await expect(a.locator("nav m3e-nav-item:visible")).toHaveCount(5);
+    await expect(a.locator('[aria-label="Household pages"] m3e-nav-item:visible')).toHaveCount(5);
     await expect(a.locator("nav m3e-nav-item[selected]:visible")).toHaveText(
       /Home/,
     );
-    await a.getByLabel("Household settings", { exact: true }).click();
+    await a.getByRole("button", { name: "Household settings", exact: true }).click();
     await expect(
       a.getByRole("heading", { name: "Settings", exact: true }),
     ).toBeVisible();
@@ -202,9 +203,7 @@ for (const [width, colorScheme] of [
       path: "test-results/home-" + width + colorScheme + ".png",
       fullPage: false,
     });
-    expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBe(
-      width,
-    );
+    expect(await a.evaluate(() => document.documentElement.scrollWidth - document.body.clientWidth)).toBeLessThanOrEqual(0);
     await checkAxe(a, "Home " + width + colorScheme);
     await a.getByRole("link", { name: "SplitStay" }).click();
     await a.getByLabel("Household name").fill("Colaba");

@@ -31,12 +31,17 @@ SplitStay stores amounts in integer paise. External UPI, bank and cash repayment
 - Search expenses across the ledger, discuss charges, and post monthly recurring bills when due.
 - Rotate chores, convert shopping items into shared bills, and pin household notices.
 - Compare monthly spending, export formula-safe CSV, and print a move-out statement.
+- New accounts can choose theme, typeface, and motion on first sign-in. Google Sans is the default, with Roboto Flex and System as alternatives.
+- Material 3 Expressive layouts cover Welcome, Overview, Bills, Settle, Chores, Flat, and Settings. Settings previews preferences before users leave the screen.
+- Household and onboarding pages require a valid session. Sign-out clears workspace caches and updates other tabs on the same origin.
 
 ## Tech stack
 
 SplitStay uses **React** for the interactive workspace, **Express** as the standalone HTTP host, **Node.js** to run the server and tooling, and **MongoDB** (via Mongoose) for accounts and household records. React runs inside Next.js App Router. Express runs standalone via `npm run dev` and `npm start`, handling rate limits and security middleware before forwarding requests to Next.js pages and Route Handlers. Vercel runs the Next.js app and Route Handlers directly.
 
 TanStack Query manages client fetching and cache invalidation. Material 3 Expressive provides UI components. Zod validates API input. Vitest, Supertest, Playwright, and Axe cover unit, security, API integration, and browser accessibility checks.
+
+The UI uses self-hosted Google Sans, theme-derived color roles, and spring motion that follows the operating system’s reduced-motion preference. [UI details](docs/UX.md) · [Material 3 Expressive](https://m3.material.io/blog/building-with-m3-expressive)
 
 ## Architecture
 
@@ -102,7 +107,11 @@ When the current history page omits a pending payment, the receiver still gets i
 
 The first local run downloads a MongoDB binary. Development data persists in `.local-db`; the local demo uses disposable data.
 
+Log in or create an account from Welcome. New accounts see preference setup once, then continue to their households. Theme, typeface, and motion are stored in the browser. The account records whether setup is complete. Demo visitors can open Gulmohar House directly from the demo picker.
+
 ## Screenshots
+
+[Welcome](docs/screens/expressive-welcome.png) · [Settings overview](docs/screens/expressive-settings.png)
 
 [Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) and pick **Ananya** to inspect an expense split in **Bills**, review a pending repayment in **Settle**, and check the next rotation in **Chores**. [Watch the 71-second walkthrough](docs/demo-walkthrough.mp4).
 
@@ -152,7 +161,7 @@ npm run test:e2e
 npm audit --omit=dev --audit-level=high
 ```
 
-`npm test` builds the production app and runs 59 Vitest and Supertest tests across 20 files. Chromium Playwright runs the browser and Axe accessibility checks. [Test coverage](docs/TESTING.md) · [GitHub Actions](https://github.com/darshan-gowdaa/SplitStay/actions)
+`npm test` builds the production app and runs 60 Vitest and Supertest tests across 20 files. The 18 Chromium Playwright checks cover preference setup, guest redirects, cross-account navigation, the shared ledger, and Axe accessibility checks. [Test coverage](docs/TESTING.md) · [GitHub Actions](https://github.com/darshan-gowdaa/SplitStay/actions)
 
 ## AI development experience (Code0)
 
@@ -234,6 +243,7 @@ These captures show CodeZero (`frigga.code0` 2.3.7) on the SplitStay repository.
 
 - Found a vulnerability? Report it privately via [SECURITY.md](SECURITY.md) rather than a public issue.
 - Want to send a fix? See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- Maintained by [Darshan Gowda G S on GitHub](https://github.com/darshan-gowdaa) · [Website](https://www.darshan-gowdaa.tech/)
 
 ## License
 
