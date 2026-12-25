@@ -168,7 +168,7 @@ export async function ensureLiveDemo() {
             $setOnInsert: {
               name,
               hash: randomUUID() + ":" + randomUUID(),
-              upiId: name.toLowerCase() + "@demo.upi",
+              upiId: name.toLowerCase() + "@okaxis",
             },
           },
           upsert: true,
@@ -184,7 +184,7 @@ export async function ensureLiveDemo() {
     uid: u.id,
     name: u.name,
     role: i === 0 ? "admin" : "member",
-    upiId: u.name.toLowerCase() + "@demo.upi",
+    upiId: u.name.toLowerCase() + "@okaxis",
   }));
   let flat = foundFlats.find((item) => item.name === "Gulmohar House");
   if (!flat) {
