@@ -139,7 +139,9 @@ Log in or create an account from Welcome. New accounts see preference setup once
 
 ## Screenshots
 
-[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) to inspect shared splits, pending repayments, and rotating chores. [Watch the 74-second walkthrough](docs/demo-walkthrough.mp4).
+[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) to inspect shared splits, pending repayments, and rotating chores. Click the preview below for the [full 74-second MP4 walkthrough](docs/demo-walkthrough.mp4).
+
+<a href="docs/demo-walkthrough.mp4"><img src="docs/demo-walkthrough.gif" alt="SplitStay walkthrough preview: welcome split, login eye toggle, demo picker, GPay receipt upload, bills, settle up, chores, flat, and OLED settings" width="100%" /></a>
 
 | Demo role | What to try |
 | --- | --- |
