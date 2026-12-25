@@ -108,10 +108,16 @@ test("settings overview opens focused controls and persists typeface choices", a
   await expect(page.getByRole("tab", { name: "Layout", exact: true })).toBeFocused();
   await expect(page.getByRole("heading", { name: "Layout & type" })).toBeVisible();
   const badge = page.getByRole("region", { name: "Layout & type" }).locator(".settings-section-icon");
-  const circle = await badge.boundingBox();
-  const icon = await badge.locator("m3e-icon").boundingBox();
-  expect(Math.abs(circle.x + circle.width / 2 - icon.x - icon.width / 2)).toBeLessThan(1);
-  expect(Math.abs(circle.y + circle.height / 2 - icon.y - icon.height / 2)).toBeLessThan(1);
+  const { dx, dy } = await badge.evaluate((el) => {
+    const circle = el.getBoundingClientRect();
+    const icon = el.querySelector("m3e-icon").getBoundingClientRect();
+    return {
+      dx: Math.abs(circle.x + circle.width / 2 - icon.x - icon.width / 2),
+      dy: Math.abs(circle.y + circle.height / 2 - icon.y - icon.height / 2),
+    };
+  });
+  expect(dx).toBeLessThan(1);
+  expect(dy).toBeLessThan(1);
   await page.getByRole("radio", { name: "Roboto Flex", exact: true }).click();
   await expect(theme).toHaveCSS("font-family", /^"Roboto Flex Variable"/);
   await page.reload();
