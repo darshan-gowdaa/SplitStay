@@ -1,7 +1,10 @@
 import { memo } from "react";
+import { motion } from "motion/react";
 import { Brand, Button, Icon, StatusBadge } from "../../design-system/components/Button.jsx";
 import { categoryIcon, friendlyDate, rupees, today, whatsappUrl } from "../../lib/format.js";
 import { DiscussionForm } from "./DiscussionForm.jsx";
+
+const MotionPanel = motion.create("m3e-expansion-panel");
 
 export const ExpenseCard = memo(function ExpenseCard({
   expense: e,
@@ -12,6 +15,7 @@ export const ExpenseCard = memo(function ExpenseCard({
   busy,
   amount,
   open,
+  calm,
   save,
   onEdit,
   onDuplicate,
@@ -21,7 +25,7 @@ export const ExpenseCard = memo(function ExpenseCard({
   const shareSummary = `${flatName} bill: ${e.title} — ${rupees(e.total)} paid by ${name(e.payer)} (${friendlyDate(e.date)})${e.disputed ? " [Disputed]" : ""}`;
 
   return (
-    <m3e-expansion-panel open={open}>
+    <MotionPanel className="bills-expense-card" open={open} layout={calm ? false : "position"}>
       <div slot="header">
         <div className="row">
           <span className="tile">
@@ -89,6 +93,6 @@ export const ExpenseCard = memo(function ExpenseCard({
           )}
         </div>
       </div>
-    </m3e-expansion-panel>
+    </MotionPanel>
   );
 });

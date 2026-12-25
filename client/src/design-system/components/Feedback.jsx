@@ -19,8 +19,10 @@ const icons = {
 export function FeedbackProvider({ children }) {
   const sequence = useRef(0);
   const [message, setMessage] = useState(null);
-  const notify = useCallback((text, tone = "success") => {
-    setMessage({ text, tone, id: ++sequence.current });
+  const notify = useCallback((text, tone = "success", undo) => {
+    const id = ++sequence.current;
+    setMessage({ text, tone, id, undo });
+    return () => setMessage((current) => current?.id === id ? null : current);
   }, []);
   return (
     <FeedbackContext.Provider value={notify}>
@@ -32,10 +34,12 @@ export function FeedbackProvider({ children }) {
           data-tone={message.tone}
           open
           dismissible
-          duration={message.tone === "success" ? 4000 : 6500}
+          action={message.undo ? "Undo" : undefined}
+          duration={message.undo ? 0 : message.tone === "success" ? 4000 : 6500}
           close-label="Dismiss notification"
           ontoggle={(event) => {
             if (event.newState === "closed") {
+              if (event.currentTarget.isActionTaken) message.undo?.();
               setMessage((current) =>
                 current?.id === message.id ? null : current,
               );

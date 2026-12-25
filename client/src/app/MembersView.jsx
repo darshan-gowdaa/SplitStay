@@ -5,6 +5,7 @@ import {
   Brand,
   Button,
   Card,
+  Icon,
   ListSkeleton,
   StatusBadge,
   StatusInline,
@@ -34,15 +35,18 @@ function MemberRoster({
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <Card>
+    <Card className="work-card flat-roster-card">
       <div className="line card-head">
-        <div>
-          <h2>Members ({members.length})</h2>
-          <small>{flat.name} household roster</small>
+        <div className="work-heading-title">
+          <span className="work-heading-icon"><Icon name="group" /></span>
+          <div>
+            <h2>Members ({members.length})</h2>
+            <small>{flat.name} household roster</small>
+          </div>
         </div>
         {hasInvite && <StatusInline tone="pos">Invite active</StatusInline>}
       </div>
-      <div className="ledger-list">
+      <div className="ledger-list grouped-rows">
         {members.map((m) => {
           const mBal = flat.balances?.[m.uid] ?? 0;
           const hasPending = flat.payments.some(
@@ -84,6 +88,7 @@ function MemberRoster({
       </div>
       {admin && (
         <div className="invite-box">
+          <h3>Invite flatmates</h3>
           <div className="action-row">
             <Button icon="person_add" disabled={busy} onClick={() => save("invites", {})}>
               {hasInvite ? "Replace invite" : "New invite"}
@@ -134,10 +139,12 @@ export const MembersView = memo(function MembersView({
   const copyText = useCopy();
   const hasInvite = Boolean(invite?.code || flat.hasInvite);
   return (
-    <div className="flat-stack">
+    <div className="workbench flat-workbench">
       <MemberRoster flat={flat} members={members} user={user} admin={admin} busy={busy} amount={amount} invite={invite} hasInvite={hasInvite} save={save} copyText={copyText} onRemove={onRemove} />
-      <UpiCard currentMember={currentMember} userId={user.id} busy={busy} save={save} copyText={copyText} />
-      <PinboardCard flat={flat} userId={user.id} admin={admin} busy={busy} save={save} />
+      <div className="side-stack">
+        <UpiCard currentMember={currentMember} userId={user.id} busy={busy} save={save} copyText={copyText} />
+        <PinboardCard flat={flat} userId={user.id} admin={admin} busy={busy} save={save} />
+      </div>
       <Suspense fallback={<Card><ListSkeleton rows={2} /></Card>}>
         <Statement flat={flat} name={name} path={path} hidden={hidden} amount={amount} />
       </Suspense>

@@ -12,7 +12,7 @@ import {
 export function PinboardCard({ flat, userId, admin, busy, save }) {
   const [noteDraft, setNoteDraft] = useState("");
   return (
-    <Card>
+    <Card className="work-card flat-pinboard-card">
       <div className="line card-head">
         <div>
           <h2>House pinboard</h2>

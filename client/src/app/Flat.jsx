@@ -3,12 +3,14 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Avatar, BillsSkeleton, Button, ChoresSkeleton, ConfirmDialog, Icon,
+  BillsSkeleton, Button, ChoresSkeleton, ConfirmDialog, Icon,
   ProfileSkeleton, SettingsSkeleton, SettleSkeleton,
 } from "../design-system/components/Button.jsx";
 import { rupees } from "../lib/format.js";
 import { springFor } from "../design-system/tokens/theme.js";
+import { useSlideDirection } from "../design-system/components/Motion.jsx";
 import { HouseholdNav } from "./HouseholdNav.jsx";
+import { FlatmateAvatars } from "./FlatmateAvatars.jsx";
 import { HomeView } from "./HomeView.jsx";
 import { MembersView } from "./MembersView.jsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.jsx";
@@ -23,7 +25,7 @@ const Profile = lazy(() => import("../features/profile/Profile.jsx").then((m) =>
 const SECTIONS = { Home: "", Bills: "/expenses", Settle: "/settlements", Chores: "/chores", Flat: "/members", Settings: "/settings", Profile: "/profile" };
 const TAB_TITLES = { Bills: "Expenses", Chores: "Chores", Settle: "Settle up", Flat: "Your flat", Settings: "Settings", Profile: "Profile" };
 
-export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
+export function Flat({ flat, user, path, run, busy, invite, theme, calm, savingExpense, onLogout }) {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -33,6 +35,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
 
   const urlTab = Object.keys(SECTIONS).find((k) => pathname === "/" + path + SECTIONS[k]) || "Home";
   const [navState, setNavState] = useState({ tab: null, from: pathname });
+  if (navState.from !== pathname) setNavState({ tab: null, from: pathname });
   const tab = navState.tab && navState.from === pathname ? navState.tab : urlTab;
 
   const go = useCallback(
@@ -49,6 +52,7 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
   useFlatShortcuts(go, setShowKeys);
 
   const page = Number(params.get("page") || 0);
+  const direction = useSlideDirection(Object.keys(SECTIONS).indexOf(tab));
   const members = useMemo(() => flat.members || [], [flat.members]);
   const memberMap = useMemo(() => new Map(members.map((m) => [m.uid, m])), [members]);
   const currentMember = memberMap.get(user.id);
@@ -71,32 +75,34 @@ export function Flat({ flat, user, path, run, busy, invite, theme, calm }) {
 
   return (
     <>
-      <HouseholdNav tab={tab} onSelect={selectTab} />
-      <motion.div key={tab + page} initial={calm ? false : { y: 14, scale: 0.992 }} animate={{ y: 0, scale: 1 }} transition={springFor(theme?.prefs)}>
-        <div className="line intro">
-          <div className="intro-heading">
-            <Link className="mobile-switcher" href="/households">
-              <Icon name="apartment" />{flat.name}<Icon name="expand_more" />
-            </Link>
-            <h1>{tab === "Home" ? "Overview" : TAB_TITLES[tab] || flat.name}</h1>
-            {tab === "Home" && <small className="intro-sub desktop-only">{flat.name} · {members.length} flatmate{members.length === 1 ? "" : "s"}</small>}
-          </div>
-          {tab === "Home" && (
-            <div className="actions">
-              <div className="stack">{members.slice(0, 5).map((m) => <Avatar key={m.uid} name={m.name} size={32} />)}</div>
-              <button type="button" className="shortcut-trigger desktop-only" aria-label="Keyboard shortcuts" onClick={() => setShowKeys(true)}>
-                <kbd className="keycap">?</kbd><span>Shortcuts</span>
+      <HouseholdNav tab={tab} onSelect={selectTab} onLogout={onLogout} busy={busy} calm={calm} />
+      <div className="line intro workspace-intro">
+        <div className="intro-heading">
+          <Link className="mobile-switcher" href="/households">
+            <Icon name="apartment" /><span>{flat.name}</span><Icon name="expand_more" />
+          </Link>
+          <h1>{tab === "Home" ? "Overview" : TAB_TITLES[tab] || flat.name}</h1>
+          {tab === "Home" && <small className="intro-sub desktop-only">{flat.name} · {members.length} flatmate{members.length === 1 ? "" : "s"}</small>}
+        </div>
+        {tab === "Home" && (
+          <div className="actions">
+            <FlatmateAvatars members={members} />
+            <div className="shortcut-slot desktop-only">
+              <button type="button" className="shortcut-trigger" aria-label="Keyboard shortcuts" onClick={() => setShowKeys(true)}>
+                <kbd className="keycap">?</kbd><span className="shortcut-reveal"><span>Shortcuts</span></span>
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
+      <motion.div key={tab} initial={calm || !direction ? false : { x: direction * 8 }} animate={{ x: 0 }} transition={springFor(theme?.prefs)}>
         {tab === "Home" && (
           <HomeView props={shared} page={page} go={go} toggleAmounts={toggleAmounts} showSpending={theme?.prefs?.showSpending !== false} showChores={theme?.prefs?.showChores !== false} showActivity={theme?.prefs?.showActivity !== false} />
         )}
         {tab === "Chores" && <Suspense fallback={<ChoresSkeleton />}><Chores {...shared} /></Suspense>}
         {tab === "Bills" && (
           <Suspense fallback={<BillsSkeleton />}>
-            <Expenses {...shared} key={params.get("bill") || params.get("month") || "all"} bill={params.get("bill")} month={params.get("month")} add={params.has("add")} close={closeBills} />
+            <Expenses {...shared} key={params.get("bill") || params.get("month") || "all"} bill={params.get("bill")} month={params.get("month")} add={params.has("add")} close={closeBills} savingExpense={savingExpense} />
           </Suspense>
         )}
         {tab === "Settle" && <Suspense fallback={<SettleSkeleton />}><Payments {...shared} reviewId={params.get("review")} /></Suspense>}

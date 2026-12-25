@@ -37,28 +37,24 @@ export default function Home() {
     ...(origin ? { url: origin } : {}),
   };
   return (
-    <main className="landing">
+    <main className="landing landing-expressive">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <header className="landing-header">
-        <b className="wordmark">SplitStay</b>
+        <b className="wordmark"><span className="material-symbols-rounded" aria-hidden="true">cottage</span>SplitStay</b>
         <div className="landing-nav">
-          <Link className="nav-quiet" href="/households">
-            My households
-          </Link>
-          <Link className="nav-quiet" href="/login">
+          <Link className="cta-secondary" href="/login">
             Log in
           </Link>
         </div>
       </header>
-      <div className="auth landing-hero">
+      <div className="landing-hero">
         <div className="welcome">
           <h1>
             Share a home.
-            <br />
-            Split the bills.
+            <span>Split the bills.</span>
           </h1>
           <p className="hero-lead">
             Split rent and groceries in rupees, confirm repayments with your
@@ -77,37 +73,25 @@ export default function Home() {
         </div>
         <Welcome />
       </div>
-      <div className="grid landing-pillars">
-        <section className="pillar-card">
-          <h2>See who owes what</h2>
-          <p>
-            See what each flatmate paid and what they owe. Balances update when
-            the receiver confirms a repayment.
-          </p>
-        </section>
-        <section className="pillar-card">
-          <h2>Set up your flat</h2>
-          <p>
-            Create a household or join with an invite code. Add your first bill
-            or share a rotating chore schedule.
-          </p>
-        </section>
+      <div className="landing-pillars">
+        {[
+          ["receipt_long", "Split shared bills", "Record who paid and split the total equally or by exact amounts, percentages, or shares."],
+          ["handshake", "Settle up together", "See who owes what. Balances update when the receiver confirms a repayment."],
+          ["event_repeat", "Take turns with chores", "Assign tasks, set up rotations, and see what’s due next."],
+        ].map(([icon, title, description]) => (
+          <section key={icon} className="pillar-card" data-feature={icon}>
+            <span className="material-symbols-rounded" aria-hidden="true">{icon}</span>
+            <h2>{title}</h2>
+            <p>{description}</p>
+          </section>
+        ))}
       </div>
       <footer className="landing-footer">
-        <small>SplitStay · Household ledger in INR</small>
-        <div className="action-row">
-          {showDemo && (
-            <Link className="nav-quiet" href="/demo">
-              Live demo
-            </Link>
-          )}
-          <Link className="nav-quiet" href="/login">
-            Log in
-          </Link>
-          <Link className="nav-quiet" href="/register">
-            Create account
-          </Link>
-        </div>
+        <small>Built by Darshan Gowda G S</small>
+        <nav className="action-row" aria-label="Developer links">
+          <a className="nav-quiet" href="https://github.com/darshan-gowdaa">GitHub</a>
+          <a className="nav-quiet" href="https://www.darshan-gowdaa.tech/">Website</a>
+        </nav>
       </footer>
     </main>
   );

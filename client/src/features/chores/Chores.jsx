@@ -6,9 +6,11 @@ import {
   Card,
   ConfirmDialog,
   Empty,
+  Icon,
   M3eSegmentedChoices,
   M3eSelect,
 } from "../../design-system/components/Button.jsx";
+import { Counter, Progress } from "../../design-system/components/Motion.jsx";
 import { friendlyDate, today } from "../../lib/format.js";
 import { ChoreForm } from "./ChoreForm.jsx";
 
@@ -20,7 +22,7 @@ const ROTATION_LABELS = {
   30: "Monthly",
 };
 
-export function Chores({ flat, user, admin, name, save, busy }) {
+export function Chores({ flat, user, admin, name, save, busy, calm }) {
   const [filter, setFilter] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
@@ -28,6 +30,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
   const now = today();
   const doneCount = flat.chores.filter((c) => c.done).length;
   const activeChores = flat.chores.filter((c) => !c.done);
+  const overdueCount = activeChores.filter((c) => c.due < now).length;
 
   const visible = flat.chores.filter((c) => {
     if (filter === "mine") return c.uid === user.id;
@@ -36,17 +39,20 @@ export function Chores({ flat, user, admin, name, save, busy }) {
   });
 
   return (
-    <div className="grid chores">
-      <Card>
-        <div className="line">
-          <h2>Task list</h2>
-          <small className="num">{doneCount} of {flat.chores.length} done</small>
+    <div className="workbench chores chore-workbench">
+      <Card className="work-card chore-list-card">
+        <div className="line work-card-heading">
+          <div className="work-heading-title">
+            <span className="work-heading-icon"><Icon name="task_alt" /></span>
+            <h2>Task list</h2>
+          </div>
+          <a className="work-jump-link" href="#new-chore"><Icon name="add" /> New chore</a>
         </div>
         {flat.chores.length > 0 && (
-          <m3e-linear-progress-indicator
-            aria-label="Tasks completed"
-            value={(100 * doneCount) / flat.chores.length}
-          />
+          <div className="chore-progress-band">
+            <span><strong className="num"><Counter value={doneCount} calm={calm} /> / {flat.chores.length}</strong> done</span>
+            <Progress label="Tasks completed" value={(100 * doneCount) / flat.chores.length} />
+          </div>
         )}
         <M3eSegmentedChoices
           label="Filter chores"
@@ -54,7 +60,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
           options={[
             ["all", "All (" + flat.chores.length + ")"],
             ["mine", "Mine (" + flat.chores.filter((c) => c.uid === user.id).length + ")"],
-            ["overdue", "Overdue (" + flat.chores.filter((c) => !c.done && c.due < now).length + ")"],
+            ["overdue", "Overdue (" + overdueCount + ")"],
           ]}
           onChange={setFilter}
         />
@@ -66,12 +72,13 @@ export function Chores({ flat, user, admin, name, save, busy }) {
             {flat.chores.length ? "No chores match this filter" : "No chores assigned yet"}
           </Empty>
         )}
+        <div className="chore-task-list">
         {visible.map((c) => {
           const overdue = !c.done && c.due < now;
           const isToday = !c.done && c.due === now;
           const canAct = admin || user.id === c.uid;
           return (
-            <div className="task" key={c._id} data-optimistic={c.isOptimistic ? "true" : undefined}>
+            <div className="task" key={c._id} data-done={c.done} data-optimistic={c.isOptimistic ? "true" : undefined}>
               <div className="ledger-row-head">
                 <Avatar name={name(c.uid)} size={36} />
                 <div className="row-main">
@@ -113,6 +120,7 @@ export function Chores({ flat, user, admin, name, save, busy }) {
             </div>
           );
         })}
+        </div>
       </Card>
       <ChoreForm flat={flat} user={user} activeChores={activeChores} busy={busy} save={save} />
       {editTarget && (

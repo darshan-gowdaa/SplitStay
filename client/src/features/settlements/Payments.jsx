@@ -81,9 +81,18 @@ export function Payments({ reviewId, flat, path, user, name, save, busy, amount 
     return rawEdges.size;
   }, [flat.expenses]);
   const myUpiId = flat.members.find((m) => m.uid === user.id)?.upiId || "";
+  const paymentHistory = (
+    <PaymentHistory
+      history={history} target={target} user={user} name={name} busy={busy} amount={amount}
+      copiedKey={copiedKey} onCopyWithKey={copyWithKey} onReview={setReview}
+      onViewProof={setViewProof} onAttachProof={openAttachProof}
+      onCancel={setCancelTarget} onShareReceipt={shareReceipt}
+    />
+  );
 
   return (
-    <div className="grid">
+    <div className="workbench settle-workbench">
+      {target && paymentHistory}
       <TransferList
         flat={flat} user={user} name={name} busy={busy} amount={amount}
         copied={copied} copiedKey={copiedKey}
@@ -92,12 +101,7 @@ export function Payments({ reviewId, flat, path, user, name, save, busy, amount 
         onCopyTransfers={copyTransfers} onCopyWithKey={copyWithKey}
         onPayUpi={setUpiTransfer} onRecord={openRecord}
       />
-      <PaymentHistory
-        history={history} target={target} user={user} name={name} busy={busy} amount={amount}
-        copiedKey={copiedKey} onCopyWithKey={copyWithKey} onReview={setReview}
-        onViewProof={setViewProof} onAttachProof={openAttachProof}
-        onCancel={setCancelTarget} onShareReceipt={shareReceipt}
-      />
+      {!target && paymentHistory}
       <UpiSheet
         key={upiTransfer ? `${upiTransfer.payer}/${upiTransfer.receiver}/${upiTransfer.total}` : "closed"}
         open={Boolean(upiTransfer)} demo={user.demo} transfer={upiTransfer}

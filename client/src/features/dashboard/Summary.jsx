@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Action, Button, Card } from "../../design-system/components/Button.jsx";
+import { Counter, clearMouse, trackMouse } from "../../design-system/components/Motion.jsx";
 import { HouseArt } from "../../app/HouseArt.jsx";
 import { monthLabel, today } from "../../lib/format.js";
 import { BalanceDialog } from "./BalanceDialog.jsx";
@@ -25,17 +26,17 @@ export function Summary({ flat, user, amount, hidden, go, toggle, calm, name }) 
 
   return (
     <div className="bento-top">
-      <Card className="hero">
+      <Card className="hero motion-spotlight home-balance-card" onPointerMove={trackMouse} onPointerLeave={clearMouse}>
         <div className="hero-layout">
           <div className="money">
             <div className="hero-label-row">
               <span className="hero-kicker">{label}</span>
-              <Action icon={hidden ? "visibility_off" : "visibility"} label={hidden ? "Show amounts" : "Hide amounts"} onClick={toggle} />
+              <Action animateIcon icon={hidden ? "visibility_off" : "visibility"} label={hidden ? "Show amounts" : "Hide amounts"} onClick={toggle} />
               <Action label="Balance breakdown" icon="calculate" onClick={() => setDetails(true)} />
             </div>
-            <motion.strong className="num hero-amount" key={String(hidden) + balance} initial={calm ? false : { y: 4 }} animate={{ y: 0 }}>
-              {amount(Math.abs(balance))}
-            </motion.strong>
+            <strong className="num hero-amount">
+              {hidden ? amount(0) : <Counter value={Math.abs(balance || 0)} format={amount} calm={calm} />}
+            </strong>
             <small className="hero-sub">{note}</small>
           </div>
           <div className="hero-art-slot" aria-hidden="true">
@@ -43,7 +44,9 @@ export function Summary({ flat, user, amount, hidden, go, toggle, calm, name }) 
           </div>
         </div>
         <div className="hero-cta">
-          <Button icon="add" onClick={() => go({ tab: "Bills", add: "1" })}>Add expense</Button>
+          <span className="motion-magnetic" onPointerMove={trackMouse} onPointerLeave={clearMouse}>
+            <Button icon="add" onClick={() => go({ tab: "Bills", add: "1" })}>Add expense</Button>
+          </span>
           <Button variant="tonal" onClick={() => go({ tab: "Settle" })}>Settle up</Button>
         </div>
       </Card>
@@ -74,7 +77,7 @@ function MonthCard({ report, amount, go, calm, hidden }) {
   const pct = total ? Math.round((share / total) * 100) : 0;
 
   return (
-    <Card className={styles.month}>
+    <Card className={styles.month + " home-month-card"}>
       <div className="line">
         <h2>{monthLabel(month)}</h2>
         <div className={styles.arrows}>
@@ -83,8 +86,8 @@ function MonthCard({ report, amount, go, calm, hidden }) {
         </div>
       </div>
       <div aria-live="polite" className={styles.values}>
-        <div><small>Flat spending</small><strong className="num">{amount(total)}</strong></div>
-        <div><small>Your share</small><strong className="num">{amount(share)}</strong></div>
+        <div><small>Flat spending</small><strong className="num">{hidden ? amount(0) : <Counter value={total} format={amount} calm={calm} />}</strong></div>
+        <div><small>Your share</small><strong className="num">{hidden ? amount(0) : <Counter value={share} format={amount} calm={calm} />}</strong></div>
       </div>
       <div className={styles.track} aria-hidden="true">
         <motion.div

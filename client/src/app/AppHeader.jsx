@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 import Link from "next/link";
 import { Action, Avatar, Icon } from "../design-system/components/Button.jsx";
 
@@ -7,6 +7,8 @@ export const AppHeader = memo(function AppHeader({
   flatName,
   householdId,
   hasHousehold,
+  showRailAccount,
+  isOnboarding,
   isSettings,
   busy,
   onOpenSettings,
@@ -14,29 +16,21 @@ export const AppHeader = memo(function AppHeader({
   onLogout,
 }) {
   const showHouseholdSettings = Boolean(userName && flatName && householdId);
-  const showAppearance = !hasHousehold;
+  const showAppearance = !hasHousehold && !isOnboarding;
+  const avatarId = useId();
   return (
     <header>
-      <Link href={userName ? "/households" : "/"}>
+      <Link href={userName && !isOnboarding ? "/households" : "/"}>
         <Icon name="cottage" />
         SplitStay
       </Link>
       <div className="actions">
-        {userName && (
+        {userName && !isOnboarding && (
           <Link className="switcher" href="/households">
             <Icon name="apartment" />
-            {flatName || userName}
+            <span>{flatName || userName}</span>
             <Icon name="expand_more" />
           </Link>
-        )}
-        {showHouseholdSettings && (
-          <m3e-icon-button
-            aria-label="Household settings"
-            aria-current={isSettings ? "page" : undefined}
-            onClick={onOpenSettings}
-          >
-            <Icon name="tune" />
-          </m3e-icon-button>
         )}
         {showAppearance && (
           <Action
@@ -46,18 +40,30 @@ export const AppHeader = memo(function AppHeader({
           />
         )}
         {userName && (
-          <>
-            {householdId ? (
-              <Link
-                className="avatar-link"
-                href={"/households/" + householdId + "/profile"}
-                aria-label="Open profile"
-                title="Profile & received proofs"
+          <div className={showRailAccount ? "header-account mobile-only" : "header-account"}>
+            {showHouseholdSettings && (
+              <m3e-icon-button
+                aria-label="Household settings"
+                aria-current={isSettings ? "page" : undefined}
+                onClick={onOpenSettings}
               >
-                <Avatar name={userName} size={36} />
-              </Link>
+                <Icon name="settings" />
+              </m3e-icon-button>
+            )}
+            {householdId ? (
+              <>
+                <Link
+                  id={avatarId}
+                  className="avatar-link"
+                  href={"/households/" + householdId + "/profile"}
+                  aria-label="Open profile"
+                >
+                  <Avatar name={userName} size={36} />
+                </Link>
+                <m3e-tooltip for={avatarId} position="below">{userName}</m3e-tooltip>
+              </>
             ) : (
-              <Avatar name={userName} size={36} />
+              <Avatar name={userName} size={36} title={userName} />
             )}
             <Action
               label="Log out"
@@ -65,7 +71,7 @@ export const AppHeader = memo(function AppHeader({
               disabled={busy}
               onClick={onLogout}
             />
-          </>
+          </div>
         )}
       </div>
     </header>

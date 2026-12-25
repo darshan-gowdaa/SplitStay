@@ -1,23 +1,10 @@
-import { Suspense, lazy, memo, useRef } from "react";
-import { useInView } from "motion/react";
+import { memo } from "react";
 import { Harmony } from "../features/dashboard/Harmony.jsx";
 import { Summary } from "../features/dashboard/Summary.jsx";
-import { Action, Avatar, Button, Card, Empty, Icon, ListSkeleton } from "../design-system/components/Button.jsx";
+import { Trends } from "../features/dashboard/Trends.jsx";
+import { Action, Avatar, Button, Card, Empty, Icon } from "../design-system/components/Button.jsx";
 import { categoryIcon, friendlyDate } from "../lib/format.js";
 import { HomeChoresCard } from "./HomeChoresCard.jsx";
-
-const Trends = lazy(() => import("../features/dashboard/Trends.jsx").then((m) => ({ default: m.Trends })));
-
-function DeferredTrends(props) {
-  const section = useRef(null);
-  const visible = useInView(section, { once: true, margin: "160px" });
-  const placeholder = <Card><ListSkeleton rows={3} /></Card>;
-  return (
-    <div ref={section}>
-      {visible ? <Suspense fallback={placeholder}><Trends {...props} /></Suspense> : placeholder}
-    </div>
-  );
-}
 
 function shareDelta(expense, userId, amount) {
   const myPart = expense.parts?.find((p) => p.id === userId)?.amount ?? 0;
@@ -37,26 +24,30 @@ export const HomeView = memo(function HomeView({ props, page, go, toggleAmounts,
 
   return (
     <div className="bento-dashboard">
-      {pinnedNote && (
-        <m3e-callout variant="secondary" shape="rounded" className="callout-box">
-          <Icon slot="icon" name="push_pin" />
-          <span slot="label">Pinned by {pinnedNote.author}</span>
-          <span>{pinnedNote.text}</span>
-        </m3e-callout>
-      )}
       <Summary {...props} go={go} calm={calm} toggle={toggleAmounts} />
-      {review && (
-        <div className="review-payment">
-          <Avatar name={name(review.payer)} size={36} />
-          <div>
-            <b>{name(review.payer)} recorded {amount(review.total)}</b>
-            <small>Check that you received it before confirming.</small>
-          </div>
-          <Button variant="tonal" onClick={() => go({ tab: "Settle", page, review: review._id })}>Review</Button>
+      {(review || pinnedNote) && (
+        <div className="home-updates" data-paired={Boolean(review && pinnedNote)}>
+          {review && (
+            <div className="review-payment">
+              <Avatar name={name(review.payer)} size={36} />
+              <div>
+                <b>{name(review.payer)} recorded {amount(review.total)}</b>
+                <small>Check that you received it before confirming.</small>
+              </div>
+              <Button icon="arrow_forward" onClick={() => go({ tab: "Settle", page, review: review._id })}>Review</Button>
+            </div>
+          )}
+          {pinnedNote && (
+            <m3e-callout variant="secondary" shape="rounded" className="callout-box">
+              <Icon slot="icon" name="push_pin" />
+              <span slot="label">Pinned by {pinnedNote.author}</span>
+              <span>{pinnedNote.text}</span>
+            </m3e-callout>
+          )}
         </div>
       )}
       <div className={showChores ? "bento-main" : "side-stack"}>
-        <Card>
+        <Card className="work-card home-expenses-card">
           <div className="line card-head">
             <div>
               <h2>Recent expenses</h2>
@@ -69,7 +60,7 @@ export const HomeView = memo(function HomeView({ props, page, go, toggleAmounts,
               No shared bills logged yet
             </Empty>
           ) : (
-            <div className="ledger-list">
+            <div className="ledger-list grouped-rows">
               {flat.expenses.slice(0, 4).map((e) => {
                 const delta = shareDelta(e, user.id, amount);
                 return (
@@ -96,11 +87,11 @@ export const HomeView = memo(function HomeView({ props, page, go, toggleAmounts,
       </div>
       {(showSpending || showActivity) && (
         <div className="bento-main">
-          {showSpending && <DeferredTrends report={flat.report} flat={flat} hidden={hidden} />}
+          {showSpending && <Trends report={flat.report} flat={flat} hidden={hidden} />}
           <div className="side-stack">
             <Harmony flat={flat} calm={calm} />
             {showActivity && (
-              <Card>
+              <Card className="work-card">
                 <div className="line card-head">
                   <h2>Recent activity</h2>
                   <Icon name="history" />

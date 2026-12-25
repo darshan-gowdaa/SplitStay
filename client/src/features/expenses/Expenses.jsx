@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import "@m3e/web/expansion-panel";
 import { api } from "../../lib/http.js";
 import {
@@ -11,15 +12,17 @@ import {
   M3eSegmentedChoices,
 } from "../../design-system/components/Button.jsx";
 import { today } from "../../lib/format.js";
+import { useSlideDirection } from "../../design-system/components/Motion.jsx";
 import { BillsFilterBar } from "./BillsFilterBar.jsx";
 import { ExpenseEditor } from "./ExpenseEditor.jsx";
 import { ExpenseCard } from "./ExpenseCard.jsx";
 import { ShoppingList } from "./ShoppingList.jsx";
 
 export function Expenses(props) {
-  const { flat, name, user, admin, save, busy, amount, close } = props;
+  const { flat, name, user, admin, save, busy, amount, close, calm } = props;
   const [item, setItem] = useState(null);
   const [subView, setSubView] = useState("bills");
+  const direction = useSlideDirection(subView === "bills" ? 0 : 1);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -35,14 +38,15 @@ export function Expenses(props) {
     return () => clearTimeout(timer);
   }, [search, query]);
 
-  const params = new URLSearchParams({ q: query.trim(), filter, sort, page: String(page) });
+  const params = new URLSearchParams({ q: query.trim(), filter, page: String(page) });
   if (props.month) params.set("month", props.month);
   if (props.bill) params.set("bill", props.bill);
   const url = props.path + "/expenses?" + params;
 
   const bills = useQuery({
-    queryKey: ["household", user.id, props.path, "bills", url],
-    queryFn: ({ signal }) => api(url, undefined, "GET", signal),
+    queryKey: ["household", user.id, props.path, "bills", url, sort],
+    queryFn: ({ signal }) => api(url + "&sort=" + sort, undefined, "GET", signal),
+    placeholderData: (previous, previousQuery) => previousQuery?.queryKey[4] === url ? previous : undefined,
     enabled: !activeItem && subView === "bills",
     refetchInterval: 30000,
     retry: false,
@@ -74,8 +78,8 @@ export function Expenses(props) {
   }
 
   return (
-    <div className="flows-bottom-pad">
-      <div className="line view-switch-bar">
+    <div className="flows-bottom-pad bills-workspace">
+      <div className="line view-switch-bar bills-workspace-switch">
         <M3eSegmentedChoices
           label="Expenses view"
           value={subView}
@@ -90,6 +94,7 @@ export function Expenses(props) {
         )}
       </div>
 
+      <motion.div key={subView} initial={calm || !direction ? false : { x: direction * 8 }} animate={{ x: 0 }}>
       {subView === "shopping" ? (
         <ShoppingList items={flat.shopping} busy={busy} save={save} onDelete={setDeleteShop} />
       ) : (
@@ -132,6 +137,7 @@ export function Expenses(props) {
               busy={busy}
               amount={amount}
               open={Boolean(props.bill)}
+              calm={calm}
               save={save}
               onEdit={setItem}
               onDuplicate={handleDuplicate}
@@ -147,6 +153,7 @@ export function Expenses(props) {
           )}
         </>
       )}
+      </motion.div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

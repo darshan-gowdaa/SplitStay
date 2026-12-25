@@ -15,7 +15,7 @@ import {
   computeSplitSummary,
 } from "./expense-payload.js";
 
-export function ExpenseEditor({ item = {}, flat, user, save, cancel, busy, amount }) {
+export function ExpenseEditor({ item = {}, flat, user, save, cancel, busy, amount, calm, savingExpense }) {
   const [title, setTitle] = useState(item.title || "");
   const [note, setNote] = useState(item.note || "");
   const [date, setDate] = useState(item.date || today());
@@ -92,6 +92,7 @@ export function ExpenseEditor({ item = {}, flat, user, save, cancel, busy, amoun
             <Itemizer
               members={flat.members}
               amount={amount}
+              calm={calm}
               onApply={(res) => {
                 setMode("exact");
                 setTotalStr(String(res.grandTotal / 100));
@@ -141,7 +142,7 @@ export function ExpenseEditor({ item = {}, flat, user, save, cancel, busy, amoun
         ))}
       </div>
       <div className="action-row">
-        <Button disabled={busy}>Save expense</Button>
+        <Button loading={savingExpense} disabled={busy && !savingExpense}>Save expense</Button>
         <Button type="button" variant="outlined" onClick={cancel}>Cancel</Button>
       </div>
     </form>

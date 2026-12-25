@@ -41,21 +41,22 @@ export function Brand({ name, slot }) {
   return <img slot={slot} className={"brand-mark " + name} src={"/brands/" + name + ".png"} alt="" />;
 }
 
-export function Button({ icon, children, variant = "filled", type, onClick, ...rest }) {
+export function Button({ icon, children, variant = "filled", type, onClick, loading, ...rest }) {
   return (
-    <m3e-button variant={variant} type={type || (onClick ? "button" : "submit")} onClick={onClick} {...rest}>
+    <m3e-button variant={variant} type={type || (onClick ? "button" : "submit")} onClick={onClick} loading={loading} aria-busy={loading || undefined} {...rest}>
       {icon && <Icon slot="icon" name={icon} />}
+      {loading && <m3e-loading-indicator slot="loading-indicator" variant="uncontained" aria-hidden="true" />}
       {children}
     </m3e-button>
   );
 }
 
-export function Action({ icon, label, tooltip = true, ...props }) {
+export function Action({ icon, label, tooltip = true, animateIcon = false, ...props }) {
   const id = useId();
   return (
     <>
       <m3e-icon-button id={id} aria-label={label} {...props}>
-        <Icon name={icon} />
+        {animateIcon ? <span key={icon} className="motion-state-icon"><Icon name={icon} /></span> : <Icon name={icon} />}
       </m3e-icon-button>
       {tooltip && label && (
         <m3e-tooltip for={id} position="above" show-delay={250}>{label}</m3e-tooltip>

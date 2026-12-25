@@ -1,27 +1,90 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Reorder, useDragControls } from "motion/react";
 import "@m3e/web/expansion-panel";
 import { Action, Button, Field, Icon } from "../../design-system/components/Button.jsx";
+import { useFeedback } from "../../design-system/components/Feedback.jsx";
 import { itemizeSplit, receiptPreview } from "./itemizer-math.js";
 
 export { itemizeSplit, receiptPreview };
 
-export function Itemizer({ members, onApply, amount }) {
+function ReceiptRow({ id, index, count, calm, onMove, onRemove, children }) {
+  const controls = useDragControls();
+  const [dragging, setDragging] = useState(false);
+  return (
+    <Reorder.Item
+      as="div" value={id} role="listitem" tabIndex={-1}
+      className="ledger-row-stack receipt-row"
+      data-dragging={dragging}
+      layout="position" dragListener={false} dragControls={controls} dragMomentum={false}
+      onDragStart={() => setDragging(true)} onDragEnd={() => setDragging(false)}
+      transition={calm ? { duration: 0 } : undefined}
+      dragTransition={calm ? { bounceStiffness: 10000, bounceDamping: 500 } : { bounceStiffness: 460, bounceDamping: 34 }}
+      whileDrag={calm ? undefined : { scale: 1.015 }}
+    >
+      {count > 1 && (
+        <div className="receipt-row-actions">
+          <span className="receipt-grip" aria-hidden="true" onPointerDown={(event) => controls.start(event)}>
+            <Icon name="drag_indicator" />
+          </span>
+          <Action type="button" icon="arrow_upward" label={"Move item " + (index + 1) + " up"} disabled={index === 0} onClick={() => onMove(-1)} />
+          <Action type="button" icon="arrow_downward" label={"Move item " + (index + 1) + " down"} disabled={index === count - 1} onClick={() => onMove(1)} />
+          <Action type="button" icon="delete" label={"Remove item " + (index + 1)} onClick={onRemove} />
+        </div>
+      )}
+      {children}
+    </Reorder.Item>
+  );
+}
+
+export function Itemizer({ members, onApply, amount, calm }) {
   const allIds = members.map((m) => m.uid);
   const [items, setItems] = useState([{ id: 1, name: "", cost: "", who: allIds }]);
   const [taxStr, setTaxStr] = useState("5");
   const [tipStr, setTipStr] = useState("0");
+  const nextId = useRef(2);
+  const dismissUndo = useRef(null);
+  const notify = useFeedback();
+  useEffect(() => () => dismissUndo.current?.(), []);
 
   const { result, error } = receiptPreview(items, taxStr, tipStr, allIds);
   const activeBreakdown = members.filter((m) => result?.perMember[m.uid] > 0);
 
   function addRow() {
-    setItems((prev) => [...prev, { id: Date.now() + prev.length, name: "", cost: "", who: allIds }]);
+    const id = nextId.current++;
+    setItems((prev) => [...prev, { id, name: "", cost: "", who: allIds }]);
   }
 
   function resetAll() {
-    setItems([{ id: Date.now(), name: "", cost: "", who: allIds }]);
+    dismissUndo.current?.();
+    setItems([{ id: nextId.current++, name: "", cost: "", who: allIds }]);
     setTaxStr("5");
     setTipStr("0");
+  }
+
+  function removeRow(item, index) {
+    setItems((prev) => prev.filter((row) => row.id !== item.id));
+    dismissUndo.current = notify("Receipt item removed", "info", () => {
+      setItems((prev) => prev.toSpliced(Math.min(index, prev.length), 0, item));
+    });
+  }
+
+  function moveRow(id, offset) {
+    setItems((prev) => {
+      const from = prev.findIndex((item) => item.id === id);
+      const to = from + offset;
+      if (from < 0 || to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    });
+  }
+
+  function reorderRows(ids) {
+    setItems((prev) => {
+      const rows = new Map(prev.map((item) => [item.id, item]));
+      if (rows.size !== ids.length || ids.some((id) => !rows.has(id))) return prev;
+      return ids.map((id) => rows.get(id));
+    });
   }
 
   function toggleWho(rowId, uid) {
@@ -49,9 +112,9 @@ export function Itemizer({ members, onApply, amount }) {
             <Button type="button" variant="text" onClick={resetAll}>Reset</Button>
           </div>
         </div>
-        <div className="ledger-list">
+        <Reorder.Group as="div" role="list" aria-label="Receipt items" axis="y" values={items.map((item) => item.id)} onReorder={reorderRows} className="ledger-list">
           {items.map((it, idx) => (
-            <div className="ledger-row-stack" key={it.id}>
+            <ReceiptRow key={it.id} id={it.id} index={idx} count={items.length} calm={calm} onMove={(offset) => moveRow(it.id, offset)} onRemove={() => removeRow(it, idx)}>
               <div className="inline-form">
                 <Field>
                   Item {idx + 1}
@@ -70,9 +133,6 @@ export function Itemizer({ members, onApply, amount }) {
                     onChange={(e) => setItems((prev) => prev.map((r) => (r.id === it.id ? { ...r, cost: e.target.value } : r)))}
                   />
                 </Field>
-                {items.length > 1 && (
-                  <Action type="button" icon="delete" label={"Remove item " + (idx + 1)} onClick={() => setItems((prev) => prev.filter((r) => r.id !== it.id))} />
-                )}
               </div>
               <div className="meta-row">
                 <div className="chip-rail">
@@ -88,9 +148,9 @@ export function Itemizer({ members, onApply, amount }) {
                   </Button>
                 )}
               </div>
-            </div>
+            </ReceiptRow>
           ))}
-        </div>
+        </Reorder.Group>
         <div className="inline-form">
           <Field>GST / tax (%)<input inputMode="decimal" value={taxStr} onChange={(e) => setTaxStr(e.target.value)} /></Field>
           <Field>Tip / delivery (₹)<input inputMode="decimal" value={tipStr} onChange={(e) => setTipStr(e.target.value)} /></Field>
@@ -115,7 +175,7 @@ export function Itemizer({ members, onApply, amount }) {
         )}
         <div className="action-row">
           <Button type="button" variant="outlined" icon="add" onClick={addRow}>Add item</Button>
-          <Button type="button" icon="check" disabled={!result} onClick={() => onApply(result)}>Apply to exact split</Button>
+          <Button type="button" icon="check" disabled={!result} onClick={() => { dismissUndo.current?.(); onApply(result); }}>Apply to exact split</Button>
         </div>
       </div>
     </m3e-expansion-panel>

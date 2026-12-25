@@ -40,6 +40,11 @@ export function springFor(prefs = {}) {
 }
 
 export const DEFAULT_SECTION_ORDER = ["spending", "chores", "activity"];
+export const FONT_FAMILIES = {
+  "Google Sans": "var(--default-font)",
+  "Roboto Flex": '"Roboto Flex Variable", system-ui, sans-serif',
+  System: "system-ui, sans-serif",
+};
 
 export const defaults = {
   mode: "auto",
@@ -50,7 +55,7 @@ export const defaults = {
   springPreset: "balanced",
   density: "comfortable",
   radius: 20,
-  font: "Roboto Flex",
+  font: "Google Sans",
   scale: 100,
   avatarMotion: "hover",
   sound: false,
@@ -93,6 +98,7 @@ export function preferences() {
         ? raw.avatarMotion
         : defaults.avatarMotion,
       mode,
+      font: typeof raw.font === "string" && Object.hasOwn(FONT_FAMILIES, raw.font) ? raw.font : defaults.font,
       savedPalettes,
       hideAmounts:
         raw.hideAmounts !== undefined ? Boolean(raw.hideAmounts) : legacyHide,

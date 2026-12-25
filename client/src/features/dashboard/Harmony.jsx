@@ -4,6 +4,7 @@ import {
   Card,
   Icon,
 } from "../../design-system/components/Button.jsx";
+import { Counter, Progress } from "../../design-system/components/Motion.jsx";
 import { today } from "../../lib/format.js";
 
 /**
@@ -117,10 +118,10 @@ export function Harmony({ flat, calm = false }) {
             {flat?.more ? " (current page)" : ""}
           </small>
         </div>
-        <strong className="harmony-score num">{info.score}%</strong>
+        <strong className="harmony-score num"><Counter value={info.score} format={(value) => value + "%"} calm={calm} /></strong>
       </div>
-      <m3e-linear-progress-indicator
-        aria-label="House harmony score"
+      <Progress
+        label="House harmony score"
         value={info.score}
       />
       <div className="harmony-stats">

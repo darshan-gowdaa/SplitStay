@@ -39,25 +39,30 @@ export function BillsFilterBar({
     );
   }
   return (
-    <div className="filter-bar">
+    <div className="filter-bar bills-filter-panel">
       {month && (
         <div className="line">
           <h2>{monthLabel(month)}</h2>
         </div>
       )}
-      <m3e-search-bar clearable clear-label="Clear search" onclear={() => onSearch("")}>
-        <Icon name="search" slot="leading" />
-        <input
-          slot="input"
-          type="search"
-          maxLength={180}
-          aria-label="Search expenses"
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          placeholder="Search expenses"
-          data-search-input="true"
-        />
-      </m3e-search-bar>
+      <div className="bills-search-row">
+        <m3e-search-bar clearable clear-label="Clear search" onclear={() => onSearch("")}>
+          <Icon name="search" slot="leading" />
+          <input
+            slot="input"
+            type="search"
+            maxLength={180}
+            aria-label="Search expenses"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Search expenses"
+            data-search-input="true"
+          />
+        </m3e-search-bar>
+        <div className="sort-select">
+          <M3eSelect label="Sort" value={sort} options={SORT_OPTIONS} onChange={onSort} />
+        </div>
+      </div>
       <div className="filter-toolbar">
         <div className="chip-rail">
           {FILTER_CHIPS.map(([key, label]) => (
@@ -72,19 +77,16 @@ export function BillsFilterBar({
             </m3e-filter-chip>
           ))}
         </div>
-        <div className="sort-select">
-          <M3eSelect label="Sort" value={sort} options={SORT_OPTIONS} onChange={onSort} />
-        </div>
         {hasFilters && (
           <Button variant="text" icon="filter_alt_off" onClick={onClear}>
             Clear filters
           </Button>
         )}
       </div>
-      {result && hasFilters && visibleCount > 0 && (
+      {result && visibleCount > 0 && (
         <div className="chart-summary" role="status">
           <small className="num">
-            {result.counts[filter]} matching {result.counts[filter] === 1 ? "bill" : "bills"}
+            {result.counts[filter]} {hasFilters && "matching "}{result.counts[filter] === 1 ? "bill" : "bills"}
           </small>
           <b className="num">{amount(result.total)}</b>
         </div>

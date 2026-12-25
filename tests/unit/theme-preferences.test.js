@@ -7,6 +7,7 @@ import {
   VALID_MODES,
 } from "../../client/src/design-system/tokens/theme.js";
 import { balanceLabel } from "../../client/src/lib/format.js";
+import { sanitizeImportedPrefs } from "../../client/src/app/prefs-schema.js";
 
 describe("theme & balance helpers", () => {
   it("defaults to blue tonal (Ocean + tonal-spot)", () => {
@@ -23,6 +24,14 @@ describe("theme & balance helpers", () => {
     expect(colorSchemeFor("dark")).toBe("dark");
     expect(colorSchemeFor("dusk")).toBe("dark");
     expect(colorSchemeFor("oled")).toBe("dark");
+  });
+
+  it("defaults to Google Sans and accepts supported typefaces in preference backups", () => {
+    expect(defaults.font).toBe("Google Sans");
+    for (const font of ["Google Sans", "Roboto Flex", "System"]) {
+      expect(sanitizeImportedPrefs({ font })).toEqual({ font });
+    }
+    expect(sanitizeImportedPrefs({ mode: "light", font: "Unknown" })).toEqual({ mode: "light" });
   });
 
   it("resolves Orion spring presets accurately", () => {

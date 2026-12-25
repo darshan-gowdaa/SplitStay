@@ -30,7 +30,7 @@ export function SettingSection({ icon, title, subtitle, onReset, children }) {
     <section className="settings-section" aria-label={title}>
       <div className="settings-section-head">
         <div className="settings-section-title">
-          <Icon name={icon} />
+          <span className="settings-section-icon"><Icon name={icon} /></span>
           <div>
             <h2>{title}</h2>
             {subtitle && <p className="settings-section-sub">{subtitle}</p>}

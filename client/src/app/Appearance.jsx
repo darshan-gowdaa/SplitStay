@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { FeedbackProvider, useFeedback } from "../design-system/components/Feedback.jsx";
-import { Avatar, AvatarMotion, Button, Card, Icon } from "../design-system/components/Button.jsx";
-import { colorSchemeFor, defaults, preferences, savePreferences, springFor } from "../design-system/tokens/theme.js";
-import { MODE_LABELS, SECTION_RESET_KEYS, SETTINGS_SECTIONS, sanitizeImportedPrefs } from "./prefs-schema.js";
+import { AvatarMotion, Button } from "../design-system/components/Button.jsx";
+import { useSlideDirection } from "../design-system/components/Motion.jsx";
+import { colorSchemeFor, defaults, FONT_FAMILIES, preferences, savePreferences, SPRINGS, springFor } from "../design-system/tokens/theme.js";
+import { SECTION_RESET_KEYS, SETTINGS_SECTIONS, sanitizeImportedPrefs } from "./prefs-schema.js";
 import { LookSection } from "./LookSection.jsx";
 import { LayoutSection, MotionSection } from "./SettingsSections.jsx";
 import { AudioSection, PrivacySection } from "./AudioPrivacySections.jsx";
+import { SettingsOverview, SettingsPreview } from "./SettingsOverview.jsx";
+
+const motionPreference = "(prefers-reduced-motion: reduce)";
+function watchMotionPreference(onChange) {
+  const query = window.matchMedia(motionPreference);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) {
   const p = theme.prefs;
@@ -16,15 +24,32 @@ export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) 
   const update = theme.update;
   const params = useParams();
   const resolvedProfileHref = profileHref || (fullPage && params?.householdId ? `/households/${params.householdId}/profile` : null);
+  const panelId = useId();
   const [tab, setTab] = useState("all");
+  const direction = useSlideDirection(SETTINGS_SECTIONS.findIndex(([id]) => id === tab));
   const [bounceKey, setBounceKey] = useState(0);
   const [exported, setExported] = useState(false);
   const [importStatus, setImportStatus] = useState(null);
   const importInputRef = useRef(null);
-  const calm = useReducedMotion() || p.motion === "off";
+  const calm = theme.calm;
   const scheme = ["oled", "dusk"].includes(p.mode) ? "dark" : p.mode;
   const activeSpring = springFor(p);
-  const showGroup = (id) => tab === "all" || tab === id;
+  const overview = fullPage && tab === "all";
+  const showGroup = (id) => (!fullPage && tab === "all") || tab === id;
+  const detailPreview = fullPage && ["look", "layout", "motion"].includes(tab);
+  const preview = (
+    <SettingsPreview
+      prefs={p} calm={calm} bounceKey={bounceKey}
+      onBounce={tab === "motion" ? () => setBounceKey((key) => key + 1) : undefined}
+    />
+  );
+
+  function selectTab(next, focus = false) {
+    if (!next || next === tab) return;
+    setTab(next);
+    if (fullPage) window.scrollTo({ top: 0, behavior: "instant" });
+    if (focus) document.getElementById(panelId + "-" + next)?.focus({ preventScroll: true });
+  }
 
   function resetAll() { update(defaults); notify("Preferences reset"); }
   function resetSection(sectionId, sectionTitle) {
@@ -68,54 +93,49 @@ export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) 
 
   return (
     <div className={fullPage ? "settings-page" : "settings"}>
-      {fullPage && resolvedProfileHref && (
-        <Link href={resolvedProfileHref} className="settings-profile-link">
-          <m3e-list variant="segmented" className="seg-list settings-list">
-            <m3e-list-item className="settings-row">
-              <Icon slot="leading" name="account_circle" />
-              <span className="settings-row-title">Profile</span>
-              <span slot="supporting-text" className="settings-row-desc">Default UPI ID, QR code &amp; received payment screenshots</span>
-              <Icon slot="trailing" name="chevron_right" />
-            </m3e-list-item>
-          </m3e-list>
-        </Link>
-      )}
       <div className="settings-tabs">
-        <m3e-tabs variant="primary" disable-pagination aria-label="Settings sections">
+        <m3e-tabs
+          variant="primary" disable-pagination aria-label="Settings sections"
+          onchange={(event) => selectTab(event.currentTarget.selectedTab?.dataset.section)}
+        >
           {SETTINGS_SECTIONS.map(([id, label]) => (
-            <m3e-tab key={id} selected={tab === id} onClick={() => setTab(id)}>{label}</m3e-tab>
+            <m3e-tab
+              key={id} id={panelId + "-" + id} data-section={id}
+              aria-controls={panelId} selected={tab === id} onClick={() => selectTab(id)}
+            >
+              {fullPage && id === "all" ? "Overview" : fullPage && id === "look" ? "Appearance" : label}
+            </m3e-tab>
           ))}
         </m3e-tabs>
       </div>
-      <motion.div key={bounceKey + p.mode + p.color + p.variant} initial={calm ? false : { opacity: 0.92, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={activeSpring}>
-        <Card className="preview settings-preview">
-          <div className="settings-preview-head">
-            <span className="settings-preview-meta">
-              <Avatar name="Ananya" size={36} />
-              <span className="settings-preview-stack">
-                <small>Live preview</small>
-                <span className="settings-preview-sub">{p.variant.replace("-", " ")} · {p.springPreset || "balanced"}</span>
-              </span>
-            </span>
-            <span className="settings-preview-mode">{MODE_LABELS[p.mode] || "Auto"}</span>
-          </div>
-          <div className="settings-preview-figure">
-            <strong className="num">{p.hideAmounts ? "••••" : "₹2,480.00"}</strong>
-            <m3e-linear-progress-indicator aria-label="Progress preview" variant="flat" value={68} />
-          </div>
-        </Card>
-      </motion.div>
-      <div className={fullPage ? "settings-grid" : "settings-stack"}>
-        {showGroup("look") && <LookSection p={p} scheme={scheme} update={update} notify={notify} onReset={() => resetSection("look", "Look & colour")} />}
-        {showGroup("layout") && <LayoutSection p={p} calm={calm} update={update} onReset={() => resetSection("layout", "Layout & type")} />}
-        {showGroup("motion") && <MotionSection p={p} update={update} onBounce={() => setBounceKey((k) => k + 1)} onReset={() => resetSection("motion", "Motion & springs")} />}
-        {showGroup("audio") && <AudioSection p={p} update={update} onReset={() => resetSection("audio", "Sound & feedback")} />}
-        {showGroup("privacy") && <PrivacySection p={p} update={update} exported={exported} importStatus={importStatus} importInputRef={importInputRef} onExport={exportSettings} onImportFile={handleImportFile} onReset={() => resetSection("privacy", "Privacy & data")} />}
+      {!fullPage && preview}
+      <div id={panelId} role="tabpanel" aria-labelledby={panelId + "-" + tab} tabIndex={0} className="settings-tabpanel">
+        <motion.div
+          key={tab}
+          initial={calm || !direction ? false : { x: direction * 8, opacity: 0.9 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={calm ? { duration: 0 } : { x: activeSpring, opacity: SPRINGS.effects }}
+        >
+          {overview ? (
+            <SettingsOverview prefs={p} calm={calm} onSelect={(id) => selectTab(id, true)} profileHref={resolvedProfileHref} preview={preview} />
+          ) : (
+            <div className={fullPage ? "settings-detail" : "settings-stack"}>
+              <div className="settings-stack">
+                {showGroup("look") && <LookSection p={p} scheme={scheme} update={update} notify={notify} onReset={() => resetSection("look", "Look & colour")} />}
+                {showGroup("layout") && <LayoutSection p={p} calm={calm} update={update} onReset={() => resetSection("layout", "Layout & type")} />}
+                {showGroup("motion") && <MotionSection p={p} update={update} onReset={() => resetSection("motion", "Motion & springs")} />}
+                {showGroup("audio") && <AudioSection p={p} update={update} onReset={() => resetSection("audio", "Sound & feedback")} />}
+                {showGroup("privacy") && <PrivacySection p={p} update={update} exported={exported} importStatus={importStatus} importInputRef={importInputRef} onExport={exportSettings} onImportFile={handleImportFile} onReset={() => resetSection("privacy", "Privacy & data")} />}
+              </div>
+              {detailPreview && <div className="settings-detail-preview">{preview}</div>}
+            </div>
+          )}
+        </motion.div>
       </div>
       {fullPage ? (
         <div className="gallery-footer">
           <Button variant="text" onClick={resetAll}>Reset defaults</Button>
-          <Button variant="text" icon="arrow_upward" onClick={() => window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" })}>Jump to top</Button>
+          {!overview && <Button variant="text" icon="arrow_upward" onClick={() => window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" })}>Jump to top</Button>}
         </div>
       ) : onDone && (
         <div className="line settings-dialog-actions">
@@ -130,7 +150,12 @@ export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) 
 export function Appearance({ children }) {
   const [p, set] = useState(preferences);
   const [open, show] = useState(false);
-  const calm = useReducedMotion() || p.motion === "off";
+  const reducedMotion = useSyncExternalStore(
+    watchMotionPreference,
+    () => window.matchMedia(motionPreference).matches,
+    () => false,
+  );
+  const calm = reducedMotion || p.motion === "off";
   const scheme = ["oled", "dusk"].includes(p.mode) ? "dark" : p.mode;
   useEffect(() => {
     document.documentElement.dataset.mode = p.mode;
@@ -149,9 +174,9 @@ export function Appearance({ children }) {
       color={p.color} scheme={scheme} variant={p.variant} contrast={p.contrast}
       motion={p.motion === "standard" ? "standard" : "expressive"} density={p.density === "compact" ? -1 : 0}
       data-mode={p.mode} data-density={p.density} data-motion={calm ? "off" : p.motion}
-      style={{ "--font": p.font === "System" ? "system-ui" : '"Roboto Flex Variable",sans-serif', "--round": p.radius + "px" }}
+      style={{ "--font": FONT_FAMILIES[p.font], "--round": p.radius + "px" }}
     >
-      <MotionConfig reducedMotion={calm ? "always" : "user"} transition={springFor(p)}>
+      <MotionConfig reducedMotion={calm ? "always" : "never"} transition={springFor(p)}>
         <FeedbackProvider>
           <AvatarMotion.Provider value={calm ? "static" : p.avatarMotion}>
             {children(theme)}

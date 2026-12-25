@@ -6,7 +6,7 @@ export function UpiCard({ currentMember, userId, busy, save, copyText }) {
   const [upiEditing, setUpiEditing] = useState(false);
   const [upiCopied, setUpiCopied] = useState(false);
   return (
-    <Card>
+    <Card className="work-card flat-upi-card">
       <div className="line card-head">
         <div>
           <h2>My UPI ID</h2>

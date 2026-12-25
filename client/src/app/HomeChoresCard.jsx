@@ -5,11 +5,12 @@ import {
   Empty,
   Icon,
 } from "../design-system/components/Button.jsx";
+import { Progress } from "../design-system/components/Motion.jsx";
 import { friendlyDate } from "../lib/format.js";
 
 export function HomeChoresCard({ tasks, active, busy, save, go }) {
   return (
-    <Card>
+    <Card className="work-card home-chores-card">
       <div className="line card-head">
         <div>
           <h2>My chores</h2>
@@ -19,16 +20,15 @@ export function HomeChoresCard({ tasks, active, busy, save, go }) {
         </div>
         <Action label="Open chores" icon="arrow_forward" onClick={() => go({ tab: "Chores" })} />
       </div>
+      {tasks.length > 0 && (
+        <Progress label="Chores completed" value={(100 * (tasks.length - active.length)) / tasks.length} />
+      )}
       {!active.length ? (
         <Empty icon="task_alt" action={<Button variant="text" onClick={() => go({ tab: "Chores" })}>View schedule</Button>}>
           Nothing due on this page
         </Empty>
       ) : (
         <>
-          <m3e-linear-progress-indicator
-            aria-label="Chores completed"
-            value={tasks.length ? (100 * (tasks.length - active.length)) / tasks.length : 0}
-          />
           <div className="ledger-list">
             {active.slice(0, 3).map((c) => (
               <div className="ledger-row" key={c._id} data-optimistic={c.isOptimistic ? "true" : undefined}>

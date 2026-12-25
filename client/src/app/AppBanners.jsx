@@ -1,7 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { Button, CalloutBanner } from "../design-system/components/Button.jsx";
 
-export function AppBanners({ online, error, mutation, client }) {
+export function AppBanners({ online, error, mutation, client, calm }) {
   return (
     <>
       {!online && (
@@ -48,7 +48,11 @@ export function AppBanners({ online, error, mutation, client }) {
         </div>
       )}
       {mutation.isPending && (
-        <m3e-linear-progress-indicator className="workspace-save-progress" indeterminate aria-label="Saving" />
+        <div className="workspace-save-progress" role="progressbar" aria-label="Saving">
+          {calm
+            ? <span className="workspace-save-static" />
+            : <m3e-linear-progress-indicator variant="wavy" mode="indeterminate" aria-hidden="true" />}
+        </div>
       )}
     </>
   );

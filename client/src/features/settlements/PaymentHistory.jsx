@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Empty,
+  Icon,
   StatusBadge,
 } from "../../design-system/components/Button.jsx";
 
@@ -29,11 +30,14 @@ export const PaymentHistory = memo(function PaymentHistory({
   onShareReceipt,
 }) {
   return (
-    <Card className={target ? "review-first" : ""}>
-      <h2>Payment history</h2>
+    <Card className={target ? "work-card payment-history-card review-first" : "work-card payment-history-card"}>
+      <div className="work-heading-title">
+        <span className="work-heading-icon"><Icon name="history" /></span>
+        <h2>Payment history</h2>
+      </div>
       {!history.length && <Empty icon="payments">No payments recorded yet</Empty>}
       {history.length > 0 && (
-        <div className="ledger-list">
+        <div className="ledger-list grouped-rows">
           {history.map((p) => {
             const tone =
               p.status === "confirmed" ? "pos" : p.status === "rejected" ? "neg" : "warn";

@@ -1,11 +1,12 @@
-import { Button, M3eSlider } from "../design-system/components/Button.jsx";
+import { M3eSlider } from "../design-system/components/Button.jsx";
+import { FONT_FAMILIES } from "../design-system/tokens/theme.js";
 import { ChoiceRow, SettingRow, SettingSection } from "./LookSection.jsx";
 
 export function LayoutSection({ p, calm, update, onReset }) {
   return (
     <SettingSection icon="dashboard_customize" title="Layout & type" subtitle="Spacing, typeface, corners, and home cards" onReset={onReset}>
       <ChoiceRow icon="density_medium" label="Density" description="Spacing around rows and controls" value={p.density} options={{ comfortable: "Comfortable", compact: "Compact" }} onChange={(density) => update({ density })} />
-      <ChoiceRow icon="font_download" label="Typeface" description="Font family across labels and figures" value={p.font} options={{ "Roboto Flex": "Roboto Flex", System: "System" }} onChange={(font) => update({ font })} />
+      <ChoiceRow icon="font_download" label="Typeface" description="Font family across labels and figures" value={p.font} options={Object.keys(FONT_FAMILIES).map((font) => [font, font])} onChange={(font) => update({ font })} />
       <SettingRow icon="format_size" title="Text size" description="Global typography scale">
         <M3eSlider label="Text size" min={90} max={135} step={5} unit="%" value={p.scale} onChange={(scale) => update({ scale })} />
       </SettingRow>
@@ -37,17 +38,11 @@ export function LayoutSection({ p, calm, update, onReset }) {
   );
 }
 
-export function MotionSection({ p, update, onBounce, onReset }) {
+export function MotionSection({ p, update, onReset }) {
   return (
     <SettingSection icon="animation" title="Motion & springs" subtitle="Transition speed and feel" onReset={onReset}>
       <ChoiceRow icon="motion_photos_on" label="Motion mode" description="Follows OS reduced-motion automatically" value={p.motion} options={{ expressive: "Expressive", standard: "Smooth", off: "Off" }} onChange={(motion) => update({ motion })} />
       <ChoiceRow icon="speed" label="Spring feel" description="How crisp cards and dialogs feel" value={p.springPreset} options={{ snappy: "Snappy", balanced: "Balanced", playful: "Playful" }} onChange={(springPreset) => update({ springPreset })} />
-      <SettingRow
-        icon="play_circle"
-        title="Preview spring"
-        description="Replay the live preview entrance"
-        trailing={<Button slot="trailing" variant="tonal" icon="animation" onClick={onBounce}>Test spring</Button>}
-      />
     </SettingSection>
   );
 }

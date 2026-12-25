@@ -33,19 +33,14 @@ export default function Loading({ variant = "dashboard" } = {}) {
           </div>
         </div>
         <div className="ssr-skel-title-row">
-          <div className="ssr-skel-kicker" />
+            {dashboard && <div className="ssr-skel-kicker" />}
           <div className="ssr-skel-title" />
         </div>
         {dashboard && (
           <>
             <div className="ssr-skel-bento-top">
               <div className="ssr-skel-hero" />
-              <div className="ssr-skel-kpi-grid">
-                <div className="ssr-skel-kpi" />
-                <div className="ssr-skel-kpi" />
-                <div className="ssr-skel-kpi" />
-                <div className="ssr-skel-kpi" />
-              </div>
+              <div className="ssr-skel-hero ssr-skel-month" />
             </div>
             <div className="ssr-skel-bento-main">
               <div className="ssr-skel-card" />

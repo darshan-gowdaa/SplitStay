@@ -24,7 +24,7 @@ export const ShoppingList = memo(function ShoppingList({
   onDelete,
 }) {
   return (
-    <div className="card-block">
+    <div className="card-block bills-shopping-card">
       <div className="pad shop-card">
         <div>
           <h2>Shared shopping list</h2>

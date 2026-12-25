@@ -38,36 +38,8 @@ export function ChoreForm({ flat, user, activeChores, busy, save }) {
   }
 
   return (
-    <div className="side-stack">
-      {activeChores.length > 0 && (
-        <Card>
-          <div>
-            <h2>Workload balance</h2>
-            <small>Active chores per flatmate</small>
-          </div>
-          <div className="ledger-list">
-            {flat.members.map((m) => {
-              const count = activeChores.filter((c) => c.uid === m.uid).length;
-              return (
-                <div className="ledger-row-stack" key={m.uid}>
-                  <div className="ledger-row-head">
-                    <Avatar name={m.name} size={32} />
-                    <div className="row-main">
-                      <b>{m.name}</b>
-                    </div>
-                    <small className="num">{count} active</small>
-                  </div>
-                  <m3e-linear-progress-indicator
-                    aria-label={m.name + " active chores"}
-                    value={(100 * count) / maxLoad}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      )}
-      <Card>
+    <div className="side-stack chore-sidebar">
+      <Card className="work-card chore-create" id="new-chore">
         <div className="line">
           <h2>New chore</h2>
           <Button type="button" variant="text" icon="balance" onClick={suggestFairest}>
@@ -135,6 +107,29 @@ export function ChoreForm({ flat, user, activeChores, busy, save }) {
           <Button icon="add" disabled={busy}>Assign chore</Button>
         </form>
       </Card>
+      {activeChores.length > 0 && (
+        <Card className="work-card chore-workload">
+          <div>
+            <h2>Workload balance</h2>
+            <small>Active chores per flatmate</small>
+          </div>
+          <div className="ledger-list grouped-rows">
+            {flat.members.map((m) => {
+              const count = activeChores.filter((c) => c.uid === m.uid).length;
+              return (
+                <div className="ledger-row-stack" key={m.uid}>
+                  <div className="ledger-row-head">
+                    <Avatar name={m.name} size={32} />
+                    <div className="row-main"><b>{m.name}</b></div>
+                    <small className="num">{count} active</small>
+                  </div>
+                  <m3e-linear-progress-indicator aria-label={m.name + " active chores"} value={(100 * count) / maxLoad} />
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

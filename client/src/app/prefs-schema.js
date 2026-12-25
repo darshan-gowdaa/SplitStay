@@ -1,6 +1,7 @@
 import {
   VALID_MODES,
   defaults,
+  FONT_FAMILIES,
   schemeVariants,
 } from "../design-system/tokens/theme.js";
 
@@ -25,7 +26,6 @@ const VALID_CONTRASTS = ["standard", "medium", "high"];
 const VALID_MOTIONS = ["expressive", "standard", "off"];
 const VALID_SPRINGS = ["snappy", "balanced", "playful"];
 const VALID_DENSITIES = ["comfortable", "compact"];
-const VALID_FONTS = ["Roboto Flex", "System"];
 const VALID_AVATAR_MOTIONS = ["hover", "always", "static"];
 
 export const SECTION_RESET_KEYS = {
@@ -66,7 +66,7 @@ export function sanitizeImportedPrefs(raw) {
   if (VALID_MOTIONS.includes(raw.motion)) next.motion = raw.motion;
   if (VALID_SPRINGS.includes(raw.springPreset)) next.springPreset = raw.springPreset;
   if (VALID_DENSITIES.includes(raw.density)) next.density = raw.density;
-  if (VALID_FONTS.includes(raw.font)) next.font = raw.font;
+  if (typeof raw.font === "string" && Object.hasOwn(FONT_FAMILIES, raw.font)) next.font = raw.font;
   if (VALID_AVATAR_MOTIONS.includes(raw.avatarMotion)) next.avatarMotion = raw.avatarMotion;
   if (Number.isFinite(raw.scale)) {
     next.scale = Math.min(135, Math.max(90, Math.round(raw.scale / 5) * 5));

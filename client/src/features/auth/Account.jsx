@@ -120,7 +120,6 @@ export function Account({ register, run, busy, pending, error, clearError }) {
       )}
       <Button disabled={busy && !pending} loading={pending}>
         {submitLabel}
-        <m3e-loading-indicator slot="loading-indicator" aria-hidden="true" />
       </Button>
     </form>
   );

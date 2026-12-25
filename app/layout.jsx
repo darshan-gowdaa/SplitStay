@@ -2,8 +2,11 @@ export const dynamic = "force-dynamic";
 import { demoEnabled, site } from "./site";
 import { cookies } from "next/headers";
 import "@fontsource-variable/roboto-flex";
+import "@fontsource-variable/google-sans";
 import "material-symbols/rounded.css";
 import "@ui/design-system/tokens/global.css";
+import "@ui/design-system/tokens/workspace-surfaces.css";
+import Scrollbars from "./Scrollbars";
 const VALID_MODES = new Set(["auto", "light", "dark", "dusk", "oled"]);
 export const viewport = {
   themeColor: [
@@ -39,7 +42,7 @@ export default async function RootLayout({ children }) {
       data-demo={demoEnabled()}
       style={{ colorScheme }}
     >
-      <body>{children}</body>
+      <body><Scrollbars />{children}</body>
     </html>
   );
 }

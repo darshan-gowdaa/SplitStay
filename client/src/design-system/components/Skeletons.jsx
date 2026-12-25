@@ -33,7 +33,7 @@ export function ListSkeleton({ rows = 4 }) {
 export function DashboardSkeleton() {
   return (
     <div className="skel-page bento-dashboard" role="status" aria-label="Loading household">
-      <div className="line intro">
+      <div className="line intro workspace-intro">
         <div className="skel-stack">
           <Skel className="skel-kicker" />
           <Skel className="skel-title" />
@@ -44,9 +44,7 @@ export function DashboardSkeleton() {
       </div>
       <div className="bento-top">
         <Skel className="skel-hero" />
-        <div className="kpi-grid">
-          {[0, 1, 2, 3].map((i) => <Skel key={i} className="skel-kpi" />)}
-        </div>
+        <Skel className="skel-hero ssr-skel-month" />
       </div>
       <div className="bento-main">
         <SkelCard><Skel className="skel-card-title" /><ListSkeleton rows={4} /></SkelCard>

@@ -27,9 +27,12 @@ export const TransferList = memo(function TransferList({
   onRecord,
 }) {
   return (
-    <Card>
-      <div className="line">
-        <h2>Suggested transfers</h2>
+    <Card className="work-card transfer-card">
+      <div className="line work-card-heading">
+        <div className="work-heading-title">
+          <span className="work-heading-icon"><Icon name="handshake" /></span>
+          <h2>Suggested transfers</h2>
+        </div>
         <Button
           variant="text"
           icon={copied ? "check" : "content_copy"}
@@ -46,7 +49,7 @@ export const TransferList = memo(function TransferList({
       </CalloutBanner>
       {!flat.transfers.length && <Empty>All settled</Empty>}
       {flat.transfers.length > 0 && (
-        <div className="ledger-list">
+        <div className="ledger-list grouped-rows">
           {flat.transfers.map((t) => {
             const waiting = flat.pendingPairs.includes(
               t.payer + "/" + t.receiver,
@@ -55,9 +58,12 @@ export const TransferList = memo(function TransferList({
             const receiverUpi = receiverMember?.upiId || "";
             const upiKey = "upi-" + t.payer + "-" + t.receiver;
             return (
-              <div className="ledger-row-stack" key={t.payer + t.receiver}>
+              <div className="ledger-row-stack transfer-row" key={t.payer + "/" + t.receiver}>
                 <div className="ledger-row-head">
-                  <Avatar name={name(t.payer)} size={36} />
+                  <span className="transfer-avatars" aria-hidden="true">
+                    <Avatar name={name(t.payer)} size={30} />
+                    <Avatar name={name(t.receiver)} size={30} />
+                  </span>
                   <div className="row-main">
                     <b>{name(t.payer)}</b>
                     {waiting ? (
