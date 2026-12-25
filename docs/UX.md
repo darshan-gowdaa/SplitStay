@@ -33,4 +33,4 @@ In a new expense, expand **More options** and **Itemize receipt + GST & tip**. R
 
 Run npm run build followed by npm run demo, visit http://localhost:3100/demo and choose Ananya. Open a private window as Meera to compare roles. Choose New flat from Ananya’s household switcher to see empty states. The temporary demo database resets on restart. Use /design to inspect component states.
 
-[Home](home-360.png) · [Desktop](home-1280.png) · [OLED](night.png) · [Bills](bills.png) · [Chores](chores.png) · [Settle](settle.png) · [Flat](flat.png) · [Appearance](appearance.png)
+[Home](screens/mob-ocean-home.png) · [Desktop](screens/hero-ocean-light.png) · [OLED](screens/mob-rose-oled.png) · [Bills](screens/mob-lagoon-bills.png) · [Chores](screens/mob-fern-chores.png) · [Settle](screens/mob-mango-settle.png) · [Flat](screens/mob-clay-flat.png) · [Settings](screens/mob-olive-settings.png)
