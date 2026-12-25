@@ -1,4 +1,5 @@
 import { endpoint } from "@server/endpoint";
+import { logError } from "@server/logger";
 import { User } from "@server/modules/auth/model";
 import { profile, upiIdSchema } from "@server/modules/auth/service";
 import { Flat } from "@server/modules/households/model";
@@ -28,7 +29,7 @@ export const PATCH = endpoint(async ({ user, body }) => {
         prevUpi ? { $set: { upiId: prevUpi } } : { $unset: { upiId: 1 } },
       );
     } catch (revertErr) {
-      console.error("Failed to rollback user.upiId:", revertErr);
+      logError("profile.upi_rollback_failed", { error: revertErr });
     }
     throw err;
   }

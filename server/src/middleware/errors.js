@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { logError } from "../logger.js";
 export function check(ok, message, status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status, show: true });
 }
@@ -20,6 +21,6 @@ export function errors(err) {
   } else if (err.show) {
     status = err.status;
     error = err.message;
-  } else console.error("API request failed", err.name);
+  } else logError("api.request_failed", { errorName: err?.name || "Error" });
   return Response.json({ error }, { status });
 }

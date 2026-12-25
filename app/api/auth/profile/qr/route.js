@@ -1,4 +1,5 @@
 import { endpoint } from "@server/endpoint";
+import { logError } from "@server/logger";
 import { check } from "@server/middleware/errors";
 import { User } from "@server/modules/auth/model";
 import { UserQr } from "@server/modules/auth/qr-model";
@@ -48,7 +49,10 @@ export const POST = endpoint(async ({ user, body }) => {
     try {
       await User.updateOne({ _id: user.id }, { $set: { hasQr: prevHasQr } });
     } catch (revertErr) {
-      console.error("Failed to rollback user.hasQr:", revertErr);
+      logError("profile.qr_rollback_failed", {
+        action: "upload",
+        error: revertErr,
+      });
     }
     throw err;
   }
@@ -64,7 +68,10 @@ export const DELETE = endpoint(async ({ user }) => {
     try {
       await User.updateOne({ _id: user.id }, { $set: { hasQr: prevHasQr } });
     } catch (revertErr) {
-      console.error("Failed to rollback user.hasQr:", revertErr);
+      logError("profile.qr_rollback_failed", {
+        action: "delete",
+        error: revertErr,
+      });
     }
     throw err;
   }

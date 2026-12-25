@@ -1,4 +1,5 @@
 import { endpoint } from "@server/endpoint";
+import { logError } from "@server/logger";
 import { check } from "@server/middleware/errors";
 import { decodeProof, toImageBuffer } from "@server/modules/settlements/proof";
 import { SettlementProof } from "@server/modules/settlements/proof-model";
@@ -64,7 +65,7 @@ export const POST = endpoint(async ({ flat, user, body, params }) => {
         await flat.save();
       }
     } catch (revertErr) {
-      console.error("Failed to revert payment hasProof:", revertErr);
+      logError("settlement.proof_rollback_failed", { error: revertErr });
     }
     throw err;
   }
