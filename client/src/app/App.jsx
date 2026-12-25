@@ -78,6 +78,7 @@ function Screen({ theme }) {
     queryKey: ["demo"],
     queryFn: ({ signal }) => api("demo/flatmates", undefined, "GET", signal),
     enabled: pathname === "/demo",
+    staleTime: 60000,
     refetchInterval: false,
   });
 

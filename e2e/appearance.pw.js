@@ -11,6 +11,21 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   const open = () =>
     page.getByRole("button", { name: "Appearance settings" }).click();
   await open();
+  const dialog = page.locator("m3e-dialog.appearance-dialog");
+  const panelMetrics = await dialog.evaluate((el) => {
+    const s = el.querySelector(".settings");
+    const tp = el.querySelector(".settings-tabpanel");
+    return {
+      overflowX: s.scrollWidth - s.clientWidth,
+      panelOverflowX: tp.scrollWidth - tp.clientWidth,
+      scrollbarWidth: getComputedStyle(tp).scrollbarWidth,
+      shape: el.style.getPropertyValue("--m3e-dialog-shape"),
+    };
+  });
+  expect(panelMetrics.overflowX).toBeLessThanOrEqual(0);
+  expect(panelMetrics.panelOverflowX).toBeLessThanOrEqual(0);
+  expect(panelMetrics.scrollbarWidth).toBe("none");
+  expect(panelMetrics.shape).toMatch(/^\d+px$/);
   await page.getByText("OLED", { exact: true }).click();
   await page.getByLabel("Iris", { exact: true }).click();
   await page.getByLabel("Completion sounds").click();

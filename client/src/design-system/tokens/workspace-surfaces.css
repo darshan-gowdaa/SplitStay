@@ -254,3 +254,297 @@
   .onboarding-layout > .settings-live-preview { grid-row: 1; }
   .landing-expressive .pillar-card { padding: 18px; }
 }
+
+/* ============================================================
+   Appearance Dialog — fit viewport, zero scrollbars, morphing shapes
+   ============================================================ */
+m3e-dialog.appearance-dialog {
+  --m3e-dialog-min-width: min(640px, calc(100vw - 16px));
+  --m3e-dialog-max-width: min(640px, calc(100vw - 16px));
+  --m3e-dialog-max-height: calc(100dvh - 16px);
+  --m3e-dialog-shape: 28px;
+}
+.settings.settings-in-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: min(600px, calc(100dvh - 156px));
+  max-height: calc(100dvh - 156px);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.settings-in-dialog .settings-tabs {
+  position: static;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 0 2px;
+  background: transparent;
+}
+.settings-in-dialog .settings-tabs m3e-tabs {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.settings-in-dialog .settings-tabs m3e-tabs::-webkit-scrollbar { display: none; }
+.settings-in-dialog .settings-live-preview {
+  flex: none;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--morph-radius, 22px);
+}
+.settings-in-dialog .settings-live-heading h2 { font-size: 1.05rem; }
+.settings-in-dialog .settings-preview-balance strong { font-size: clamp(1.35rem, 2.5vw, 1.85rem); }
+.settings-in-dialog .settings-preview-shape {
+  inline-size: clamp(40px, 4.5vw, 52px);
+  --m3e-icon-size: clamp(20px, 2.1vw, 24px);
+  border-radius: var(--morph-asym, 18px) 50% var(--morph-asym, 18px) 50% !important;
+}
+.settings-in-dialog .settings-tabpanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 4px;
+}
+.settings-in-dialog .settings-tabpanel::-webkit-scrollbar { display: none; }
+.settings-in-dialog .settings-stack,
+.settings-in-dialog .settings-section,
+.settings-in-dialog .settings-list,
+.settings-in-dialog .settings-row,
+.settings-in-dialog .settings-row-body,
+.settings-in-dialog .settings-row-control,
+.settings-in-dialog .settings-palette-block {
+  min-width: 0;
+  max-width: 100%;
+}
+.settings-in-dialog .settings-dialog-actions {
+  flex: none;
+  margin-top: 0;
+  padding-top: 10px;
+}
+.settings-in-dialog .connected-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.settings-in-dialog .connected-scroll::-webkit-scrollbar { display: none; }
+.settings-in-dialog .connected-group {
+  --m3e-button-small-leading-space: 6px;
+  --m3e-button-small-trailing-space: 6px;
+}
+.settings-in-dialog .settings-row {
+  --m3e-list-item-leading-space: 10px;
+  --m3e-list-item-trailing-space: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  m3e-theme:not([data-motion="off"]) m3e-dialog.appearance-dialog {
+    transition: --m3e-dialog-shape 340ms var(--ease-motion-spatial);
+  }
+  m3e-theme:not([data-motion="off"]) .settings-in-dialog :is(.settings-live-preview, .settings-preview-shape) {
+    transition: border-radius 340ms var(--ease-motion-spatial), color 160ms var(--ease-motion-effect), background-color 160ms var(--ease-motion-effect);
+  }
+}
+
+/* ============================================================
+   /demo — Material 3 Expressive Sandbox
+   ============================================================ */
+.demo-expressive {
+  display: grid;
+  gap: 18px;
+  max-inline-size: 58rem;
+  margin-inline: auto;
+  width: 100%;
+  min-width: 0;
+}
+.demo-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: clamp(24px, 3.2vw, 36px);
+  background: var(--wash);
+  color: var(--onwash);
+  border: 1px solid color-mix(in srgb, var(--onwash) 10%, transparent);
+}
+.demo-hero-copy { display: grid; gap: 10px; min-width: 0; }
+.demo-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: var(--pill);
+  background: color-mix(in srgb, var(--onwash) 11%, transparent);
+  color: var(--onwash);
+  font-size: 0.8rem;
+  font-weight: var(--fw-ui);
+  --m3e-icon-size: 16px;
+}
+.demo-hero h1 {
+  font-size: clamp(1.8rem, 3.8vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--onwash);
+}
+.demo-hero p {
+  margin: 0;
+  max-inline-size: 54ch;
+  color: color-mix(in srgb, var(--onwash) 86%, transparent);
+  font-size: 0.96rem;
+  line-height: 1.48;
+}
+.demo-hero-emblem {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(64px, 9vw, 92px);
+  aspect-ratio: 1;
+  border-radius: 30% 70% 60% 40% / 40% 45% 55% 60%;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  --m3e-icon-size: clamp(30px, 4vw, 42px);
+  flex: none;
+}
+.demo-picker {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.demo-picker .demo-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 172px;
+}
+.demo-tile-wrap { min-width: 0; display: grid; }
+.demo-expressive m3e-card.demo-person,
+.demo-expressive .demo-person.skel-demo {
+  --m3e-card-shape: 24px;
+  --m3e-outlined-card-container-color: var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+  background: var(--panel);
+  min-height: 168px;
+  overflow: hidden;
+  transition: border-radius 280ms var(--ease-motion-spatial), border-color 180ms var(--ease-motion-effect), background-color 180ms var(--ease-motion-effect);
+}
+.demo-expressive m3e-card.demo-person.is-admin {
+  --m3e-outlined-card-container-color: var(--md-sys-color-tertiary-container);
+  background: var(--md-sys-color-tertiary-container);
+  border-color: transparent;
+}
+.demo-expressive m3e-card.demo-person:is(:hover, :focus-visible) {
+  --m3e-card-shape: 34px 16px 34px 16px;
+  border-radius: 34px 16px 34px 16px;
+  --m3e-outlined-card-container-color: var(--md-sys-color-surface-container-high);
+  border-color: var(--brand);
+}
+.demo-expressive m3e-card.demo-person.is-admin:is(:hover, :focus-visible) {
+  --m3e-outlined-card-container-color: var(--md-sys-color-tertiary-container);
+}
+.demo-expressive m3e-card.demo-person.is-entering {
+  --m3e-card-shape: 36px;
+  border-radius: 36px;
+  opacity: 0.78;
+}
+.demo-expressive .demo-identity {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 20px 10px;
+  color: var(--fg);
+}
+.demo-expressive m3e-card.demo-person.is-admin .demo-identity {
+  color: var(--md-sys-color-on-tertiary-container);
+}
+.demo-avatar-frame {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+.demo-role-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: var(--pill);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: var(--fw-ui);
+}
+.demo-role-pill.is-admin {
+  background: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary);
+}
+.demo-person.skel-demo {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 20px 10px;
+  box-sizing: border-box;
+  background: var(--panel);
+}
+.demo-person.skel-demo.is-admin {
+  background: var(--md-sys-color-tertiary-container);
+  border-color: transparent;
+}
+.demo-skel-shape {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--fg) 10%, var(--panel)) 25%,
+    color-mix(in srgb, var(--brand) 14%, var(--panel)) 50%,
+    color-mix(in srgb, var(--fg) 10%, var(--panel)) 75%
+  );
+  background-size: 200% 100%;
+  animation: demo-skel-wave 1.15s ease-in-out infinite;
+}
+.demo-skel-av { width: 56px; height: 56px; border-radius: 50%; }
+.demo-skel-name { width: 72px; height: 16px; border-radius: 8px; }
+.demo-skel-pill { width: 64px; height: 24px; border-radius: 999px; }
+.skel-demo-ring { background: transparent; padding: 4px; }
+@keyframes demo-skel-wave {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-skel-shape { animation: none; }
+}
+.demo-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-inline: 4px;
+}
+.demo-error-card { max-inline-size: 32rem; margin-inline: auto; }
+@media (max-width: 799px) {
+  .demo-hero { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .demo-hero-emblem { display: none; }
+  .demo-picker .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-picker .demo-tile-wrap:last-child:nth-child(odd),
+  .demo-picker .skel-demo:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-expressive m3e-card.demo-person { transition: none; }
+}

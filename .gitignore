@@ -1,29 +1,48 @@
 # Dependencies and build output
 node_modules/
-dist/
 .next/
 out/
+dist/
+build/
+.turbo/
+.eslintcache
 *.tsbuildinfo
 
 # Environment and secrets
 .env
 .env.*
 !.env.example
+.dev.vars
+.secrets
+.npmrc
 *.pem
 *.key
 *.pfx
-.npmrc
+*.p12
+*.crt
+*.jks
 
-# Local databases and runtime caches
+# Local databases, caches, and runtime artifacts
 .local-db/
 .cache/
 .vite/
 .vercel/
-*.log
 *.local
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.pid
+*.seed
+*.pid.lock
+*.sqlite
+*.sqlite3
+dump.rdb
 
 # Test, coverage, and browser audit artifacts
 coverage/
+.nyc_output/
 playwright-report/
 test-results/
 blob-report/
@@ -41,14 +60,24 @@ splitstay*preferences*.json
 WhatsApp-Brand-Resource-Center.zip
 
 # Local editor, AI tool, and draft files
-.code0/
-.codex/
-.taste-skill/
-.ui-review/
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
+.code0/
+.codex/
+.claude/
+.gemini/
+.cursor/
+.windsurf/
+.taste-skill/
+.ui-review/
 /Quiet.md
 
 # OS metadata
 .DS_Store
+._*
 Thumbs.db
+ehthumbs.db
+desktop.ini

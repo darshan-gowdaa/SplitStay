@@ -46,7 +46,18 @@ test("welcome lets guests try the split and sign in without losing a failed draf
 test("demo state examples can simulate a failed save and recovery", async ({
   page,
 }) => {
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route("**/api/demo/flatmates", async (route) => {
+    if (route.request().method() === "GET") {
+      await promise;
+      return route.fulfill({ json: { people: ["Ananya", "Kabir"] } });
+    }
+    return route.continue();
+  });
   await page.goto("/demo");
+  await expect(page.getByRole("status", { name: "Loading demo flatmates" })).toBeVisible();
+  resolve();
+  await expect(page.locator("m3e-card.demo-person")).toHaveCount(2);
   await page.getByText("Preview app states", { exact: true }).click();
   await page.getByRole("combobox", { name: "Example state" }).click();
   await page.getByRole("option", { name: "Save failed", exact: true }).click();

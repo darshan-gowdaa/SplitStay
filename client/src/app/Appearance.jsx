@@ -91,11 +91,40 @@ export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) 
     }
   }
 
+  const panelRef = useRef(null);
+  const [morph, setMorph] = useState(null);
+  useEffect(() => {
+    if (fullPage) return;
+    const node = panelRef.current;
+    const dialog = node?.closest("m3e-dialog");
+    if (!node || !dialog) return;
+    const syncShape = () => {
+      const w = node.clientWidth || 1;
+      const h = node.clientHeight || 1;
+      const ratio = Math.min(2, Math.max(0.45, w / h));
+      const radius = Math.round(20 + (ratio - 0.45) * 14);
+      const asym = Math.round(14 + Math.min(34, (w / 18)));
+      dialog.style.setProperty("--m3e-dialog-shape", `${radius}px`);
+      setMorph({ radius, asym });
+    };
+    syncShape();
+    const ro = new ResizeObserver(syncShape);
+    ro.observe(node);
+    window.addEventListener("resize", syncShape);
+    return () => { ro.disconnect(); window.removeEventListener("resize", syncShape); };
+  }, [fullPage, tab]);
   return (
-    <div className={fullPage ? "settings-page" : "settings"}>
+    <div
+      ref={panelRef}
+      className={fullPage ? "settings-page" : "settings settings-in-dialog"}
+      style={!fullPage && morph ? {
+        "--morph-radius": `${morph.radius}px`,
+        "--morph-asym": `${morph.asym}px`,
+      } : undefined}
+    >
       <div className="settings-tabs">
         <m3e-tabs
-          variant="primary" disable-pagination aria-label="Settings sections"
+          variant="primary" disable-pagination={fullPage ? true : undefined} aria-label="Settings sections"
           onchange={(event) => selectTab(event.currentTarget.selectedTab?.dataset.section)}
         >
           {SETTINGS_SECTIONS.map(([id, label]) => (
@@ -181,7 +210,7 @@ export function Appearance({ children }) {
           <AvatarMotion.Provider value={calm ? "static" : p.avatarMotion}>
             {children(theme)}
             {open && (
-              <m3e-dialog open dismissible close-label="Close appearance settings" onclosed={() => show(false)} aria-label="Appearance settings">
+              <m3e-dialog open dismissible class="appearance-dialog" close-label="Close appearance settings" onclosed={() => show(false)} aria-label="Appearance settings">
                 <div slot="header" className="line"><h2>Appearance</h2></div>
                 <SettingsPanel theme={theme} onDone={() => show(false)} />
               </m3e-dialog>

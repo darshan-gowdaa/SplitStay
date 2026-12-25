@@ -157,10 +157,12 @@ export function DemoGridSkeleton({ count = 5 }) {
   return (
     <div className="demo-grid" role="status" aria-label="Loading demo flatmates">
       {Array.from({ length: count }, (_, i) => (
-        <div className="demo-person skel-demo" key={i}>
-          <Skel shape="circular" className="skel-av-demo" />
-          <Skel className="skel-demo-name" />
-          <Skel className="skel-demo-role" />
+        <div className={`demo-person skel-demo${i === 0 ? " is-admin" : ""}`} key={i}>
+          <span className="demo-avatar-frame skel-demo-ring">
+            <span className="demo-skel-shape demo-skel-av" aria-hidden="true" />
+          </span>
+          <span className="demo-skel-shape demo-skel-name" aria-hidden="true" />
+          <span className="demo-skel-shape demo-skel-pill" aria-hidden="true" />
         </div>
       ))}
     </div>
