@@ -111,36 +111,35 @@ Log in or create an account from Welcome. New accounts see preference setup once
 
 ## Screenshots
 
-[Welcome](docs/screens/expressive-welcome.png) · [Settings overview](docs/screens/expressive-settings.png)
-
 [Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) and pick **Ananya** to inspect an expense split in **Bills**, review a pending repayment in **Settle**, and check the next rotation in **Chores**. [Watch the 71-second walkthrough](docs/demo-walkthrough.mp4).
 
-The demo screenshots cover all eight curated palettes and four visual modes (`Light`, `Dark`, `Dusk`, `OLED`).
+### Welcome & Settings
+
+| Welcome · Landing page | Settings · Overview |
+| :---: | :---: |
+| <img src="docs/screens/expressive-welcome.png" alt="SplitStay landing and welcome screen with live grocery split preview" width="100%" /> | <img src="docs/screens/expressive-settings.png" alt="SplitStay Settings overview with live theme preview and grouped preferences" width="100%" /> |
 
 ### Desktop (1280 x 800)
 
-| Ocean · Light (`#255cba`, `tonal-spot`) | Iris · Dark (`#6953ba`, `expressive`) |
+| Ocean · Light | Iris · Dark |
 | :---: | :---: |
 | <img src="docs/screens/hero-ocean-light.png" alt="Desktop Home overview in Ocean Light theme" width="100%" /> | <img src="docs/screens/theme-iris-dark.png" alt="Desktop Home overview in Iris Dark theme" width="100%" /> |
-| **Overview** — Net balance, monthly spend, pinned notice, recent expenses, and chores | **Dark expressive** — Adaptive surface tints, pending payment review, and contrast tokens |
+| **Overview** — Balance, monthly spend, chores | **Dark expressive** — Adaptive surface roles |
 
-| Fern · Dusk (`#3b754e`, `tonal-spot`) | Rose · OLED (`#ae385c`, `vibrant`) |
+| Fern · Dusk | Rose · OLED |
 | :---: | :---: |
 | <img src="docs/screens/theme-fern-dusk.png" alt="Desktop Expenses screen in Fern Dusk theme" width="100%" /> | <img src="docs/screens/theme-rose-oled.png" alt="Desktop Settle up screen in Rose OLED theme" width="100%" /> |
-| **Expenses** — Live search, filter chips, sort dropdown, disputed and monthly markers | **Settle up** — Simplified transfers (10 IOUs to 4), WhatsApp reminders, receiver confirm/reject |
+| **Bills** — Search, filters, sorting | **Settle up** — Transfers and confirmation |
 
 ### Mobile (390 x 844)
 
-| Screen | Preview | Theme & Mode | What it shows |
-| :--- | :---: | :--- | :--- |
-| **Home** | <img src="docs/screens/mob-ocean-home.png" alt="Mobile Home in Ocean Light" width="220" /> | `Ocean` · Light (`#255cba`) | Default blue tonal balance card, privacy toggle, monthly breakdown, 5-tab bar |
-| **Bills** | <img src="docs/screens/mob-lagoon-bills.png" alt="Mobile Bills in Lagoon Light" width="220" /> | `Lagoon` · Light (`#006879`) | Bills/Shopping switcher, search bar, filter chips, deterministic sorting |
-| **Settle up** | <img src="docs/screens/mob-mango-settle.png" alt="Mobile Settle up in Mango Dark" width="220" /> | `Mango` · Dark (`#985210`) | Debt simplification summary, external payment disclaimer, pending status |
-| **Chores** | <img src="docs/screens/mob-fern-chores.png" alt="Mobile Chores in Fern Light" width="220" /> | `Fern` · Light (`#3b754e`) | Progress indicator, `All`/`Mine`/`Overdue` filters, one-tap completion, rotations |
-| **Flat & Pinboard** | <img src="docs/screens/mob-clay-flat.png" alt="Mobile Flat in Clay Dusk" width="220" /> | `Clay` · Dusk (`#934b3c`) | Member roster, invite flow, removal guards, UPI ID card, shared notes |
-| **Profile & QR** | <img src="docs/screens/mob-iris-profile.png" alt="Mobile Profile in Iris Light" width="220" /> | `Iris` · Light (`#6953ba`) | Default UPI ID, saved QR screenshot upload, received payment proofs list |
-| **Settings** | <img src="docs/screens/mob-olive-settings.png" alt="Mobile Settings in Olive Dark" width="220" /> | `Olive` · Dark (`#586624`) | Live theme preview, mode switcher, palette presets, density, motion, privacy |
-| **OLED Mode** | <img src="docs/screens/mob-rose-oled.png" alt="Mobile Home in Rose OLED" width="220" /> | `Rose` · OLED (`#ae385c`) | True `#000` black background with expressive high-contrast accents |
+| <img src="docs/screens/mob-ocean-home.png" alt="Mobile Home in Ocean Light" width="180" /> | <img src="docs/screens/mob-lagoon-bills.png" alt="Mobile Bills in Lagoon Light" width="180" /> | <img src="docs/screens/mob-mango-settle.png" alt="Mobile Settle up in Mango Dark" width="180" /> | <img src="docs/screens/mob-fern-chores.png" alt="Mobile Chores in Fern Light" width="180" /> |
+| :---: | :---: | :---: | :---: |
+| **Home** · Ocean Light | **Bills** · Lagoon Light | **Settle** · Mango Dark | **Chores** · Fern Light |
+
+| <img src="docs/screens/mob-clay-flat.png" alt="Mobile Flat in Clay Dusk" width="180" /> | <img src="docs/screens/mob-iris-profile.png" alt="Mobile Profile in Iris Light" width="180" /> | <img src="docs/screens/mob-olive-settings.png" alt="Mobile Settings in Olive Dark" width="180" /> | <img src="docs/screens/mob-rose-oled.png" alt="Mobile Home in Rose OLED" width="180" /> |
+| :---: | :---: | :---: | :---: |
+| **Flat** · Clay Dusk | **Profile** · Iris Light | **Settings** · Olive Dark | **OLED** · Rose OLED |
 
 <details>
 <summary>More views (welcome, login, demo picker, UPI sheet, reports)</summary>

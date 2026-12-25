@@ -51,8 +51,10 @@
 .home-balance-card .hero-amount { font-weight: 700; letter-spacing: -0.045em; }
 .home-month-card {
   --m3e-filled-card-container-color: var(--md-sys-color-tertiary-container);
+  --m3e-filled-card-color: var(--md-sys-color-on-tertiary-container);
   background: var(--md-sys-color-tertiary-container);
   color: var(--md-sys-color-on-tertiary-container);
+  --fg: var(--md-sys-color-on-tertiary-container);
   --muted: var(--md-sys-color-on-tertiary-container);
   --brand: var(--md-sys-color-on-tertiary-container);
   --work-card-fg: var(--md-sys-color-on-tertiary-container);
@@ -62,8 +64,10 @@
 .home-updates .review-payment { margin: 0; }
 .home-chores-card {
   --m3e-filled-card-container-color: var(--md-sys-color-secondary-container);
+  --m3e-filled-card-color: var(--md-sys-color-on-secondary-container);
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+  --fg: var(--md-sys-color-on-secondary-container);
   --muted: var(--md-sys-color-on-secondary-container);
   --work-card-fg: var(--md-sys-color-on-secondary-container);
 }
@@ -77,6 +81,7 @@
   --m3e-standard-icon-button-focus-icon-color: var(--work-card-fg);
   --m3e-standard-icon-button-pressed-icon-color: var(--work-card-fg);
 }
+:is(.home-month-card, .home-chores-card) > .pad { color: var(--work-card-fg); }
 
 .bills-workspace-switch {
   padding: 8px 12px;
