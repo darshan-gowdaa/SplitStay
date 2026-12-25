@@ -18,11 +18,25 @@ SplitStay helps flatmates split shared bills in rupees, review repayments, share
 
 <sub>Dates follow Asia/Kolkata.</sub>
 
+**[Try live demo](https://splitstay-rouge.vercel.app/demo)** · **[Run locally](#setup-and-install)**
+
+<sub>[Why SplitStay](#why-splitstay) · [Features](#features--workflows) · [Screenshots](#screenshots) · [Setup](#setup-and-install) · [Security](#security--privacy) · [Testing](#testing--verification) · [Code0](#ai-development-experience-code0) · [Docs](#more-documentation)</sub>
+
 </div>
 
 ---
 
 SplitStay stores amounts in integer paise. External UPI, bank and cash repayments change household balances when the receiver confirms them.
+
+## Why SplitStay
+
+| Capability | SplitStay | Typical split apps | Spreadsheet |
+| --- | --- | --- | --- |
+| Exact currency math | Integer paise with `BigInt` allocation | Floating-point or tier-gated | Manual formulas |
+| Debt simplification | Built in, zero extra fees | Often limited or paid | Manual |
+| Repayment verification | Receiver confirms external UPI/bank/cash entries; UTR and proof images stay private to payer and receiver | Trust-based or region-locked | Manual |
+| Household workflow | Bills, shopping list, rotating chores, pinboard, move-out statement | Bills only | Separate sheets |
+| Self-hosting & themes | Express + Next.js + MongoDB, 8 seed palettes, 4 modes, 9 M3 styles | Closed source | Local file |
 
 ## Features & workflows
 
@@ -55,6 +69,12 @@ flowchart LR
 
 The server computes balances from expenses and confirmed repayments. The workspace reads those balances through the household API. See [entity relationships, expense data flow, and confirmation sequence](docs/ARCHITECTURE.md) for detailed diagrams.
 
+## Security & privacy
+
+- Sessions use `HttpOnly`, `SameSite=Strict` cookies backed by revocable UUIDs; protected pages return `Cache-Control: private, no-store`.
+- Write routes check origin, the `X-SplitStay` header, Zod schemas, household membership, and Express rate limits.
+- UTRs and uploaded payment screenshots are visible only to the payer and receiver; other flatmates receive redacted ledger entries and `404` on proof downloads.
+
 ## Setup and install
 
 Install **Node.js 24 LTS** or **Node.js 26**, plus npm. GitHub Actions runs on Node 26.
@@ -65,7 +85,15 @@ cd SplitStay
 npm ci
 ```
 
-Local scripts manage MongoDB and ephemeral sessions automatically. For a standalone Express deployment, copy [`.env.example`](.env.example) to `.env` and set the following variables.
+Local scripts manage MongoDB and ephemeral sessions automatically. For a standalone Express deployment, copy [`.env.example`](.env.example) to `.env` and fill in:
+
+```sh
+MONGO_URI=mongodb://127.0.0.1:27017/splitstay
+ORIGIN=http://localhost:3000
+JWT_SECRET=<at-least-32-random-characters>
+# TRUST_PROXY=1
+# ENABLE_DEMO=true
+```
 
 - `MONGO_URI` — MongoDB connection URI (`mongodb://` or `mongodb+srv://`)
 - `ORIGIN` — exact application origin (no trailing slash or path)
@@ -111,13 +139,19 @@ Log in or create an account from Welcome. New accounts see preference setup once
 
 ## Screenshots
 
-[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) and pick **Ananya** to inspect an expense split in **Bills**, review a pending repayment in **Settle**, and check the next rotation in **Chores**. [Watch the 71-second walkthrough](docs/demo-walkthrough.mp4).
+[Open Gulmohar House](https://splitstay-rouge.vercel.app/demo) to inspect shared splits, pending repayments, and rotating chores. [Watch the 71-second walkthrough](docs/demo-walkthrough.mp4).
 
-### Welcome & Settings
+| Demo role | What to try |
+| --- | --- |
+| **Ananya** (Admin) | Review Meera's pending repayment in **Settle**, check recurring bills, inspect the move-out statement in **Flat** |
+| **Rohan** (Flatmate) | Open **Pay via UPI** in **Settle**, check shared balances, mark assigned chores done |
+| **Meera** (Flatmate) | Compare a payer's view of the pending repayment and open a disputed bill discussion |
 
-| Welcome · Landing page | Settings · Overview |
-| :---: | :---: |
-| <img src="docs/screens/expressive-welcome.png" alt="SplitStay landing and welcome screen with live grocery split preview" width="100%" /> | <img src="docs/screens/expressive-settings.png" alt="SplitStay Settings overview with live theme preview and grouped preferences" width="100%" /> |
+### Welcome, Demo & Settings
+
+| Welcome · Landing page | Demo · Gulmohar House | Settings · Overview |
+| :---: | :---: | :---: |
+| <img src="docs/screens/expressive-welcome.png" alt="SplitStay landing and welcome screen with live grocery split preview" width="100%" /> | <img src="docs/screens/expressive-demo.png" alt="SplitStay demo flatmate picker in Light and Rainbow theme" width="100%" /> | <img src="docs/screens/expressive-settings.png" alt="SplitStay Settings overview with live theme preview and grouped preferences" width="100%" /> |
 
 ### Desktop (1280 x 800)
 
@@ -160,7 +194,7 @@ npm run test:e2e
 npm audit --omit=dev --audit-level=high
 ```
 
-`npm test` builds the production app and runs 60 Vitest and Supertest tests across 20 files. The 18 Chromium Playwright checks cover preference setup, guest redirects, cross-account navigation, the shared ledger, and Axe accessibility checks. [Test coverage](docs/TESTING.md) · [GitHub Actions](https://github.com/darshan-gowdaa/SplitStay/actions)
+`npm test` builds the production app and runs 60 Vitest and Supertest tests across 20 files, including 200 randomized paise conservation checks, 50 ledger simplification proofs, CSV formula-injection fuzz vectors, and magic-byte proof upload checks. The 18 Chromium Playwright checks cover preference setup, guest redirects, cross-account navigation, Appearance dialog overflow/morphing, `/demo` skeleton loading, the shared ledger, and Axe WCAG 2.2 AA scans. [Test coverage](docs/TESTING.md) · [GitHub Actions](https://github.com/darshan-gowdaa/SplitStay/actions)
 
 ## AI development experience (Code0)
 
