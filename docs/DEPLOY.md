@@ -6,3 +6,11 @@
 4. Deploy and verify registration, second-browser join and settlement. Check for a Secure, HttpOnly session cookie. Free services can sleep. In-memory throttling resets on restart and proxies may share a limit. Confirm proxy handling before wider use.
 
 For local Atlas testing copy .env.example to .env, configure the same values for localhost, build and run npm start. Hosting has not been tested with a live Atlas account.
+
+## Icon font subset
+
+When adding a new Material Symbol icon, append its sorted name to `public/fonts/icon-names.txt` and regenerate `public/fonts/material-symbols-rounded.woff2` with the exact icon list (Google Fonts `Material Symbols Rounded` subset at weight `400`, woff2) so `app/material-symbols.css` serves the glyph locally without restoring the full icon font package.
+
+## Transactional email
+
+Password reset and email verification are not active out of the box; enabling them requires configuring an external mail provider (e.g. Resend or Amazon SES) and wiring its credentials into deployment environment variables.
