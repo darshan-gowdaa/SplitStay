@@ -167,6 +167,11 @@ Log in or create an account from Welcome. New accounts see preference setup once
 | <img src="docs/screens/theme-fern-dusk.png" alt="Desktop Expenses screen in Fern Dusk theme" width="100%" /> | <img src="docs/screens/theme-rose-oled.png" alt="Desktop Settle up screen in Rose OLED theme" width="100%" /> |
 | **Bills** — Search, filters, sorting | **Settle up** — Transfers and confirmation |
 
+| Profile · My UPI QR |
+| :---: |
+| <img src="docs/screens/upi-qr-dialog.jpg" alt="Desktop Profile showing Ananya's saved fictional demo UPI QR dialog with copy UPI ID action and received payment screenshots behind" width="100%" /> |
+| **Profile & UPI QR** — Saved demo QR preview, copy UPI ID, received payment screenshots |
+
 ### Mobile (390 x 844)
 
 | <img src="docs/screens/mob-ocean-home.png" alt="Mobile Home in Ocean Light" width="180" /> | <img src="docs/screens/mob-lagoon-bills.png" alt="Mobile Bills in Lagoon Light" width="180" /> | <img src="docs/screens/mob-mango-settle.png" alt="Mobile Settle up in Mango Dark" width="180" /> | <img src="docs/screens/mob-fern-chores.png" alt="Mobile Chores in Fern Light" width="180" /> |
