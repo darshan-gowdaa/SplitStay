@@ -3,8 +3,7 @@ import { demoEnabled, site } from "./site";
 import { cookies } from "next/headers";
 import "./google-sans.css";
 import "./material-symbols.css";
-import "@ui/design-system/tokens/global.css";
-import "@ui/design-system/tokens/workspace-surfaces.css";
+import "./landing.css";
 import Scrollbars from "./Scrollbars";
 const VALID_MODES = new Set(["auto", "light", "dark", "dusk", "oled"]);
 export const viewport = {

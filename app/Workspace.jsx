@@ -1,6 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
+import "@ui/design-system/tokens/global.css";
+import "@ui/design-system/tokens/workspace-surfaces.css";
 import Loading from "./loading";
 
 // M3E registers custom elements using browser-only globals.
