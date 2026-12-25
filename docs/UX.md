@@ -23,7 +23,7 @@ The desktop workspace is centered beside the rail. The page keeps its scrollbar 
 
 Settings opens with a live preview and grouped shortcuts that show current preferences. Appearance, Layout, and Motion keep a preview alongside detailed controls at wide widths and above them on smaller screens. Google Sans is the default typeface. Roboto Flex and System remain available, and saved typeface choices are preserved.
 
-First-time preference setup offers theme, typeface, and motion controls before households. Welcome keeps login in the header and account creation in the main section. Bills group search, filters, and sort. Settle brings a linked payment review to the top. Chores and Flat use a primary work area with supporting cards that stack on mobile.
+First-time preference setup starts with Light and Rainbow and offers theme, palette, color style, typeface, and motion controls before households. Welcome keeps login in the header and account creation in the main section. Bills group search, filters, and sort. Settle brings a linked payment review to the top. Chores and Flat use a primary work area with supporting cards that stack on mobile.
 
 In a new expense, expand **More options** and **Itemize receipt + GST & tip**. Reorder draft items by dragging the handle or using the move buttons. After removing a row, **Undo** restores it to the draft. Applying or resetting the itemizer dismisses Undo.
 

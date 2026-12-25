@@ -10,10 +10,11 @@ import { balanceLabel } from "../../client/src/lib/format.js";
 import { sanitizeImportedPrefs } from "../../client/src/app/prefs-schema.js";
 
 describe("theme & balance helpers", () => {
-  it("defaults to blue tonal (Ocean + tonal-spot)", () => {
+  it("defaults to light mode with Ocean rainbow palette", () => {
+    expect(defaults.mode).toBe("light");
     expect(defaults.color).toBe(palettes.Ocean);
     expect(defaults.color).toBe("#255cba");
-    expect(defaults.variant).toBe("tonal-spot");
+    expect(defaults.variant).toBe("rainbow");
     expect(defaults.sound).toBe(false);
     expect(VALID_MODES).toEqual(["auto", "light", "dark", "dusk", "oled"]);
   });

@@ -32,7 +32,7 @@ export function generateMetadata() {
 export default async function RootLayout({ children }) {
   const store = await cookies();
   const rawMode = store.get("splitstay_mode")?.value;
-  const mode = VALID_MODES.has(rawMode) ? rawMode : "auto";
+  const mode = VALID_MODES.has(rawMode) ? rawMode : "light";
   const colorScheme =
     mode === "auto" ? "light dark" : mode === "light" ? "light" : "dark";
   return (

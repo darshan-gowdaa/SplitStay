@@ -31,7 +31,7 @@ SplitStay stores amounts in integer paise. External UPI, bank and cash repayment
 - Search expenses across the ledger, discuss charges, and post monthly recurring bills when due.
 - Rotate chores, convert shopping items into shared bills, and pin household notices.
 - Compare monthly spending, export formula-safe CSV, and print a move-out statement.
-- New accounts can choose theme, typeface, and motion on first sign-in. Google Sans is the default, with Roboto Flex and System as alternatives.
+- New accounts start on Light with the Rainbow colour style and can change theme, palette, colour style, typeface, and motion on first sign-in. Google Sans is the default, with Roboto Flex and System as alternatives.
 - Material 3 Expressive layouts cover Welcome, Overview, Bills, Settle, Chores, Flat, and Settings. Settings previews preferences before users leave the screen.
 - Household and onboarding pages require a valid session. Sign-out clears workspace caches and updates other tabs on the same origin.
 

@@ -33,7 +33,7 @@ test("appearance persists, respects reduced motion and supports keyboard dismiss
   );
   await page.getByText("Reset", { exact: true }).click();
   await page.getByText("Done", { exact: true }).click();
-  await expect(theme).toHaveAttribute("data-mode", "auto");
+  await expect(theme).toHaveAttribute("data-mode", "light");
   await context.setOffline(true);
   await expect(page.locator("main").getByRole("alert")).toContainText(
     "Offline",

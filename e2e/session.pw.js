@@ -77,6 +77,8 @@ test("household routes require a session and first-time preferences are shown on
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Register", exact: true }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.locator("m3e-theme")).toHaveAttribute("data-mode", "light");
+  await expect(page.getByRole("combobox", { name: "Material colour style" })).toContainText(/rainbow/i);
   await page.getByRole("radiogroup", { name: "Motion" }).getByRole("radio", { name: "Off", exact: true }).click();
   await page.getByRole("button", { name: "Continue to households" }).click();
   await expect(page).toHaveURL(/\/households$/);

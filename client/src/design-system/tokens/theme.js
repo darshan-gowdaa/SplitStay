@@ -47,9 +47,9 @@ export const FONT_FAMILIES = {
 };
 
 export const defaults = {
-  mode: "auto",
+  mode: "light",
   color: palettes.Ocean,
-  variant: "tonal-spot",
+  variant: "rainbow",
   contrast: "standard",
   motion: "expressive",
   springPreset: "balanced",
@@ -113,7 +113,7 @@ export function savePreferences(next) {
   try {
     localStorage.setItem("appearance", JSON.stringify(next));
     localStorage.setItem("hide-dashboard", next.hideAmounts ? "yes" : "no");
-    const mode = VALID_MODES.includes(next.mode) ? next.mode : "auto";
+    const mode = VALID_MODES.includes(next.mode) ? next.mode : "light";
     document.cookie =
       "splitstay_mode=" + mode + "; path=/; max-age=31536000; SameSite=Lax";
     document.documentElement.dataset.mode = mode;

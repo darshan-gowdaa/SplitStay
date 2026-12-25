@@ -22,6 +22,9 @@ for (const [width, colorScheme] of [
         .fill(name + crypto.randomUUID() + "@example.org");
       await p.getByLabel("Password", { exact: true }).fill("LongPassword123");
       await p.getByRole("button", { name: "Register", exact: true }).click();
+      if (colorScheme === "dark") {
+        await p.getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: "Dark", exact: true }).click();
+      }
       await p.getByRole("button", { name: "Continue to households" }).click();
       await expect(
         p.getByRole("heading", { name: "Hi, " + name }),

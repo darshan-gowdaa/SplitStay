@@ -1,14 +1,15 @@
-import { Button, Card, M3eConnectedChoices } from "../design-system/components/Button.jsx";
-import { FONT_FAMILIES } from "../design-system/tokens/theme.js";
+import { Button, Card, M3eConnectedChoices, M3eSelect } from "../design-system/components/Button.jsx";
+import { FONT_FAMILIES, palettes, schemeVariants } from "../design-system/tokens/theme.js";
 import { SettingsPreview } from "./SettingsOverview.jsx";
 
 export function OnboardingView({ theme, busy, onContinue }) {
   const { prefs, update, calm } = theme;
+  const scheme = ["oled", "dusk"].includes(prefs.mode) ? "dark" : prefs.mode;
   return (
     <div className="onboarding">
       <div className="onboarding-heading">
         <h1>Make SplitStay yours</h1>
-        <p>Choose your preferences. You can change them in Settings later.</p>
+        <p>Start with Light &amp; Rainbow, or pick your own theme and preferences. You can change them in Settings later.</p>
       </div>
       <div className="onboarding-layout">
         <Card className="work-card">
@@ -16,6 +17,36 @@ export function OnboardingView({ theme, busy, onContinue }) {
             <div>
               <h2>Theme</h2>
               <M3eConnectedChoices label="Theme" value={prefs.mode} options={{ auto: "System", light: "Light", dark: "Dark", dusk: "Dusk", oled: "OLED" }} onChange={(mode) => update({ mode })} />
+            </div>
+            <div>
+              <h2>Colour palette</h2>
+              <div className="swatches">
+                {Object.entries(palettes).map(([label, color]) => (
+                  <m3e-icon-button
+                    key={label}
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={prefs.color === color}
+                    onClick={() => update({ color })}
+                  >
+                    <m3e-theme-icon
+                      aria-hidden="true"
+                      color={color}
+                      scheme={scheme}
+                      variant={prefs.variant}
+                    />
+                  </m3e-icon-button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h2>Material colour style</h2>
+              <M3eSelect
+                label="Material colour style"
+                value={prefs.variant}
+                options={schemeVariants.map((v) => ({ value: v, label: v.replace("-", " ") }))}
+                onChange={(variant) => update({ variant })}
+              />
             </div>
             <div>
               <h2>Typeface</h2>
