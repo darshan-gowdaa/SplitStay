@@ -39,6 +39,13 @@ export function createApp(origin, handle, dev) {
     );
     if (req.path !== "/" && !req.path.startsWith("/_next/"))
       res.set("X-Robots-Tag", "noindex, nofollow");
+    if (req.method === "GET" && (req.path === "/" || req.path === "/demo")) {
+      const writeHead = res.writeHead.bind(res);
+      res.writeHead = (...args) => {
+        res.setHeader("Cache-Control", "private, no-cache");
+        return writeHead(...args);
+      };
+    }
     next();
   });
   app.use("/api", (req, res, next) => {

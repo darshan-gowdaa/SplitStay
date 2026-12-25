@@ -1,4 +1,5 @@
-import { Button, Icon, M3eSelect } from "../../design-system/components/Button.jsx";
+import { Button, Icon } from "../../design-system/components/Button.jsx";
+import { M3eSelect } from "../../design-system/components/Controls.jsx";
 import { monthLabel } from "../../lib/format.js";
 
 const SORT_OPTIONS = [

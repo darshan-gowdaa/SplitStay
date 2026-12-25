@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { unlock } from "../lib/feedback.js";
@@ -12,13 +12,15 @@ import {
 import { Appearance } from "./Appearance.jsx";
 import { AppHeader } from "./AppHeader.jsx";
 import { AppBanners } from "./AppBanners.jsx";
-import { OnboardingView } from "./OnboardingView.jsx";
-import { AuthView, DemoView } from "./AuthView.jsx";
-import { States } from "./States.jsx";
 import { SESSION_CHANGE_KEY, useWorkspaceMutation } from "./useWorkspaceMutation.js";
-import { House } from "../features/household/House.jsx";
 import { api } from "../lib/http.js";
-import { Flat } from "./Flat.jsx";
+
+const OnboardingView = lazy(() => import("./OnboardingView.jsx").then((m) => ({ default: m.OnboardingView })));
+const AuthView = lazy(() => import("./AuthView.jsx").then((m) => ({ default: m.AuthView })));
+const DemoView = lazy(() => import("./DemoView.jsx").then((m) => ({ default: m.DemoView })));
+const States = lazy(() => import("./States.jsx").then((m) => ({ default: m.States })));
+const House = lazy(() => import("../features/household/House.jsx").then((m) => ({ default: m.House })));
+const Flat = lazy(() => import("./Flat.jsx").then((m) => ({ default: m.Flat })));
 
 const subscribe = (fn) => onlineManager.subscribe(fn);
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -167,27 +169,41 @@ function Screen({ theme }) {
       />
       <AppBanners online={online} error={error} mutation={mutation} client={client} calm={calm} />
       {pathname === "/demo" ? (
-        <DemoView demo={demo} showDemo={showDemo} busy={busy} onSelect={(name) => run({ path: "demo/flatmates", data: { name } })} />
+        <Suspense fallback={<div className="center-loader"><MorphLoader label="Opening demo…" contained /></div>}>
+          <DemoView demo={demo} showDemo={showDemo} busy={busy} onSelect={(name) => run({ path: "demo/flatmates", data: { name } })} />
+        </Suspense>
       ) : pathname === "/design" ? (
-        <States calm={calm} showDemo={showDemo} />
+        <Suspense fallback={<div className="center-loader"><MorphLoader label="Opening design gallery…" contained /></div>}>
+          <States calm={calm} showDemo={showDemo} />
+        </Suspense>
       ) : needsLogin || (user && isAuthPage) ? (
         <div className="center-loader"><MorphLoader label={needsLogin ? "Opening sign-in…" : "Opening SplitStay…"} contained /></div>
       ) : !user && showUserError ? (
         <Card><Empty icon="cloud_off">Couldn’t open your workspace</Empty></Card>
       ) : !user && (isAuthPage || !userQuery.isPending) ? (
-        <AuthView pathname={pathname} props={props} pending={mutation.isPending} error={authError?.message} clearError={mutation.reset} showDemo={showDemo} />
+        <Suspense fallback={<div className="center-loader"><MorphLoader label="Opening sign-in…" contained /></div>}>
+          <AuthView pathname={pathname} props={props} pending={mutation.isPending} error={authError?.message} clearError={mutation.reset} showDemo={showDemo} />
+        </Suspense>
       ) : userQuery.isPending ? (
         id && !isSpecial ? routeSkeleton(pathname) : pathname === "/households" ? <HouseListSkeleton /> : (
           <div className="center-loader"><MorphLoader label="Opening SplitStay…" contained /></div>
         )
       ) : isOnboarding ? (
-        <OnboardingView theme={theme} busy={busy} onContinue={() => run({ path: "auth/onboarding", method: "PATCH", data: {} })} />
+        <Suspense fallback={<div className="center-loader"><MorphLoader label="Opening SplitStay…" contained /></div>}>
+          <OnboardingView theme={theme} busy={busy} onContinue={() => run({ path: "auth/onboarding", method: "PATCH", data: {} })} />
+        </Suspense>
       ) : !id ? (
-        <House {...props} />
+        <Suspense fallback={<HouseListSkeleton />}>
+          <House {...props} />
+        </Suspense>
       ) : flatQuery.isPending && !flat ? (
         routeSkeleton(pathname)
       ) : (
-        flat && <Flat key={user.id + ":" + id} {...props} path={path} flat={flat} busy={busy || flatQuery.isPlaceholderData} invite={invites[id] || null} onLogout={handleLogout} />
+        flat && (
+          <Suspense fallback={routeSkeleton(pathname)}>
+            <Flat key={user.id + ":" + id} {...props} path={path} flat={flat} busy={busy || flatQuery.isPlaceholderData} invite={invites[id] || null} onLogout={handleLogout} />
+          </Suspense>
+        )
       )}
     </main>
   );

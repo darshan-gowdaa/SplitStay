@@ -1,5 +1,6 @@
 import { unlock, feedback } from "../lib/feedback.js";
-import { Button, M3eSlider } from "../design-system/components/Button.jsx";
+import { Button } from "../design-system/components/Button.jsx";
+import { M3eSlider } from "../design-system/components/Controls.jsx";
 import { SettingRow, SettingSection } from "./LookSection.jsx";
 
 export function AudioSection({ p, update, onReset }) {

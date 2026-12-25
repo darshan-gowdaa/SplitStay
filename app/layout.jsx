@@ -1,9 +1,8 @@
 export const dynamic = "force-dynamic";
 import { demoEnabled, site } from "./site";
 import { cookies } from "next/headers";
-import "@fontsource-variable/roboto-flex";
-import "@fontsource-variable/google-sans";
-import "material-symbols/rounded.css";
+import "./google-sans.css";
+import "./material-symbols.css";
 import "@ui/design-system/tokens/global.css";
 import "@ui/design-system/tokens/workspace-surfaces.css";
 import Scrollbars from "./Scrollbars";
@@ -42,6 +41,15 @@ export default async function RootLayout({ children }) {
       data-demo={demoEnabled()}
       style={{ colorScheme }}
     >
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/material-symbols-rounded.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body><Scrollbars />{children}</body>
     </html>
   );

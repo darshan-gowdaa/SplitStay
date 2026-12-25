@@ -18,6 +18,8 @@ export function proxy(request) {
   }
   if (protectedPage || pathname.startsWith("/api/")) {
     response.headers.set("Cache-Control", "private, no-store");
+  } else if (pathname === "/" || pathname === "/demo") {
+    response.headers.set("Cache-Control", "private, no-cache");
   }
   return response;
 }

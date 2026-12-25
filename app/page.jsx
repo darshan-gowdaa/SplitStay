@@ -45,7 +45,7 @@ export default function Home() {
       <header className="landing-header">
         <b className="wordmark"><span className="material-symbols-rounded" aria-hidden="true">cottage</span>SplitStay</b>
         <div className="landing-nav">
-          <Link className="cta-secondary" href="/login">
+          <Link className="cta-secondary" href="/login" prefetch={false}>
             Log in
           </Link>
         </div>
@@ -61,11 +61,11 @@ export default function Home() {
             flatmates and take turns with chores.
           </p>
           <div className="action-row landing-actions">
-            <Link className="cta" href="/register">
+            <Link className="cta" href="/register" prefetch={false}>
               Create account
             </Link>
             {showDemo && (
-              <Link className="cta-secondary" href="/demo">
+              <Link className="cta-secondary" href="/demo" prefetch={false}>
                 Try live demo
               </Link>
             )}

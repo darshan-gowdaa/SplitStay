@@ -1,13 +1,8 @@
 import { useState } from "react";
+import "@m3e/web/chips";
 import "@m3e/web/expansion-panel";
-import {
-  Button,
-  CalloutBanner,
-  Empty,
-  ListSkeleton,
-  M3eSelect,
-  StatusBadge,
-} from "../../design-system/components/Button.jsx";
+import { Button, CalloutBanner, Empty, ListSkeleton, StatusBadge } from "../../design-system/components/Button.jsx";
+import { M3eSelect } from "../../design-system/components/Controls.jsx";
 
 const examples = [
   {

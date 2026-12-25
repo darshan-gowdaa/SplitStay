@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useCopy } from "../../design-system/components/Feedback.jsx";
-import { ConfirmDialog } from "../../design-system/components/Button.jsx";
+import { ConfirmDialog } from "../../design-system/components/Controls.jsx";
 import { UpiSheet } from "./UpiSheet.jsx";
 import { TransferList } from "./TransferList.jsx";
 import { PaymentHistory } from "./PaymentHistory.jsx";

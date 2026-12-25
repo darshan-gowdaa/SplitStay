@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { M3eSelect } from "../../design-system/components/Button.jsx";
+import { M3eSelect } from "../../design-system/components/Controls.jsx";
 import { monthLabel, rupees } from "../../lib/format.js";
 
 export function CategoryBreakdown({ months, month, onSelectMonth, total, delta, data }) {

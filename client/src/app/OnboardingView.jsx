@@ -1,4 +1,6 @@
-import { Button, Card, M3eConnectedChoices, M3eSelect } from "../design-system/components/Button.jsx";
+import "../design-system/components/workspace-m3e.js";
+import { Button, Card } from "../design-system/components/Button.jsx";
+import { M3eConnectedChoices, M3eSelect } from "../design-system/components/Controls.jsx";
 import { FONT_FAMILIES, palettes, schemeVariants } from "../design-system/tokens/theme.js";
 import { SettingsPreview } from "./SettingsOverview.jsx";
 

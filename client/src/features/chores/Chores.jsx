@@ -1,15 +1,6 @@
 import { useState } from "react";
-import {
-  Action,
-  Avatar,
-  Button,
-  Card,
-  ConfirmDialog,
-  Empty,
-  Icon,
-  M3eSegmentedChoices,
-  M3eSelect,
-} from "../../design-system/components/Button.jsx";
+import { Action, Avatar, Button, Card, Empty, Icon } from "../../design-system/components/Button.jsx";
+import { ConfirmDialog, M3eSegmentedChoices, M3eSelect } from "../../design-system/components/Controls.jsx";
 import { Counter, Progress } from "../../design-system/components/Motion.jsx";
 import { friendlyDate, today } from "../../lib/format.js";
 import { ChoreForm } from "./ChoreForm.jsx";

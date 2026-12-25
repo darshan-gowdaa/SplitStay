@@ -1,17 +1,11 @@
+import "../design-system/components/workspace-m3e.js";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import { useFeedback } from "../design-system/components/Feedback.jsx";
 import { tryPaise } from "../lib/format.js";
-import {
-  Avatar,
-  Button,
-  Card,
-  Field,
-  Icon,
-  M3eConnectedChoices,
-  M3eSegmentedChoices,
-} from "../design-system/components/Button.jsx";
+import { Avatar, Button, Card, Field, Icon } from "../design-system/components/Button.jsx";
+import { M3eConnectedChoices, M3eSegmentedChoices } from "../design-system/components/Controls.jsx";
 import { StatesLedgerAndFeedback } from "./StateGalleryExtra.jsx";
 
 const SAMPLE_KPIS = [

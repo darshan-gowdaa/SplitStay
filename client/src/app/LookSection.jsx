@@ -1,12 +1,6 @@
 import { useState } from "react";
-import {
-  Action,
-  Button,
-  Field,
-  Icon,
-  M3eConnectedChoices,
-  M3eSelect,
-} from "../design-system/components/Button.jsx";
+import { Action, Button, Field, Icon } from "../design-system/components/Button.jsx";
+import { M3eConnectedChoices, M3eSelect } from "../design-system/components/Controls.jsx";
 import { palettes, schemeVariants } from "../design-system/tokens/theme.js";
 
 export function SettingRow({ icon, title, description, trailing, children }) {

@@ -1,11 +1,6 @@
 import { useState } from "react";
-import {
-  Button,
-  Field,
-  Icon,
-  M3eSegmentedChoices,
-  M3eSelect,
-} from "../../design-system/components/Button.jsx";
+import { Button, Field, Icon } from "../../design-system/components/Button.jsx";
+import { M3eSegmentedChoices, M3eSelect } from "../../design-system/components/Controls.jsx";
 import { EXPENSE_CATEGORIES, today, tryPaise } from "../../lib/format.js";
 import { allocatePaise } from "../../../../shared/money.js";
 import { Itemizer } from "./Itemizer.jsx";

@@ -1,11 +1,10 @@
+import "../design-system/components/workspace-m3e.js";
 import { Suspense, lazy, useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  BillsSkeleton, Button, ChoresSkeleton, ConfirmDialog, Icon,
-  ProfileSkeleton, SettingsSkeleton, SettleSkeleton,
-} from "../design-system/components/Button.jsx";
+import { BillsSkeleton, Button, ChoresSkeleton, Icon, ProfileSkeleton, SettingsSkeleton, SettleSkeleton } from "../design-system/components/Button.jsx";
+import { ConfirmDialog } from "../design-system/components/Controls.jsx";
 import { rupees } from "../lib/format.js";
 import { springFor } from "../design-system/tokens/theme.js";
 import { useSlideDirection } from "../design-system/components/Motion.jsx";
@@ -16,7 +15,7 @@ import { MembersView } from "./MembersView.jsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.jsx";
 import { resourcePath, useFlatShortcuts } from "./useFlatShortcuts.js";
 
-const SettingsPanel = lazy(() => import("./Appearance.jsx").then((m) => ({ default: m.SettingsPanel })));
+const SettingsPanel = lazy(() => import("./SettingsPanel.jsx").then((m) => ({ default: m.SettingsPanel })));
 const Chores = lazy(() => import("../features/chores/Chores.jsx").then((m) => ({ default: m.Chores })));
 const Expenses = lazy(() => import("../features/expenses/Expenses.jsx").then((m) => ({ default: m.Expenses })));
 const Payments = lazy(() => import("../features/settlements/Payments.jsx").then((m) => ({ default: m.Payments })));

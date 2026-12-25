@@ -1,4 +1,4 @@
-import { M3eSlider } from "../design-system/components/Button.jsx";
+import { M3eSlider } from "../design-system/components/Controls.jsx";
 import { FONT_FAMILIES } from "../design-system/tokens/theme.js";
 import { ChoiceRow, SettingRow, SettingSection } from "./LookSection.jsx";
 

@@ -1,11 +1,6 @@
 import { useState } from "react";
-import {
-  Avatar,
-  Button,
-  Card,
-  Field,
-  M3eSelect,
-} from "../../design-system/components/Button.jsx";
+import { Avatar, Button, Card, Field } from "../../design-system/components/Button.jsx";
+import { M3eSelect } from "../../design-system/components/Controls.jsx";
 import { today } from "../../lib/format.js";
 
 function offsetIso(baseIso, days) {

@@ -6,16 +6,6 @@ import "@m3e/web/card";
 import "@m3e/web/progress-indicator";
 import "@m3e/web/loading-indicator";
 import "@m3e/web/snackbar";
-import "@m3e/web/checkbox";
-import "@m3e/web/nav-bar";
-import "@m3e/web/nav-rail";
-import "@m3e/web/switch";
-import "@m3e/web/chips";
-import "@m3e/web/fab";
-import "@m3e/web/divider";
-import "@m3e/web/tabs";
-import "@m3e/web/list";
-import "@m3e/web/search";
 import "@m3e/web/tooltip";
 import { Blobatar } from "@blobatar/react";
 import "blobatar/motion.css";
@@ -27,9 +17,6 @@ export {
   FlatSkeleton, HouseListSkeleton, ListSkeleton, ProfileSkeleton,
   SettingsSkeleton, SettleSkeleton,
 } from "./Skeletons.jsx";
-export {
-  ConfirmDialog, M3eConnectedChoices, M3eSegmentedChoices, M3eSelect, M3eSlider,
-} from "./Controls.jsx";
 
 export const AvatarMotion = createContext("hover");
 

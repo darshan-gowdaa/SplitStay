@@ -1,10 +1,6 @@
 import { useMemo, useState } from "react";
-import {
-  Card,
-  Empty,
-  Icon,
-  M3eSegmentedChoices,
-} from "../../design-system/components/Button.jsx";
+import { Card, Empty, Icon } from "../../design-system/components/Button.jsx";
+import { M3eSegmentedChoices } from "../../design-system/components/Controls.jsx";
 import { monthLabel } from "../../lib/format.js";
 import {
   CategoryBreakdown,

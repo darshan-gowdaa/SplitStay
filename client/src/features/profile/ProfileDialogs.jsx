@@ -1,4 +1,5 @@
-import { Button, CalloutBanner, ConfirmDialog } from "../../design-system/components/Button.jsx";
+import { Button, CalloutBanner } from "../../design-system/components/Button.jsx";
+import { ConfirmDialog } from "../../design-system/components/Controls.jsx";
 
 export function ProfileDialogs({
   profile,
