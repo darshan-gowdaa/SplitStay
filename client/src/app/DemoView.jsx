@@ -10,10 +10,12 @@ import {
   Icon,
 } from "../design-system/components/Button.jsx";
 import { DemoStates } from "../features/auth/DemoStates.jsx";
-import { SPRINGS } from "../design-system/tokens/theme.js";
+import { springFor } from "../design-system/tokens/theme.js";
 
-export function DemoView({ demo, showDemo, busy, onSelect }) {
+export function DemoView({ demo, showDemo, busy, theme, onSelect }) {
   const [picked, setPicked] = useState(null);
+  const calm = Boolean(theme?.calm);
+  const tileTransition = calm ? { duration: 0 } : springFor(theme?.prefs);
   function choose(name) {
     if (busy) return;
     setPicked(name);
@@ -76,9 +78,9 @@ export function DemoView({ demo, showDemo, busy, onSelect }) {
                     <motion.div
                       key={name}
                       className="demo-tile-wrap"
-                      whileHover={{ y: -3 }}
-                      whileTap={{ scale: 0.97 }}
-                      transition={SPRINGS.balanced}
+                      whileHover={calm ? undefined : { y: -3 }}
+                      whileTap={calm ? undefined : { scale: 0.97 }}
+                      transition={tileTransition}
                     >
                       <m3e-card
                         actionable

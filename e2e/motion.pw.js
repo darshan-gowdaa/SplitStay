@@ -194,3 +194,109 @@ test("flatmate names expand and desktop account control follows the active page"
   await expect(page.getByRole("link", { name: "Open profile" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Household settings" })).toBeVisible();
 });
+
+test("motion mode and spring feel update tokens, preview, aria state, and persist", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const id = await createHousehold(page, baseURL);
+  await page.goto(`/households/${id}/settings`);
+  await page.getByRole("button", { name: /^Motion & springs/ }).click();
+
+  const theme = page.locator("m3e-theme");
+  const motionGroup = page.getByRole("radiogroup", { name: "Motion mode" });
+  const springGroup = page.getByRole("radiogroup", { name: "Spring feel" });
+  const previewShape = page.locator(".settings-preview-shape");
+  const tabs = page.locator("m3e-tabs");
+
+  const readTokens = () => theme.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      motionProp: el.motion,
+      dataMotion: el.dataset.motion,
+      dataSpring: el.dataset.spring,
+      easeFast: cs.getPropertyValue("--ease-spring-fast").trim(),
+      easeSpatial: cs.getPropertyValue("--ease-motion-spatial").trim(),
+      durFast: cs.getPropertyValue("--motion-duration-fast").trim(),
+      durSpatial: cs.getPropertyValue("--motion-duration-spatial").trim(),
+      durTab: cs.getPropertyValue("--motion-duration-tab").trim(),
+    };
+  });
+
+  // Initial state: expressive + balanced
+  await expect(motionGroup.getByRole("radio", { name: "Expressive" })).toHaveAttribute("aria-checked", "true");
+  await expect(springGroup.getByRole("radio", { name: "Balanced" })).toHaveAttribute("aria-checked", "true");
+  await expect(motionGroup.getByRole("radio", { name: "Expressive" })).not.toHaveAttribute("aria-pressed");
+  const balanced = await readTokens();
+  expect(balanced.dataMotion).toBe("expressive");
+  expect(balanced.dataSpring).toBe("balanced");
+  expect(balanced.motionProp).toBe("expressive");
+  expect(balanced.easeSpatial).not.toBe("");
+  expect(balanced.durSpatial).toMatch(/^(340ms|0?\.34s)$/);
+
+  // Re-clicking already-selected radio must keep it checked (no toggle-off bug)
+  await motionGroup.getByRole("radio", { name: "Expressive" }).click();
+  await expect(motionGroup.getByRole("radio", { name: "Expressive" })).toHaveAttribute("aria-checked", "true");
+
+  // Spring feel: Snappy
+  await springGroup.getByRole("radio", { name: "Snappy" }).click();
+  await expect(springGroup.getByRole("radio", { name: "Snappy" })).toHaveAttribute("aria-checked", "true");
+  await expect(theme).toHaveAttribute("data-spring", "snappy");
+  const snappy = await readTokens();
+  expect(snappy.easeFast).not.toBe(balanced.easeFast);
+  expect(snappy.easeSpatial).not.toBe(balanced.easeSpatial);
+  expect(snappy.durSpatial).toMatch(/^(220ms|0?\.22s)$/);
+  await expect(tabs).toHaveCSS("--m3e-slide-animation-duration", /^(190ms|0?\.19s)$/);
+
+  // Spring feel: Playful (and verify live preview shape triggers motion immediately)
+  const beforeStyle = await previewShape.getAttribute("style");
+  await springGroup.getByRole("radio", { name: "Playful" }).click();
+  await expect(springGroup.getByRole("radio", { name: "Playful" })).toHaveAttribute("aria-checked", "true");
+  await expect(theme).toHaveAttribute("data-spring", "playful");
+  const playful = await readTokens();
+  expect(playful.easeFast).not.toBe(snappy.easeFast);
+  expect(playful.easeSpatial).not.toBe(balanced.easeSpatial);
+  expect(playful.durSpatial).toMatch(/^(480ms|0?\.48s)$/);
+  await expect(tabs).toHaveCSS("--m3e-slide-animation-duration", /^(390ms|0?\.39s)$/);
+  await expect.poll(async () => await previewShape.getAttribute("style")).not.toBe(beforeStyle);
+  await expect(page.locator(".settings-preview-actions")).toContainText("Expressive · Playful");
+
+  // Motion mode: Smooth (steady damped curve overrides spring curve while keeping saved spring)
+  await motionGroup.getByRole("radio", { name: "Smooth" }).click();
+  await expect(motionGroup.getByRole("radio", { name: "Smooth" })).toHaveAttribute("aria-checked", "true");
+  await expect(theme).toHaveAttribute("data-motion", "standard");
+  await expect(theme).toHaveAttribute("data-spring", "playful");
+  const smooth = await readTokens();
+  expect(smooth.motionProp).toBe("standard");
+  expect(smooth.easeFast).not.toBe(playful.easeFast);
+  expect(smooth.easeSpatial).toBe(smooth.easeFast);
+  expect(smooth.durSpatial).toMatch(/^(280ms|0?\.28s)$/);
+  await expect(page.getByText("Saved for Expressive mode. Smooth uses a steady damped curve.")).toBeVisible();
+
+  // Motion mode: Off (pauses transitions & disables Test spring)
+  await motionGroup.getByRole("radio", { name: "Off" }).click();
+  await expect(motionGroup.getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
+  await expect(theme).toHaveAttribute("data-motion", "off");
+  const off = await readTokens();
+  expect(off.durSpatial).toMatch(/^0m?s$/);
+  await expect(page.getByRole("button", { name: "Test spring" })).toBeDisabled();
+  await expect(page.getByText("Saved for Expressive mode. Motion is currently Off.")).toBeVisible();
+
+  // Reload persistence for Off + Playful
+  await page.reload();
+  await expect(theme).toHaveAttribute("data-motion", "off");
+  await expect(theme).toHaveAttribute("data-spring", "playful");
+  await page.getByRole("button", { name: /^Motion & springs/ }).click();
+  await expect(motionGroup.getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
+  await expect(springGroup.getByRole("radio", { name: "Playful" })).toHaveAttribute("aria-checked", "true");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("appearance") || "{}"));
+  expect(saved.motion).toBe("off");
+  expect(saved.springPreset).toBe("playful");
+
+  // Switch back to Expressive and verify OS reduced motion overrides with clear inline note
+  await motionGroup.getByRole("radio", { name: "Expressive" }).click();
+  await expect(theme).toHaveAttribute("data-motion", "expressive");
+  await expect(page.getByRole("button", { name: "Test spring" })).toBeEnabled();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(theme).toHaveAttribute("data-motion", "off");
+  await expect(page.getByText("Paused by your OS reduced-motion setting.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Test spring" })).toBeDisabled();
+});

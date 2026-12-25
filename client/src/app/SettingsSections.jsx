@@ -38,11 +38,35 @@ export function LayoutSection({ p, calm, update, onReset }) {
   );
 }
 
-export function MotionSection({ p, update, onReset }) {
+export function MotionSection({ p, reducedMotion = false, update, onReset, onPreview }) {
+  const motionDesc = reducedMotion
+    ? "Paused by your OS reduced-motion setting."
+    : "Follows OS reduced-motion automatically";
+  const springDesc = reducedMotion
+    ? "Saved for Expressive mode. Paused by OS reduced-motion."
+    : p.motion === "off"
+      ? "Saved for Expressive mode. Motion is currently Off."
+      : p.motion === "standard"
+        ? "Saved for Expressive mode. Smooth uses a steady damped curve."
+        : "How crisp cards and dialogs feel";
   return (
     <SettingSection icon="animation" title="Motion & springs" subtitle="Transition speed and feel" onReset={onReset}>
-      <ChoiceRow icon="motion_photos_on" label="Motion mode" description="Follows OS reduced-motion automatically" value={p.motion} options={{ expressive: "Expressive", standard: "Smooth", off: "Off" }} onChange={(motion) => update({ motion })} />
-      <ChoiceRow icon="speed" label="Spring feel" description="How crisp cards and dialogs feel" value={p.springPreset} options={{ snappy: "Snappy", balanced: "Balanced", playful: "Playful" }} onChange={(springPreset) => update({ springPreset })} />
+      <ChoiceRow
+        icon="motion_photos_on"
+        label="Motion mode"
+        description={motionDesc}
+        value={p.motion}
+        options={{ expressive: "Expressive", standard: "Smooth", off: "Off" }}
+        onChange={(motion) => { update({ motion }); onPreview?.(); }}
+      />
+      <ChoiceRow
+        icon="speed"
+        label="Spring feel"
+        description={springDesc}
+        value={p.springPreset}
+        options={{ snappy: "Snappy", balanced: "Balanced", playful: "Playful" }}
+        onChange={(springPreset) => { update({ springPreset }); onPreview?.(); }}
+      />
     </SettingSection>
   );
 }

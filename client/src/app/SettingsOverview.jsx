@@ -7,8 +7,13 @@ import { MODE_LABELS } from "./prefs-schema.js";
 const MOTION_LABELS = { expressive: "Expressive", standard: "Smooth", off: "Off" };
 const SPRING_LABELS = { snappy: "Snappy", balanced: "Balanced", playful: "Playful" };
 
-export function SettingsPreview({ prefs, calm, bounceKey, onBounce }) {
+export function SettingsPreview({ prefs, calm, reducedMotion = false, bounceKey, onBounce }) {
   const spatial = calm ? { duration: 0 } : springFor(prefs);
+  const motionSummary = calm
+    ? (reducedMotion ? "Paused by OS reduced motion" : "Motion is paused")
+    : [MOTION_LABELS[prefs.motion], prefs.motion === "expressive" && SPRING_LABELS[prefs.springPreset]]
+        .filter(Boolean)
+        .join(" · ");
   return (
     <div className="settings-live-preview">
       <div className="settings-live-heading">
@@ -41,7 +46,7 @@ export function SettingsPreview({ prefs, calm, bounceKey, onBounce }) {
       {onBounce && (
         <div className="settings-preview-actions">
           <Button variant="filled" icon="play_arrow" disabled={calm} onClick={onBounce}>Test spring</Button>
-          {calm && <small>Motion is paused</small>}
+          <small>{motionSummary}</small>
         </div>
       )}
     </div>

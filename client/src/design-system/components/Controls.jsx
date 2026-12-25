@@ -5,8 +5,36 @@ import "@m3e/web/dialog";
 import "@m3e/web/dropdown";
 import "@m3e/web/option";
 import "@m3e/web/slider";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Button, Icon } from "./Button.jsx";
+
+function ConnectedChoiceButton({ id, text, icon, selected, onSelect }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.selected = selected;
+    const keepSelected = (event) => {
+      if (selected) event.preventDefault();
+    };
+    el.addEventListener("beforeinput", keepSelected);
+    return () => el.removeEventListener("beforeinput", keepSelected);
+  }, [selected]);
+
+  return (
+    <m3e-button
+      ref={ref}
+      variant="tonal"
+      toggle
+      selected={selected}
+      onClick={() => onSelect(id)}
+    >
+      {icon && <Icon slot="icon" name={icon} />}
+      {text}
+    </m3e-button>
+  );
+}
 
 /**
  * Real M3E Expressive connected button group (<m3e-button-group variant="connected">).
@@ -24,19 +52,15 @@ export function M3eConnectedChoices({ label, value, options, onChange }) {
           const id = Array.isArray(entry) ? entry[0] : entry.value;
           const text = Array.isArray(entry) ? entry[1] : entry.label;
           const icon = Array.isArray(entry) ? null : entry.icon;
-          const selected = value === id;
           return (
-            <m3e-button
+            <ConnectedChoiceButton
               key={id}
-              variant="tonal"
-              toggle
-              selected={selected}
-              aria-pressed={selected}
-              onClick={() => onChange(id)}
-            >
-              {icon && <Icon slot="icon" name={icon} />}
-              {text}
-            </m3e-button>
+              id={id}
+              text={text}
+              icon={icon}
+              selected={value === id}
+              onSelect={onChange}
+            />
           );
         })}
       </m3e-button-group>

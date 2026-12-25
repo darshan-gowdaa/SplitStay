@@ -3087,15 +3087,61 @@ m3e-expansion-panel:not(:defined) {
 /* Spatial curves settle with a small overshoot. Effects stay monotonic. */
 m3e-theme {
   --ease-spring-fast: cubic-bezier(0.18, 0.85, 0.35, 1.12);
+  --ease-motion-spatial: cubic-bezier(0.22, 1.14, 0.34, 1);
   --ease-motion-effect: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --motion-duration-fast: 240ms;
+  --motion-duration-spatial: 340ms;
+  --motion-duration-tab: 290ms;
+}
+m3e-theme[data-spring="snappy"] {
+  --ease-spring-fast: cubic-bezier(0.12, 0.9, 0.28, 1.06);
+  --ease-motion-spatial: cubic-bezier(0.16, 0.92, 0.3, 1.08);
+  --motion-duration-fast: 170ms;
+  --motion-duration-spatial: 220ms;
+  --motion-duration-tab: 190ms;
+}
+m3e-theme[data-spring="balanced"] {
+  --ease-spring-fast: cubic-bezier(0.18, 0.85, 0.35, 1.12);
+  --ease-motion-spatial: cubic-bezier(0.22, 1.14, 0.34, 1);
+  --motion-duration-fast: 240ms;
+  --motion-duration-spatial: 340ms;
+  --motion-duration-tab: 290ms;
+}
+m3e-theme[data-spring="playful"] {
+  --ease-spring-fast: cubic-bezier(0.2, 0.85, 0.3, 1.28);
+  --ease-motion-spatial: cubic-bezier(0.24, 1.38, 0.36, 0.96);
+  --motion-duration-fast: 340ms;
+  --motion-duration-spatial: 480ms;
+  --motion-duration-tab: 390ms;
 }
 @supports (transition-timing-function: linear(0, 1)) {
-  m3e-theme {
+  m3e-theme,
+  m3e-theme[data-spring="balanced"] {
     --ease-spring-fast: linear(0, 0.34 15%, 0.78 34%, 1.025 57%, 1.015 78%, 1);
+    --ease-motion-spatial: linear(0, 0.28 13%, 0.74 32%, 1.045 56%, 1.02 78%, 1);
+  }
+  m3e-theme[data-spring="snappy"] {
+    --ease-spring-fast: linear(0, 0.56 14%, 0.98 34%, 1.035 52%, 1.005 74%, 1);
+    --ease-motion-spatial: linear(0, 0.5 13%, 0.95 33%, 1.04 50%, 1.005 74%, 1);
+  }
+  m3e-theme[data-spring="playful"] {
+    --ease-spring-fast: linear(0, 0.26 11%, 0.74 26%, 1.14 44%, 0.96 66%, 1.02 84%, 1);
+    --ease-motion-spatial: linear(0, 0.22 10%, 0.68 24%, 1.18 42%, 0.94 64%, 1.03 82%, 1);
   }
 }
 m3e-theme[data-motion="standard"] {
   --ease-spring-fast: var(--ease-motion-effect);
+  --ease-motion-spatial: var(--ease-motion-effect);
+  --motion-duration-fast: 200ms;
+  --motion-duration-spatial: 280ms;
+  --motion-duration-tab: 240ms;
+}
+m3e-theme[data-motion="off"] {
+  --ease-spring-fast: linear;
+  --ease-motion-spatial: linear;
+  --motion-duration-fast: 0ms;
+  --motion-duration-spatial: 0ms;
+  --motion-duration-tab: 0ms;
 }
 .motion-progress {
   display: flex;
@@ -3160,7 +3206,7 @@ m3e-snackbar[action] {
 
 @media (prefers-reduced-motion: no-preference) {
   m3e-theme:not([data-motion="off"]) :is(m3e-button, m3e-icon-button, m3e-fab, .shortcut-trigger) {
-    transition: scale 240ms var(--ease-spring-fast);
+    transition: scale var(--motion-duration-fast) var(--ease-spring-fast);
   }
   m3e-theme:not([data-motion="off"]) :is(m3e-button, m3e-icon-button, m3e-fab, .shortcut-trigger):not(:is([disabled], [loading], [aria-disabled="true"])):active {
     scale: 0.97 0.94;
@@ -3171,7 +3217,7 @@ m3e-snackbar[action] {
     transition: scale 330ms var(--ease-motion-effect), background-color 200ms var(--ease-motion-effect);
   }
   m3e-theme:not([data-motion="off"]) .settings-tabs m3e-tabs {
-    --m3e-slide-animation-duration: 290ms;
+    --m3e-slide-animation-duration: var(--motion-duration-tab);
     --md-sys-motion-easing-standard: var(--ease-spring-fast);
     --md-sys-motion-easing-emphasized-decelerate: var(--ease-spring-fast);
   }
@@ -3195,10 +3241,10 @@ m3e-snackbar[action] {
 }
 @media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
   m3e-theme:not([data-motion="off"]) .shortcut-reveal {
-    transition: grid-template-columns 240ms var(--ease-spring-fast), opacity 160ms var(--ease-motion-effect);
+    transition: grid-template-columns var(--motion-duration-fast) var(--ease-spring-fast), opacity 160ms var(--ease-motion-effect);
   }
   .motion-magnetic > m3e-button {
-    transition: translate 260ms var(--ease-spring-fast), scale 240ms var(--ease-spring-fast);
+    transition: translate var(--motion-duration-fast) var(--ease-spring-fast), scale var(--motion-duration-fast) var(--ease-spring-fast);
   }
   m3e-theme:not([data-motion="off"]) .motion-magnetic[data-mouse] > m3e-button {
     translate: calc((var(--pointer-x) - 0.5) * 8px) calc((var(--pointer-y) - 0.5) * 5px);

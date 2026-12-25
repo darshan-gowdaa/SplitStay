@@ -350,10 +350,10 @@ m3e-dialog.appearance-dialog {
 }
 @media (prefers-reduced-motion: no-preference) {
   m3e-theme:not([data-motion="off"]) m3e-dialog.appearance-dialog {
-    transition: --m3e-dialog-shape 340ms var(--ease-motion-spatial);
+    transition: --m3e-dialog-shape var(--motion-duration-spatial) var(--ease-motion-spatial);
   }
   m3e-theme:not([data-motion="off"]) .settings-in-dialog :is(.settings-live-preview, .settings-preview-shape) {
-    transition: border-radius 340ms var(--ease-motion-spatial), color 160ms var(--ease-motion-effect), background-color 160ms var(--ease-motion-effect);
+    transition: border-radius var(--motion-duration-spatial) var(--ease-motion-spatial), color 160ms var(--ease-motion-effect), background-color 160ms var(--ease-motion-effect);
   }
 }
 
@@ -440,7 +440,7 @@ m3e-dialog.appearance-dialog {
   background: var(--panel);
   min-height: 168px;
   overflow: hidden;
-  transition: border-radius 280ms var(--ease-motion-spatial), border-color 180ms var(--ease-motion-effect), background-color 180ms var(--ease-motion-effect);
+  transition: border-radius var(--motion-duration-spatial) var(--ease-motion-spatial), border-color 180ms var(--ease-motion-effect), background-color 180ms var(--ease-motion-effect);
 }
 .demo-expressive m3e-card.demo-person.is-admin {
   --m3e-outlined-card-container-color: var(--md-sys-color-tertiary-container);

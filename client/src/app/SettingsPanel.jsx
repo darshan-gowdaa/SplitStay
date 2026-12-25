@@ -26,15 +26,17 @@ export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) 
   const [importStatus, setImportStatus] = useState(null);
   const importInputRef = useRef(null);
   const calm = theme.calm;
+  const reducedMotion = Boolean(theme.reducedMotion);
   const scheme = ["oled", "dusk"].includes(p.mode) ? "dark" : p.mode;
   const activeSpring = springFor(p);
   const overview = fullPage && tab === "all";
   const showGroup = (id) => (!fullPage && tab === "all") || tab === id;
   const detailPreview = fullPage && ["look", "layout", "motion"].includes(tab);
+  const triggerBounce = () => setBounceKey((key) => key + 1);
   const preview = (
     <SettingsPreview
-      prefs={p} calm={calm} bounceKey={bounceKey}
-      onBounce={tab === "motion" ? () => setBounceKey((key) => key + 1) : undefined}
+      prefs={p} calm={calm} reducedMotion={reducedMotion} bounceKey={bounceKey}
+      onBounce={tab === "motion" ? triggerBounce : undefined}
     />
   );
 
@@ -146,7 +148,7 @@ export function SettingsPanel({ theme, fullPage = false, onDone, profileHref }) 
               <div className="settings-stack">
                 {showGroup("look") && <LookSection p={p} scheme={scheme} update={update} notify={notify} onReset={() => resetSection("look", "Look & colour")} />}
                 {showGroup("layout") && <LayoutSection p={p} calm={calm} update={update} onReset={() => resetSection("layout", "Layout & type")} />}
-                {showGroup("motion") && <MotionSection p={p} update={update} onReset={() => resetSection("motion", "Motion & springs")} />}
+                {showGroup("motion") && <MotionSection p={p} reducedMotion={reducedMotion} update={update} onReset={() => resetSection("motion", "Motion & springs")} onPreview={triggerBounce} />}
                 {showGroup("audio") && <AudioSection p={p} update={update} onReset={() => resetSection("audio", "Sound & feedback")} />}
                 {showGroup("privacy") && <PrivacySection p={p} update={update} exported={exported} importStatus={importStatus} importInputRef={importInputRef} onExport={exportSettings} onImportFile={handleImportFile} onReset={() => resetSection("privacy", "Privacy & data")} />}
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "motion/react";
 import { FeedbackProvider } from "../design-system/components/Feedback.jsx";
 import { AvatarMotion } from "../design-system/components/Button.jsx";
@@ -14,12 +14,14 @@ function watchMotionPreference(onChange) {
 export function Appearance({ children }) {
   const [p, set] = useState(preferences);
   const [Panel, setPanel] = useState(null);
+  const themeRef = useRef(null);
   const reducedMotion = useSyncExternalStore(
     watchMotionPreference,
     () => window.matchMedia(motionPreference).matches,
     () => false,
   );
   const calm = reducedMotion || p.motion === "off";
+  const m3eMotion = p.motion === "standard" ? "standard" : "expressive";
   const scheme = ["oled", "dusk"].includes(p.mode) ? "dark" : p.mode;
   useEffect(() => {
     if (p.font === "Roboto Flex") import("@fontsource-variable/roboto-flex");
@@ -28,6 +30,9 @@ export function Appearance({ children }) {
     document.documentElement.dataset.mode = p.mode;
     document.documentElement.style.colorScheme = colorSchemeFor(p.mode);
   }, [p.mode]);
+  useEffect(() => {
+    if (themeRef.current) themeRef.current.motion = m3eMotion;
+  }, [m3eMotion]);
   useEffect(() => {
     document.documentElement.style.fontSize = p.scale + "%";
     return () => document.documentElement.style.removeProperty("font-size");
@@ -40,12 +45,14 @@ export function Appearance({ children }) {
       setPanel(() => mod.SettingsPanel);
     });
   }
-  const theme = { open, prefs: p, update, calm };
+  const theme = { open, prefs: p, update, calm, reducedMotion };
   return (
     <m3e-theme
+      ref={themeRef}
       color={p.color} scheme={scheme} variant={p.variant} contrast={p.contrast}
-      motion={p.motion === "standard" ? "standard" : "expressive"} density={p.density === "compact" ? -1 : 0}
-      data-mode={p.mode} data-density={p.density} data-motion={calm ? "off" : p.motion}
+      motion={m3eMotion} density={p.density === "compact" ? -1 : 0}
+      data-mode={p.mode} data-density={p.density}
+      data-motion={calm ? "off" : p.motion} data-spring={p.springPreset || "balanced"}
       style={{ "--font": FONT_FAMILIES[p.font], "--round": p.radius + "px" }}
     >
       <MotionConfig reducedMotion={calm ? "always" : "never"} transition={springFor(p)}>

@@ -170,7 +170,7 @@ function Screen({ theme }) {
       <AppBanners online={online} error={error} mutation={mutation} client={client} calm={calm} />
       {pathname === "/demo" ? (
         <Suspense fallback={<div className="center-loader"><MorphLoader label="Opening demo…" contained /></div>}>
-          <DemoView demo={demo} showDemo={showDemo} busy={busy} onSelect={(name) => run({ path: "demo/flatmates", data: { name } })} />
+          <DemoView demo={demo} showDemo={showDemo} busy={busy} theme={theme} onSelect={(name) => run({ path: "demo/flatmates", data: { name } })} />
         </Suspense>
       ) : pathname === "/design" ? (
         <Suspense fallback={<div className="center-loader"><MorphLoader label="Opening design gallery…" contained /></div>}>
